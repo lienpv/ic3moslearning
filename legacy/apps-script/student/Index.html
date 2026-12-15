@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Bộ câu hỏi ôn luyện IC3/MOS</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        :root {
+            --navy: #0f2347;
+            --blue: #2f7de1;
+            --red: #d9262c;
+            --teal: #1d5668;
+            --ink: #17233b
+        }
+
+        body {
+            background: #e6ebf2;
+            color: var(--ink);
+            min-height: 100vh
+        }
+
+        .hero {
+            background: var(--navy);
+            color: #fff;
+            padding: 26px 20px;
+            text-align: center;
+            font-size: 24px
+        }
+
+        .card-main {
+            width: 60vw;
+            min-width: min(620px, 94vw);
+            max-width: 94vw;
+            margin: -14px auto 24px;
+            border: 0;
+            border-top: 4px solid var(--red);
+            border-radius: 14px;
+            box-shadow: 0 6px 24px #0f234722
+        }
+
+        .btn-red {
+            background: var(--red);
+            border-color: var(--red);
+            color: #fff;
+            font-weight: 800
+        }
+
+        .btn-red:hover,
+        .btn-red:focus {
+            background: #b81d23;
+            border-color: #b81d23;
+            color: #fff
+        }
+
+        .steps {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 10px 0 6px
+        }
+
+        .steps span {
+            padding: 6px 14px;
+            border-radius: 99px;
+            background: #eef2f8;
+            color: #58657d;
+            font-weight: 600;
+            font-size: 14px
+        }
+
+        .steps .on {
+            background: #fde8e8;
+            color: var(--red)
+        }
+
+        .bar {
+            background: var(--navy);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 18px;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .mini {
+            background: #ffffff22;
+            color: #fff;
+            border: 0;
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .aibtn { margin-left: auto; margin-right: 8px; border: 1px solid #0d6efd; background: #fff; color: #0d6efd; border-radius: 8px; padding: 2px 12px; font-weight: 700; cursor: pointer }
+        .aibtn:disabled { opacity: .6; cursor: wait }
+        .aibox { margin: 12px 0 4px; padding: 14px 16px; border: 1px solid #9ec5fe; background: #eef5ff; border-radius: 10px; line-height: 1.6; font-size: 20px }
+        .aimore { display: block; margin-top: 10px; border: 1px solid #0d6efd; background: #0d6efd; color: #fff; border-radius: 8px; padding: 6px 16px; font: 700 18px sans-serif; cursor: pointer }
+        .aimd { background: #fff; border-radius: 8px; width: 94%; max-width: 760px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px #0004; font-size: 21px; line-height: 1.6 }
+        .aimd .h { padding: 12px 18px; border-bottom: 1px solid #d5dde9; font-weight: 700; color: #0d6efd }
+        .aimd .b { padding: 14px 18px; overflow: auto } .aimd .b p { margin: 0 0 10px } .aimd .b ul { margin: 0 0 10px; padding-left: 24px } .aimd .b li { margin-bottom: 6px }
+        .aimd .ans { margin-top: 12px; padding: 12px 16px; border: 2px solid #198754; background: #eaf7ef; border-radius: 8px } .aimd .ans small { display: block; color: #198754; font-weight: 700; font-size: 16px; margin-bottom: 4px } .aimd .ans b, .aimd .ans p { font-size: 24px }
+        .aimd .ain { display: block; margin-top: 8px; font-size: 14px; color: #6b7a90 }
+        .aimd .f { padding: 10px 18px; border-top: 1px solid #d5dde9; text-align: right }
+        .aibox p { margin: 0 0 8px } .aibox ul { margin: 0 0 8px; padding-left: 22px } .aibox li { margin-bottom: 4px }
+        .aibox.wait { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+        .aispin { flex: none; width: 22px; height: 22px; border: 3px solid #9ec5fe; border-top-color: #0d6efd; border-radius: 50%; animation: aispin .8s linear infinite }
+        @keyframes aispin { to { transform: rotate(360deg) } }
+        .aibox.err { border-color: #f1aeb5; background: #fdeff0; color: #b02a37 }
+        .aibox .ain { display: block; margin-top: 8px; font-size: 12px; color: #6b7a90 }
+        .mini:disabled { opacity: .45; cursor: not-allowed }
+        .mini.red {
+            background: var(--red)
+        }
+        .mini.blue { background: #0d6efd }
+
+        .wrap {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+            max-width: 1500px;
+            margin: 16px auto;
+            padding: 0 16px
+        }
+
+        .qcard,
+        .out {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 18px #0f234718;
+            height: calc(100vh - 100px);
+            min-height: 560px
+        }
+
+        .qcard {
+            padding: 18px 18px 0;
+            display: flex;
+            flex-direction: column
+        }
+
+        .qh {
+            display: flex;
+            justify-content: space-between;
+            color: #58657d;
+            font-size: 15px;
+            margin-bottom: 10px
+        }
+
+        .bmk {
+            background: none;
+            border: 0;
+            font-size: 18px;
+            opacity: .3;
+            cursor: pointer
+        }
+
+        .bmk.on {
+            opacity: 1
+        }
+
+        .qt {
+            background: var(--teal);
+            color: #fff;
+            padding: 16px 18px;
+            font-size: 26px;
+            line-height: 1.4
+        }
+
+        .qbody {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            background: #fbfcfe
+        }
+
+        .opts {
+            padding: 12px 6px
+        }
+
+        .op {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 14px;
+            font-size: 23px;
+            cursor: pointer;
+            border-radius: 8px
+        }
+
+        .op:hover {
+            background: #eef3fb
+        }
+
+        .op input {
+            width: 26px;
+            height: 26px;
+            flex: none;
+            accent-color: var(--blue)
+        }
+
+        .op:has(input:checked) {
+            background: #e8f0fe;
+            border-color: var(--blue)
+        }
+
+        .opts.two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 16px;
+            padding: 14px 10px
+        }
+
+        .opts.two .op {
+            align-items: flex-start;
+            border: 1px solid #dde3ec;
+            background: #fff
+        }
+
+        .opts.two .op input {
+            margin-top: 3px
+        }
+
+        .gr {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 8px 14px;
+            font-size: 22px
+        }
+
+        .gsel {
+            position: relative;
+            flex: 0 0 min(300px, 42%);
+            width: min(300px, 42%)
+        }
+
+        .gsb {
+            width: 100%;
+            text-align: left;
+            font-size: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .gsp {
+            position: absolute;
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            max-width: min(560px, 90vw);
+            top: 100%;
+            margin-top: 4px;
+            background: #fff;
+            border: 1px solid #cfd8e6;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px #0f23473a;
+            z-index: 15;
+            padding: 6px;
+            max-height: min(46vh, 340px);
+            overflow: auto
+        }
+
+        .gsp[hidden] {
+            display: none
+        }
+
+        .gso {
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 20px
+        }
+
+        .gso:hover {
+            background: #eef3fb
+        }
+
+        .gso.on {
+            background: #dbe8fb;
+            font-weight: 700
+        }
+
+        .foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 14px -18px 0;
+            padding: 12px 18px;
+            background: #e6eaf0;
+            border-radius: 0 0 10px 10px;
+            color: #4a566c;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .out {
+            padding: 0 0 8px;
+            overflow: auto;
+            position: relative
+        }
+
+        .tab {
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 1;
+            padding: 12px 18px;
+            font-weight: 700;
+            color: var(--blue);
+            border-bottom: 2px solid var(--blue)
+        }
+
+        .it {
+            display: flex;
+            gap: 10px;
+            padding: 9px 14px;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 1px solid #eef1f6
+        }
+
+        .it:hover {
+            background: #f2f6fc
+        }
+
+        .it.cur {
+            background: #dfe6f2
+        }
+
+        .it i {
+            font-style: normal;
+            flex: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e4e9f1;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: 700
+        }
+
+        .it.done i {
+            background: var(--blue);
+            color: #fff
+        }
+
+        .out,
+        .qbody {
+            scrollbar-width: thin;
+            scrollbar-color: #d3dae5 transparent
+        }
+
+        .out::-webkit-scrollbar,
+        .qbody::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .out::-webkit-scrollbar-thumb,
+        .qbody::-webkit-scrollbar-thumb {
+            background: #d3dae5;
+            border-radius: 6px
+        }
+
+        .qimg {
+            display: block;
+            max-width: 100%;
+            max-height: 190px;
+            margin: 12px auto;
+            border-radius: 8px;
+            cursor: zoom-in
+        }
+
+        .oimg {
+            display: block;
+            max-height: 90px;
+            max-width: 160px;
+            margin-top: 8px;
+            border-radius: 6px;
+            border: 1px solid #dde3ec;
+            cursor: zoom-in
+        }
+
+        .hotw {
+            text-align: center;
+            padding: 10px
+        }
+
+        .hotb {
+            position: relative;
+            display: inline-block;
+            max-width: 100%
+        }
+
+        img.hot {
+            display: block;
+            max-width: 100%;
+            max-height: calc(100vh - 420px);
+            min-height: 200px;
+            cursor: crosshair;
+            user-select: none
+        }
+
+        .dot {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            margin: -9px 0 0 -9px;
+            border-radius: 50%;
+            background: #e8332a;
+            border: 3px solid #fff;
+            box-shadow: 0 0 0 2px #e8332a, 0 2px 6px #0006;
+            cursor: pointer
+        }
+
+        .hint {
+            color: #58657d;
+            font-size: 15px;
+            margin: 8px 0 0
+        }
+
+        #exov { position: fixed; inset: 0; background: #fff; z-index: 99999; display: grid; place-items: center; text-align: center; padding: 24px; font-size: 20px }
+        #exov .exb { max-width: 640px } #exov h2 { font-weight: 800; margin-bottom: 14px } .exbig { font-size: 28px } .exsm { font-size: 16px; color: #666; margin-top: 12px }
+        .exbtn { margin-top: 18px; font-size: 22px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #1f6fe5; color: #fff; cursor: pointer } .exbtn:disabled { background: #b8c2d0; cursor: not-allowed }
+        body.exh > *:not(#exov) { visibility: hidden !important }
+        body.exm, body.exm * { user-select: none; -webkit-user-select: none }
+        .ov {
+            position: fixed;
+            inset: 0;
+            background: #0f234788;
+            display: grid;
+            place-items: center;
+            z-index: 9
+        }
+
+        .md {
+            background: #fff;
+            border-radius: 6px;
+            padding: 26px 30px;
+            max-width: 560px;
+            width: 92%;
+            box-shadow: 0 10px 40px #0004;
+            text-align: center
+        }
+
+        .qi {
+            width: 46px;
+            height: 46px;
+            border: 3px solid #5b6b86;
+            border-radius: 50%;
+            display: inline-grid;
+            place-items: center;
+            font: 700 26px/1 sans-serif;
+            color: #5b6b86;
+            margin-bottom: 10px
+        }
+
+        .mt {
+            font-size: 18px
+        }
+
+        .mb {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 22px;
+            flex-wrap: wrap
+        }
+
+        .zm {
+            background: #000c;
+            cursor: zoom-out
+        }
+
+        .zm img {
+            max-width: 94vw;
+            max-height: 90vh;
+            background: #fff;
+            border-radius: 8px
+        }
+
+        .zx {
+            position: fixed;
+            top: 14px;
+            right: 18px;
+            background: #fff;
+            border: 0;
+            border-radius: 99px;
+            width: 38px;
+            height: 38px;
+            font-size: 18px;
+            cursor: pointer
+        }
+
+        .res {
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            padding: 24px 20px 26px;
+            align-items: center
+        }
+
+        .res>* {
+            position: relative;
+            z-index: 1
+        }
+
+        .res::before,
+        .res::after {
+            content: "";
+            position: absolute;
+            border-radius: 60px;
+            transform: rotate(-28deg)
+        }
+
+        .res::before {
+            right: -70px;
+            top: 50px;
+            width: 330px;
+            height: 76px;
+            background: #7cc4f0
+        }
+
+        .res::after {
+            left: -90px;
+            bottom: 110px;
+            width: 330px;
+            height: 84px;
+            background: #e98bb3
+        }
+
+        .res h2 {
+            font-weight: 800;
+            font-size: 34px
+        }
+
+        .res .sc {
+            font-size: 56px;
+            font-weight: 800
+        }
+
+        .res .ok {
+            color: #6cbf1e
+        }
+
+        .res .no {
+            color: #c0504d
+        }
+
+        .thx {
+            font-size: 38px;
+            font-weight: 800;
+            color: #c27fc9;
+            margin-top: 16px
+        }
+
+        .rbox {
+            max-width: 540px;
+            width: 100%;
+            margin: 20px auto 0;
+            padding: 14px 18px 16px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #e6f6ea, #f3fbf5);
+            border: 2px solid #7cc58a;
+            box-shadow: 0 4px 14px #2e9e4f26;
+            text-align: center
+        }
+
+        .rbt {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: 800;
+            color: #1d6b3a;
+            font-size: 17px;
+            margin-bottom: 12px;
+            text-align: left
+        }
+
+        .rbi {
+            flex: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #2e9e4f;
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 16px
+        }
+
+        .rbox .tkrep {
+            padding: 10px 30px;
+            font-size: 17px
+        }
+
+        .rbox .alert {
+            background: #fff;
+            border: 1px solid #9fd3a6;
+            color: #1d6b3a
+        }
+
+        @media(max-width:600px) {
+            .hero {
+                padding: 20px 66px 18px;
+                font-size: 19px
+            }
+        }
+
+        @media(max-width:900px) {
+            .wrap {
+                grid-template-columns: 1fr
+            }
+
+            .qcard,
+            .out {
+                height: auto
+            }
+
+            .out {
+                max-height: 340px
+            }
+
+            .qbody {
+                overflow: visible
+            }
+
+            .opts.two {
+                grid-template-columns: 1fr
+            }
+
+            .card-main {
+                width: 94vw
+            }
+        }
+
+        .hbtn {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 20;
+            width: 46px;
+            height: 46px;
+            border: 0;
+            border-radius: 10px;
+            background: #ffffff26;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer
+        }
+
+        .hbtn:hover {
+            background: #ffffff40
+        }
+
+        .hback {
+            position: fixed;
+            inset: 0;
+            background: #0f234766;
+            z-index: 30;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .25s
+        }
+
+        .hback.open {
+            opacity: 1;
+            visibility: visible
+        }
+
+        .hpanel {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 25vw;
+            min-width: 300px;
+            max-width: 480px;
+            background: #fff;
+            z-index: 31;
+            transform: translateX(-100%);
+            transition: transform .28s ease;
+            box-shadow: 6px 0 30px #0003;
+            display: flex;
+            flex-direction: column
+        }
+
+        .hpanel.open {
+            transform: none
+        }
+
+        .hhead {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 16px 18px;
+            border-bottom: 3px solid var(--red)
+        }
+
+        .hbody {
+            flex: 1;
+            overflow: auto;
+            padding: 14px 16px
+        }
+
+        .hgrp {
+            border: 1px solid #e1e6ee;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            background: #fbfcfe
+        }
+
+        .hrow {
+            display: grid;
+            grid-template-columns: 52px 1fr auto;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 10px;
+            margin-top: 6px;
+            border-radius: 8px;
+            border: 1px solid #b9c1ce;
+            background: #f1f3f6
+        }
+
+        .hrow.hrv { grid-template-columns: 52px 1fr auto auto }
+        .hrow .rvb { font-size: 12px; padding: 2px 8px; border: 1px solid #2f6fd0; color: #2f6fd0; background: #fff; border-radius: 6px; font-weight: 700; cursor: pointer }
+        .hrow .rvb:hover { background: #2f6fd0; color: #fff }
+        .op.rv { font-weight: 400; cursor: default; border: 1px solid transparent }
+        .op.rv:hover { background: none }
+        .op.rv.rc { background: #e6f6e0; border-color: #4caf50 }
+        .op.rv.rw { background: #fdeaea; border-color: #d9534f }
+        .op.rv .rtag { margin-left: auto; font-size: 26px; line-height: 1 }
+        .op.rv.rc .rtag { color: #2e7d32 }
+        .op.rv.rw .rtag { color: #c62828 }
+        .rvic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-left: auto; border-radius: 50%; color: #fff; font: 700 17px/1 sans-serif; font-style: normal }
+        .rvic.big { width: 38px; height: 38px; font-size: 24px; margin-left: 0 }
+        .rvic.ok { background: #4caf50 } .rvic.no { background: #d9534f } .rvic.part { background: #f0ad4e }
+        .rvi.ok { background: #4caf50 !important; color: #fff }
+        .rvi.no { background: #d9534f !important; color: #fff }
+        .rvi.part { background: #f0ad4e !important; color: #fff }
+        .rvw .qh { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center }
+        .rvr { justify-self: end; display: flex; align-items: center; gap: 10px }
+        .rvbadge { font-size: 20px; font-weight: 700; padding: 2px 12px; border-radius: 14px }
+        .rvbadge.ok { background: #e6f6e0; color: #2e7d32 }
+        .rvbadge.no { background: #fdeaea; color: #c62828 }
+        .rvbadge.part { background: #fff3d6; color: #8a5a00 }
+        .zone { position: absolute; border: 3px dashed #2e9b3f; background: #4caf5033; pointer-events: none }
+        .hrow.hok {
+            background: #e8f7e6;
+            border-color: #4caf50
+        }
+
+        .hrow.hno {
+            background: #fdeaea;
+            border-color: #d9534f
+        }
+
+        .rl {
+            font-size: 14px;
+            color: var(--blue);
+            text-decoration: none;
+            font-weight: 600
+        }
+
+        .rl:hover {
+            text-decoration: underline
+        }
+
+        .rl.off {
+            color: #9aa5b8;
+            pointer-events: none
+        }
+
+        @media(max-width:991px) {
+            .hpanel {
+                width: 50vw;
+                min-width: 260px
+            }
+        }
+
+        .cbx {
+            position: relative
+        }
+
+        .cbv {
+            text-align: left;
+            cursor: pointer
+        }
+
+        .cbv:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed
+        }
+
+        .cbp {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            margin-top: 4px;
+            background: #fff;
+            border: 1px solid #cfd8e6;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px #0f23473a;
+            z-index: 15;
+            padding: 10px
+        }
+
+        .cbp[hidden] {
+            display: none
+        }
+
+        .cbl {
+            max-height: min(46vh, 360px);
+            overflow: auto;
+            margin-top: 8px;
+            scrollbar-width: thin;
+            scrollbar-color: #d3dae5 transparent
+        }
+
+        .cbc {
+            column-count: 3;
+            column-gap: 8px
+        }
+
+        .cbi {
+            padding: 7px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            break-inside: avoid;
+            font-size: 17px
+        }
+
+        .cbi:hover {
+            background: #eef3fb
+        }
+
+        .cbi.on {
+            background: var(--blue);
+            color: #fff
+        }
+
+        .cbg {
+            font-weight: 700;
+            color: var(--teal);
+            padding: 8px 4px 4px;
+            font-size: 14px
+        }
+
+        .cbn {
+            padding: 14px;
+            text-align: center;
+            color: #58657d
+        }
+
+        @media(max-width:900px) {
+            .cbc {
+                column-count: 1
+            }
+        }
+
+        .tk {
+            border: 1px solid #c9daf2;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 2px 12px #0f23471a;
+            overflow: hidden;
+            text-align: left
+        }
+
+        .tk.tkdone {
+            border-color: #9fd3a6
+        }
+
+        .tk.tkwarn {
+            border-color: #ffcc80
+        }
+
+        .tkh {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: linear-gradient(90deg, #e8f1fd, #f7fafe)
+        }
+
+        .tkdone .tkh {
+            background: linear-gradient(90deg, #e3f4e6, #f5fbf6)
+        }
+
+        .tkwarn .tkh {
+            background: linear-gradient(90deg, #fff1dc, #fffaf1)
+        }
+
+        .tkh.tkon {
+            cursor: pointer;
+            user-select: none
+        }
+
+        .tkh.tkon:hover {
+            filter: brightness(.97)
+        }
+
+        .tki {
+            flex: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--blue);
+            color: #fff;
+            display: grid;
+            place-items: center
+        }
+
+        .tkdone .tki {
+            background: #2e9e4f
+        }
+
+        .tkwarn .tki {
+            background: #f08c00
+        }
+
+        .tkm {
+            flex: 1;
+            min-width: 0
+        }
+
+        .tkn {
+            font-weight: 800;
+            color: var(--navy);
+            line-height: 1.25
+        }
+
+        .tks {
+            font-size: 14px;
+            color: #4a5a78
+        }
+
+        .tkc {
+            flex: none;
+            color: #58657d;
+            font-size: 14px;
+            transition: transform .2s
+        }
+
+        .tkc.up {
+            transform: rotate(180deg)
+        }
+
+        .tkp {
+            height: 6px;
+            border-radius: 0;
+            background: #e1eaf6
+        }
+
+        .tkbd {
+            padding: 4px 16px 14px
+        }
+
+        .tkr {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px dashed #d9e4f3
+        }
+
+        .tkr:last-of-type {
+            border-bottom: 0
+        }
+
+        .tkq {
+            flex: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e4e9f1;
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #58657d
+        }
+
+        .tkr.ok .tkq {
+            background: #2e9e4f;
+            color: #fff
+        }
+
+        .tkt2 {
+            flex: 1;
+            min-width: 0
+        }
+
+        .tkt2 .nm {
+            font-weight: 600;
+            line-height: 1.3
+        }
+
+        .tkr.ok .nm {
+            color: #2e7d32
+        }
+
+        .tkt2 .sm {
+            font-size: 13px;
+            color: #6b7891
+        }
+
+        .tkcnt {
+            flex: none;
+            text-align: right;
+            min-width: 78px;
+            font-size: 14px
+        }
+
+        .tkcnt .progress {
+            height: 6px;
+            margin-top: 4px
+        }
+
+        .tkft {
+            padding-top: 10px;
+            text-align: center
+        }
+
+        .tkmsg {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            font-size: 15px
+        }
+
+        .hfoot {
+            flex: none;
+            max-height: 52%;
+            overflow: auto;
+            padding: 12px 14px;
+            border-top: 1px solid #d6e0ee;
+            background: #f4f8fd
+        }
+
+        .hbtn.q {
+            top: 6px
+        }
+
+        .tkw {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            font-size: 14px
+        }
+
+        .tkw .progress {
+            width: 150px;
+            height: 10px;
+            background: #ffffff40
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app"></div>
+    <script>const PC_RAW = '<?= pc ?>', PAGE_URL = '<?= url ?>', RV_RAW = decodeURIComponent('<?= rv ?>');</script>
+    <script>
+        const SHUFFLE_Q = true, SHUFFLE_OPT = true, SHOW_BOOKMARK = true; // đặt false để tắt xáo trộn / nút đánh dấu
+        const KEEP = /tất cả|đáp án trên|cả hai|all of the above|none of the above/i;
+        // Số máy tự nhận từ link (?pc=HS37 -> 37); chỉ nhận khi nằm trong 1..50
+        const PCMAY = (() => { const m = String(PC_RAW).match(/(\d+)(?!.*\d)/), n = m ? +m[1] : 0; return n >= 1 && n <= 50 ? String(n) : '' })();
+        const S = { tests: [], ans: {}, bm: {}, i: 0, sel: {}, tkopen: true };   // tkopen: khung nhiệm vụ luôn mở sẵn, chỉ đóng khi học sinh bấm
+        const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const call = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+        const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
+        const cl = t => String(t).replace(/^\s*\d+\s*[\.\):]\s+/, '');
+        function mix(items) {
+            items = items.map(q => {
+                q = Object.assign({}, q);
+                if (SHUFFLE_OPT) {
+                    if (q.t == 'grid') q.r = shuf(q.r);
+                    else if (q.o) {
+                        const idx = q.o.map((_, j) => j), fx = idx.filter(j => KEEP.test(q.o[j])), ord = shuf(idx.filter(j => !fx.includes(j))).concat(fx);
+                        q.o = ord.map(j => q.o[j]); if (q.oi) q.oi = ord.map(j => q.oi[j])
+                    }
+                }
+                return q
+            });
+            return SHUFFLE_Q ? shuf(items) : items
+        }
+        const view = h => { $('#app').html(h); scrollTo(0, 0) };
+        const hero = '<div class="hero"><b>Bộ câu hỏi ôn luyện IC3/MOS</b></div>';
+        // Hộp thoại kiểu IIG: icon + nội dung + nút (cancel=null: chỉ 1 nút)
+        function modal(msg, ok, cancel, icon) {
+            return new Promise(res => {
+                const d = $(`<div class="ov"><div class="md"><div class="qi">${icon || '?'}</div><div class="mt">${msg}</div><div class="mb"><button class="btn btn-primary fw-bold" id="mo">${ok}</button>${cancel ? `<button class="btn btn-primary fw-bold" id="mc">${cancel}</button>` : ''}</div></div></div>`).appendTo('body');
+                d.find('#mo').on('click', () => { d.remove(); res(true) }); d.find('#mc').on('click', () => { d.remove(); res(false) })
+            })
+        }
+        function busy(msg) { const d = $('<div class="ov"><div class="md"><div class="mt fw-bold fs-5">' + (msg || 'Đang chấm bài, vui lòng đợi giây lát...') + '</div><div class="progress mt-3" style="height:12px"><div class="progress-bar progress-bar-striped progress-bar-animated" style="width:100%"></div></div></div></div>').appendTo('body'); return () => d.remove() }
+        function zoom(src) { const d = $(`<div class="ov zm"><img src="${src}"><button class="zx">✕</button></div>`).appendTo('body').on('click', () => d.remove()) }
+        $(document).on('click', 'img.qimg,img.oimg', function (e) { e.preventDefault(); e.stopPropagation(); zoom(this.src) });
+        $(document).on('keydown', e => { if (e.key == 'Escape') $('.zm').remove() });
+        document.addEventListener('fullscreenchange', () => $('#fs').text(document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình'));
+
+        // Bộ nhớ tạm local: LS và các hàm tiện ích ngày giờ
+        const pad2 = n => String(n).padStart(2, '0'), today = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) };
+        const LS = { get(k) { try { return JSON.parse(localStorage.getItem('ic3_' + k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem('ic3_' + k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem('ic3_' + k) } catch (e) { } } }, NM = {};
+
+        // ---------- Quản lý bản nháp (Tự động lưu và phục hồi khi F5/mất mạng) ----------
+        const draftKey = (l, n, id) => 'draft_' + l + '_' + n + '_' + id;
+        function draftSave() {
+            if (!S.quiz || !S.id || !S.name || !S.lop) return;
+            const qIds = (S.quiz.items || []).map(q => q.id);
+            const qOpts = {};
+            (S.quiz.items || []).forEach(q => { if (q.o) qOpts[q.id] = q.o; });
+            const data = {
+                id: S.id,
+                label: S.label || '',
+                name: S.name,
+                lop: S.lop,
+                may: (S.sel && S.sel.may) || '',
+                sid: S.sid,
+                i: S.i || 0,
+                ans: S.ans || {},
+                bm: S.bm || {},
+                qIds: qIds,
+                qOpts: qOpts,
+                d: today(),
+                time: Date.now()
+            };
+            LS.set(draftKey(S.lop, S.name, S.id), data);
+            LS.set('active_draft', { lop: S.lop, name: S.name, id: S.id, label: S.label, d: today() });
+            const ind = $('#draft-indicator');
+            if (ind.length) {
+                ind.html('<span style="color:#7ee787">✓</span> Đã lưu nháp').css('opacity', '1');
+                clearTimeout(ind.data('t'));
+                ind.data('t', setTimeout(() => ind.html('<span style="color:#7ee787">●</span> Tự động lưu'), 2000));
+            }
+        }
+        function draftGet(l, n, id) {
+            const d = LS.get(draftKey(l, n, id));
+            return (d && d.d === today() && d.ans) ? d : null;
+        }
+        function draftClear(l, n, id) {
+            l = l || S.lop; n = n || S.name; id = id || S.id;
+            if (l && n && id) LS.del(draftKey(l, n, id));
+            const act = LS.get('active_draft');
+            if (act && act.lop === l && act.name === n && act.id === id) {
+                LS.del('active_draft');
+            }
+        }
+        async function checkResume() {
+            const act = LS.get('active_draft');
+            if (!act || act.d !== today()) return false;
+            const d = draftGet(act.lop, act.name, act.id);
+            if (!d || !d.ans) return false;
+            const cnt = Object.keys(d.ans).length;
+            if (cnt === 0) return false;
+            const timeStr = new Date(d.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            const resume = await modal(
+                `Phát hiện bài làm chưa nộp:<br><b class="text-primary fs-5">${esc(d.label || d.id)}</b><br>` +
+                `<span class="text-secondary">Học sinh: <b>${esc(d.name)}</b> (Lớp ${esc(d.lop)}) · Đã làm: <b>${cnt} câu</b> (lưu lúc ${timeStr})</span><br><br>` +
+                `Em có muốn tiếp tục làm bài không?`,
+                'TIẾP TỤC LÀM BÀI',
+                'ĐĂNG NHẬP MỚI',
+                '↻'
+            );
+            if (resume) {
+                S.name = d.name;
+                S.lop = d.lop;
+                S.khoi = d.lop.split('.')[0];
+                S.sel = { lop: d.lop, name: d.name, may: d.may, done: d.lop, mon: true, bt: d.id };
+                if (!S.tests.length) {
+                    const c = LS.get('tests2');
+                    if (c) S.tests = c;
+                    else { try { S.tests = await call('getTests'); LS.set('tests2', S.tests); } catch (e) { } }
+                }
+                histPurge();
+                taskCache();
+                histSync();
+                await start(d.id, d.label, true);
+                return true;
+            } else {
+                draftClear(act.lop, act.name, act.id);
+                return false;
+            }
+        }
+
+        // ---------- Đăng nhập ----------
+        // Ô chọn có ô gõ để lọc (bỏ dấu tiếng Việt), danh sách chia 3 cột (màn hình nhỏ: 1 cột). Bắt buộc bấm chọn trong danh sách.
+        const noDau = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+        $(document).on('mousedown', e => { if (e.button === 0 && !$(e.target).closest('.gsel').length) $('.gsp').prop('hidden', true) }).on('keydown', e => { if (e.key === 'Escape') $('.gsp').prop('hidden', true) });
+        $(document).on('mousedown', e => { $('.cbx').each(function () { if (!this.contains(e.target)) $(this).find('.cbp').attr('hidden', true) }) });
+        function combo(sel, ph, pick) {
+            const el = $(sel).addClass('cbx').html('<button type="button" class="form-select form-select-lg cbv"></button><div class="cbp" hidden><input class="form-control cbs" placeholder="Gõ để tìm..." autocomplete="off"><div class="cbl"></div></div>');
+            const b = el.find('.cbv'), p = el.find('.cbp'), q = el.find('.cbs'), l = el.find('.cbl');
+            let items = [], val = '', ph0 = ph, vis = [];
+            const paint = () => { const it = items.find(x => x.v === val); b.text(it ? it.l : ph0).toggleClass('text-secondary', !it) };
+            const list = () => {
+                const k = noDau(q.val().trim()); vis = items.filter(x => noDau(x.l).includes(k));
+                if (!vis.length) { l.html('<div class="cbn">Không tìm thấy</div>'); return }
+                const gs = []; vis.forEach(x => { let g = gs.find(y => y.g === (x.g || '')); if (!g) gs.push(g = { g: x.g || '', a: [] }); g.a.push(x) });
+                l.html(gs.map(g => (g.g ? `<div class="cbg">${esc(g.g)}</div>` : '') + '<div class="cbc">' + g.a.map(x => `<div class="cbi${x.v === val ? ' on' : ''}" data-v="${esc(x.v)}">${esc(x.l)}</div>`).join('') + '</div>').join(''))
+            };
+            const close = () => p.attr('hidden', true);
+            const choose = v => { val = v; paint(); close(); pick && pick(v) };
+            b.on('click', () => { if (!p.attr('hidden')) { close(); return } q.val(''); list(); p.removeAttr('hidden'); q.trigger('focus'); const c = l.find('.cbi.on')[0]; if (c) l[0].scrollTop = Math.max(0, c.offsetTop - 60) });
+            q.on('input', list).on('keydown', e => { if (e.key == 'Enter') { e.preventDefault(); if (vis.length == 1) choose(vis[0].v) } else if (e.key == 'Escape') close() });
+            l.on('click', '.cbi', function () { choose($(this).attr('data-v')) }); // dùng attr, không dùng .data() vì "5.10" sẽ bị đổi thành số 5.1
+            paint();
+            return { items(a) { items = a; paint() }, val(v) { if (v === undefined) return val; val = v; paint() }, ph(t) { ph0 = t; paint() }, dis(d) { b.prop('disabled', !!d) } };
+        }
+        let LP, NC;
+        function loginV() {
+            const lastU = LS.get('last_user') || {};
+            const s = S.sel;
+            if (!s.lop && lastU.lop) s.lop = lastU.lop;
+            if (!s.name && lastU.name) s.name = lastU.name;
+            if (!s.may && lastU.may) s.may = lastU.may;
+            let gl = [];
+            const mk = a => a.map(l => ({ v: l, l: l, g: 'Khối ' + l.split('.')[0] }));
+            const cc = LS.get('classes'); gl = mk(cc || []);
+            call('getClasses').then(a => { LS.set('classes', a); if (JSON.stringify(a) !== JSON.stringify(cc || [])) { LP.items(mk(a)); LP.val(LP.val()) } }).catch(() => { });
+            view(`${hero}<main class="card card-main"><div class="card-body p-4 p-md-5"><h2 class="fw-bold">Đăng nhập</h2><p class="text-secondary">Chọn lớp, rồi chọn họ và tên của em. Có thể gõ để tìm nhanh.</p>
+  <label class="form-label fw-semibold mt-2">Lớp</label><div id="lp"></div>
+  <div class="d-flex justify-content-between align-items-end mt-3 mb-2"><label class="form-label fw-semibold mb-0">Họ và tên</label><a href="#" class="rl off" id="rl">↻ Tải lại danh sách</a></div><div id="nm"></div>
+  <label class="form-label fw-semibold mt-3" for="pcn">Bạn đang ngồi máy số?</label>
+  <input id="pcn" class="form-control form-control-lg" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Bạn đang ngồi máy số?" value="${esc(s.may || PCMAY)}">
+  <p class="text-danger fw-semibold mt-3 mb-0" id="err" style="min-height:24px"></p>
+  <div class="d-flex justify-content-end mt-2"><button class="btn btn-red btn-lg px-4" id="go">Vào học</button></div></div></main>`);
+            NC = combo('#nm', '— Chọn lớp trước —', v => { S.sel.name = v }); NC.dis(true);
+            LP = combo('#lp', '— Chọn lớp —', v => { S.sel.lop = v; S.sel.name = ''; NC.val(''); $('#err').text(''); $('#rl').toggleClass('off', !v); v ? loadNames(v) : (NC.items([]), NC.ph('— Chọn lớp trước —'), NC.dis(true)) });
+            LP.items(gl); LP.val(s.lop || ''); $('#rl').toggleClass('off', !s.lop); if (s.lop) loadNames(s.lop, s.name);
+            $('#rl').on('click', e => { e.preventDefault(); reloadNames() });
+            // Ô số máy chỉ nhận chữ số (gõ, dán hay bàn phím điện thoại đều bị lọc)
+            $('#pcn').on('keydown', e => { if (e.key.length == 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault() })
+                .on('input', function () { const v = this.value.replace(/\D/g, '').slice(0, 3); if (v !== this.value) this.value = v; $('#err').text('') });
+            $('#go').on('click', async () => {
+                const lop = LP.val(), name = NC.val(), n = parseInt($('#pcn').val(), 10), may = n >= 1 ? String(n) : '';   // số máy học sinh tự nhập (chỉ chữ số)
+                if (!lop || !name) { $('#err').text('Hãy chọn lớp và họ và tên của em.'); return }
+                if (!may) { $('#err').text('Hãy nhập số máy của em (chỉ gồm chữ số).'); return }
+                $('#go').prop('disabled', true).text('Đang vào...');
+                try {
+                    LS.set('last_user', { lop, name, may });
+                    if (S.sel.done !== lop) { S.sel.mon = false; S.sel.bt = '' } S.sel.lop = lop; S.sel.name = name; S.sel.may = may; S.sel.done = lop;
+                    S.name = name; S.lop = lop; S.khoi = lop.split('.')[0]; if (!S.tests.length) { const c = LS.get('tests2'); if (c) { S.tests = c; call('getTests').then(t => { S.tests = t; LS.set('tests2', t) }).catch(() => { }) } else { S.tests = await call('getTests'); LS.set('tests2', S.tests) } } histPurge(); taskCache(); selectV(); histSync()
+                }
+                catch (e) { $('#err').text('Không kết nối được máy chủ. Hãy thử lại.'); $('#go').prop('disabled', false).text('Vào học') }
+            });
+        }
+        // Bộ nhớ tạm: NM và LS đã được khai báo ở đầu script
+        // r = { d: ngày, st: 'ok' | 'chua' (lớp chưa được điểm danh hôm nay), names: [...] } do máy chủ lọc theo điểm danh; bộ nhớ local chỉ dùng trong đúng ngày đó
+        const dsOk = r => r && r.d === today() && Array.isArray(r.names);
+        function fillNames(r, keep) {
+            const cur = NC.val() || keep, L = r.names || [], ch = r.st == 'chua';
+            NC.items(L.map(x => ({ v: x, l: x }))); NC.ph(ch ? '— Lớp chưa điểm danh —' : '— Chọn họ và tên —'); NC.dis(!L.length);
+            $('#err').text(ch ? 'Lớp chưa được điểm danh hôm nay. Hãy báo giáo viên.' : L.length ? '' : 'Chưa có học sinh nào trong danh sách đăng nhập hôm nay. Hãy báo giáo viên.'); NC.val(cur && L.includes(cur) ? cur : '')
+        }
+        async function loadNames(lop, keep) {
+            if (dsOk(NM[lop])) { fillNames(NM[lop], keep); return }
+            let c = LS.get('ds2_' + lop); if (!dsOk(c)) c = null;
+            if (c) fillNames(c, keep); else { NC.items([]); NC.val(''); NC.ph('Đang tải danh sách...'); NC.dis(true); $('#err').text('') }
+            try { const L = await call('getStudents', lop); NM[lop] = L; LS.set('ds2_' + lop, L); if (LP.val() === lop && JSON.stringify(L) !== JSON.stringify(c)) fillNames(L, keep) }
+            catch (e) { if (!c) { NC.ph('— Không tải được danh sách —'); $('#err').text('Không tải được danh sách học sinh. Hãy thử lại.') } }
+        }
+        // Nút "Tải lại danh sách": bỏ bộ nhớ tạm của máy chủ, xóa bộ nhớ local của lớp này rồi lưu lại bản mới
+        let RLING = false;
+        async function reloadNames() {
+            const lop = LP.val(); if (!lop || RLING) return; RLING = true;
+            const a = $('#rl').addClass('off').text('Đang tải...'), say = (t, ok) => { a.text(t); setTimeout(() => { RLING = false; $('#rl').text('↻ Tải lại danh sách').toggleClass('off', !LP.val()) }, ok ? 2000 : 2500) };
+            try {
+                const L = await call('getStudents', lop, true); delete NM[lop]; LS.del('ds2_' + lop); NM[lop] = L; LS.set('ds2_' + lop, L);
+                if (LP.val() === lop) fillNames(L, NC.val()); say('Đã cập nhật ✓', true)
+            }
+            catch (e) { say('Không tải được, thử lại', false) }
+        }
+
+        // ---------- Lịch sử làm bài hôm nay (menu trượt từ bên trái) ----------
+        // Hiện ở màn hình chọn bài, làm bài và kết quả (không hiện ở màn hình đăng nhập). Nhiệm vụ bài học nằm cố định ở cuối menu, chỉ phần lịch sử cuộn.
+        function histInit(cls) {
+            $('#hbtn,#hback,#hpanel').remove();
+            $('#app').append(`<button class="hbtn${cls ? ' ' + cls : ''}" id="hbtn" title="Lịch sử làm bài hôm nay" aria-label="Lịch sử làm bài hôm nay">☰</button><div class="hback" id="hback"></div>
+  <aside class="hpanel" id="hpanel"><div class="hhead"><div><div class="fw-bold fs-5">Lịch sử làm bài hôm nay</div><div class="small text-secondary">${esc(S.name)} · lớp ${esc(S.lop)}</div></div><button class="btn-close mt-1" id="hx" aria-label="Đóng"></button></div><div class="hbody" id="hbody"><div id="hlist"></div></div><div class="hfoot"><div class="tkhost"></div></div></aside>`);
+            $('#hbtn').on('click', () => { $('#hpanel,#hback').addClass('open'); histLoad() });
+            $('#hx,#hback').on('click', histClose); taskPaint();
+            $(document).off('keydown.hist').on('keydown.hist', e => { if (e.key == 'Escape') histClose() });
+        }
+        function histClose() { $('#hpanel,#hback').removeClass('open') }
+        // Cache local của lịch sử: theo tên + lớp + ngày. Mở menu hiện ngay bản đã lưu, rồi âm thầm cập nhật từ máy chủ.
+        const hkey = (n, l) => 'hist_' + l + '_' + n;
+        // Lần nộp gần nhất HÔM NAY của bài đang làm có lưu bản xem lại (rv) -> ms để mở; chưa có thì null (nút "Xem lại bài" khi làm bài bị khóa)
+        function rvLastMs(id) { let m = 0; (histCache() || []).forEach(g => g.list.forEach(x => { if (x.id === id && x.rv && x.ms > m) m = x.ms })); return m || null }
+        // ---------- Nút AI (Gemini) ở mỗi câu hỏi: lời giải do máy chủ nhớ lại, học sinh sau đọc từ đó ----------
+        const AIS = {};   // `${bài}|${câu}` -> { st: 'load' | 'ok' | 'err', t }
+        // Lời giải của AI -> HTML an toàn: thoát ký tự đặc biệt trước, rồi chỉ đổi **đậm** và dòng "- ..." thành danh sách
+        function aiFmt(t) {
+            const f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), out = []; let ul = false;
+            esc(t).split(/\r?\n/).forEach(l => {
+                l = l.trim(); const b = /^[-*•]\s+(.*)$/.exec(l);
+                if (b) { if (!ul) { out.push('<ul>'); ul = true } out.push('<li>' + f(b[1]) + '</li>') }
+                else { if (ul) { out.push('</ul>'); ul = false } if (l) out.push('<p>' + f(l) + '</p>') }
+            });
+            if (ul) out.push('</ul>'); return out.join('')
+        }
+        function aiHtml(q) {
+            const a = AIS[S.id + '|' + q.id]; if (!a) return '';
+            return a.st == 'load' ? '<div class="aibox wait"><span>Đang hỏi AI, em chờ một chút nhé...</span><span class="aispin" aria-label="Đang tải"></span></div>'
+                : a.st == 'ok' ? `<div class="aibox">${a.s ? aiFmt(a.s) : '<p>Bấm nút bên dưới để xem lời giải.</p>'}<button class="aimore" data-aik="${esc(S.id + '|' + q.id)}">Xem lời giải chi tiết và đáp án</button><span class="ain">AI gợi ý, em hỏi thầy cô nếu chưa rõ.</span></div>` : `<div class="aibox err">${esc(a.t)}</div>`
+        }
+        // Cửa sổ lời giải chi tiết: giải thích trước, đáp án ở cuối cùng
+        function aiModal(k) {
+            const a = AIS[k]; if (!a || a.st != 'ok') return; $('.ov.aiov').remove();
+            const o = $(`<div class="ov aiov"><div class="aimd"><div class="h">✨ Lời giải của AI</div><div class="b">${aiFmt(a.d)}${a.a ? `<div class="ans"><small>Đáp án</small>${aiFmt(a.a)}</div>` : ''}<span class="ain">AI gợi ý, em hỏi thầy cô nếu chưa rõ.</span></div><div class="f"><button class="mini blue">Đóng</button></div></div></div>`);
+            o.on('click', e => { if (e.target === o[0] || $(e.target).closest('.f button').length) o.remove() }); $('body').append(o)
+        }
+        $(document).on('click', '.aimore', function () { aiModal($(this).attr('data-aik')) });
+        $(document).on('keydown', e => { if (e.key == 'Escape') $('.ov.aiov').remove() });
+        async function aiClick() {
+            const q = S.quiz.items[S.i], k = S.id + '|' + q.id, i0 = S.i; if (AIS[k] && AIS[k].st == 'load') return;
+            AIS[k] = { st: 'load' }; $('#aib').html(aiHtml(q)); $('#ai').prop('disabled', true);
+            let r; try { r = await Promise.race([call('aiAsk', S.id, q.id), new Promise(ok => setTimeout(() => ok({ err: 'AI trả lời lâu quá. Em bấm lại sau ít giây nhé.' }), 40000))]) } catch (e) { r = { err: 'Chưa kết nối được. Em thử lại sau nhé.' } }   // quá 40 giây thì báo, không treo mãi; máy chủ vẫn lưu lời giải nên bấm lại sẽ có ngay
+            if (r.off) { S.ai = false; delete AIS[k]; if (S.i == i0) { $('#ai').hide(); $('#aib').html('<div class="aibox err">Thầy cô đang khóa chức năng AI.</div>') } return }
+            AIS[k] = r.d ? { st: 'ok', s: r.s, d: r.d, a: r.a } : { st: 'err', t: r.err || 'AI chưa trả lời được.' };
+            if (S.i == i0 && $('.qcard').length) { $('#aib').html(aiHtml(q)); $('#ai').prop('disabled', false) }
+        }
+        function rvQPaint() { $('#rvq').prop('disabled', !(S.id && rvLastMs(S.id))) }
+        function histCache() { const c = LS.get(hkey(S.name, S.lop)); return c && c.d === today() && Array.isArray(c.g) ? c.g : null }
+        function histPurge() { try { Object.keys(localStorage).filter(k => k.indexOf('ic3_hist_') == 0 || k.indexOf('ic3_task_') == 0 || k.indexOf('ic3_draft_') == 0).forEach(k => { let v = null; try { v = JSON.parse(localStorage.getItem(k)) } catch (e) { } if (!v || v.d !== today()) localStorage.removeItem(k) }) } catch (e) { } }
+        // Một lần gọi máy chủ lấy cả lịch sử lẫn nhiệm vụ bài học + tiến độ hôm nay; lưu cache local, cập nhật giao diện đang mở
+        async function histSync() {
+            const n = S.name, l = S.lop;
+            try {
+                const b = await call('getBoot', n, l); LS.set(hkey(n, l), { d: today(), g: b.hist });
+                if (S.name === n && S.lop === l) { S.task = b.task; S.rep = b.rep || ''; S.tkErr = false; S.ai = b.ai === true; S.ex = b.ex || { on: false }; taskSave(); taskPaint(); rvQPaint() } else LS.set(tkey(n, l), { d: today(), task: b.task, rep: b.rep || '' });
+                return b.hist
+            }
+            catch (e) { if (S.name === n && S.task === undefined) { S.tkErr = true; taskPaint() } return null }
+        }
+        // ---------- Nhiệm vụ bài học (hiện ở màn hình chọn bài và cố định cuối menu lịch sử) ----------
+        const tkey = (n, l) => 'task_' + l + '_' + n;
+        function taskCache() { const c = LS.get(tkey(S.name, S.lop)); S.tkErr = false; if (c && c.d === today()) { S.task = c.task; S.rep = c.rep || '' } else { S.task = undefined; S.rep = '' } }
+        function taskSave() { LS.set(tkey(S.name, S.lop), { d: today(), task: S.task, rep: S.rep }) }
+        const taskItem = id => S.task ? S.task.items.find(x => x.id === id) : null;
+        const TKICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 13l2 2 4-4"/></svg>';
+        const taskAll = () => !!(S.task && S.task.items.length && S.task.items.every(x => x.ok >= x.times));
+        // Nút "Báo giáo viên đã hoàn thành" (hoặc dòng đã báo lúc ...)
+        function repHtml() {
+            if (!S.task) return ''; const all = taskAll();
+            return S.rep ? `<div class="alert alert-success py-2 mb-0 fw-semibold">✓ Đã báo giáo viên lúc ${esc(S.rep)}</div>`
+                : `<button class="btn btn-red fw-bold tkrep"${all ? '' : ' disabled'}>Báo giáo viên đã hoàn thành</button>${all ? '' : '<div class="small text-secondary mt-1">Làm đủ số lần ở mọi test để báo giáo viên.</div>'}`
+        }
+        // Ô báo hoàn thành ở màn hình kết quả: chỉ hiện khi đã làm đủ nhiệm vụ
+        const slotHtml = () => taskAll() ? `<div class="rbox"><div class="rbt"><span class="rbi">✓</span><span>Em đã hoàn thành đủ nhiệm vụ bài học hôm nay!</span></div>${repHtml()}</div>` : '';
+        function taskHtml() {
+            const t = S.task;
+            const msg = (txt, btn, warn) => `<div class="tk${warn ? ' tkwarn' : ''}"><div class="tkh"><span class="tki">${TKICO}</span><div class="tkm"><div class="tkn">Nhiệm vụ bài học</div><div class="tks">${txt}</div></div>${btn || ''}</div></div>`;
+            if (t === undefined) return S.tkErr ? msg('Không tải được nhiệm vụ bài học.', '<button class="btn btn-sm btn-outline-secondary tkre">↻ Tải lại</button>', true) : msg('Đang tải nhiệm vụ bài học...');
+            if (t === null) return msg('Hôm nay giáo viên chưa giao bài.', `<button class="btn btn-sm btn-outline-secondary tkre">${S.tkBusy ? 'Đang tải...' : '↻ Tải lại'}</button>`, true);
+            const tot = t.items.reduce((a, x) => a + x.times, 0), ok = t.items.reduce((a, x) => a + x.ok, 0), all = taskAll(), pc = n => Math.round(Math.min(1, n) * 100);
+            const rows = t.items.map((x, i) => { const d = x.ok >= x.times; return `<div class="tkr${d ? ' ok' : ''}"><span class="tkq">${d ? '✓' : i + 1}</span><div class="tkt2"><div class="nm">${esc(x.cd)} - ${esc(x.t)}</div><div class="sm">Đạt từ ${x.thr} điểm trở lên</div></div><div class="tkcnt"><b>${x.ok}/${x.times}</b> lần<div class="progress"><div class="progress-bar${d ? ' bg-success' : ''}" style="width:${pc(x.ok / x.times)}%"></div></div></div></div>` }).join('');
+            return `<div class="tk${all ? ' tkdone' : ''}"><div class="tkh tkon" role="button" aria-expanded="${S.tkopen}"><span class="tki">${TKICO}</span><div class="tkm"><div class="tkn">Nhiệm vụ bài học</div><div class="tks">Đã đạt <b>${ok}/${tot}</b> lần${all ? ' · Hoàn thành ✓' : ''}</div></div><span class="tkc${S.tkopen ? ' up' : ''}">▼</span></div>
+    <div class="progress tkp"><div class="progress-bar${all ? ' bg-success' : ''}" style="width:${pc(ok / tot)}%"></div></div>${S.tkopen ? `<div class="tkbd">${rows}<div class="tkft">${repHtml()}</div></div>` : ''}</div>`
+        }
+        function taskPaint() { $('.tkhost').html(taskHtml()); $('.repslot').html(slotHtml()); if ($('#bt').length) fillBt() }
+        async function taskReload() { if (S.tkBusy) return; S.tkBusy = true; S.tkErr = false; taskPaint(); await histSync(); S.tkBusy = false; taskPaint() }
+        $(document).on('click', '.tkh.tkon', () => { S.tkopen = !S.tkopen; taskPaint() });
+        $(document).on('click', '.tkre', taskReload);
+        $(document).on('click', '.tkrep', async () => {
+            if (S.rep || !S.task) return; $('.tkrep').prop('disabled', true).text('Đang gửi...');
+            try { const r = await call('report', S.name, S.lop, S.task.no, S.sel.may || ''); if (r.err) await modal(esc(r.err), 'ĐÓNG', null, '!'); else { S.rep = r.h; taskSave() } }
+            catch (e) { await modal('Chưa báo được cho giáo viên. Em hãy thử lại.', 'ĐÓNG', null, '!') }
+            taskPaint()
+        });
+        // Vừa nộp bài: thêm ngay dòng mới vào cache (có cache của hôm nay mới thêm; không thì chờ đồng bộ từ máy chủ)
+        function histAdd(r) {
+            const c = histCache(), t = S.tests.find(x => x.id == S.id); if (!c || !t) return;
+            const d = new Date(); let g = c.find(x => x.chude === t.chude && x.test === t.test); const rest = c.filter(x => x !== g);
+            g = g || { chude: t.chude, test: t.test, list: [] }; g.list.push(Object.assign({ h: pad2(d.getHours()) + ':' + pad2(d.getMinutes()), got: r.got, kq: r.pass === true ? 'Đạt' : r.pass === false ? 'Chưa đạt' : '' }, r.rk ? { ms: r.rk, id: S.id, rv: 1 } : {}));
+            LS.set(hkey(S.name, S.lop), { d: today(), g: [g].concat(rest) })
+        }
+        function histRender(g) {
+            const b = $('#hlist');
+            if (!g.length) { b.html('<p class="text-secondary text-center py-4 mb-0">Hôm nay em chưa nộp bài nào.</p>'); return }
+            b.html(g.map(x => `<div class="hgrp"><div class="small text-secondary">${esc(x.chude)}</div><div class="fw-bold mb-1">${esc(x.test)}</div>` +
+                x.list.map(a => `<div class="hrow ${a.kq == 'Đạt' ? 'hok' : a.kq == 'Chưa đạt' ? 'hno' : ''}${a.rv ? ' hrv' : ''}"><span>${esc(a.h)}</span><span class="fw-semibold">${a.got === '' ? '—' : esc(a.got) + ' điểm'}</span>${a.kq ? `<span class="badge ${a.kq == 'Đạt' ? 'bg-success' : a.kq == 'Bị hủy' ? 'bg-secondary' : 'bg-danger'}">${esc(a.kq)}</span>` : '<span></span>'}${a.rv ? `<button class="rvb" data-id="${esc(a.id)}" data-ms="${a.ms}" data-l="${esc(x.test)}">Xem lại</button>` : ''}</div>`).join('') + '</div>').join(''))
+        }
+        $(document).on('click', '.rvb', function () { const b = $(this); histClose(); reviewOpen(b.data('id'), b.data('ms'), b.data('l')) });
+        async function histLoad() {
+            const c = histCache();
+            if (c) histRender(c); else $('#hlist').html('<div class="text-center text-secondary py-5"><div class="spinner-border spinner-border-sm me-2"></div>Đang tải...</div>');
+            const g = await histSync();
+            if (g === null) { if (!c) { $('#hlist').html('<p class="text-danger text-center py-4 mb-2">Không tải được lịch sử.</p><div class="text-center"><button class="btn btn-sm btn-outline-secondary" id="hretry">Thử lại</button></div>'); $('#hretry').on('click', histLoad) } return }
+            if (!c || JSON.stringify(g) !== JSON.stringify(c)) histRender(g)
+        }
+
+        // ---------- Chọn môn / bài ----------
+        let QUIET = false;
+        function btState() { const v = S.sel.bt; $('#op').prop('disabled', !v); $('#s3').toggleClass('on', !!v) }
+        // Danh sách bài test = các test của nhiệm vụ MỚI NHẤT hôm nay (chưa giao bài thì để trống)
+        function fillBt() {
+            const b = $('#bt'); if (!b.length) return;
+            const on = !!S.sel.mon, t = S.task, items = t ? t.items : [], cur = S.sel.bt;
+            const ph = t === undefined ? (S.tkErr ? '— Không tải được —' : '— Đang tải... —') : !items.length ? '— Chưa có bài được giao —' : '— Chọn bài —';
+            b.prop('disabled', !on || !items.length).html(`<option value="">${ph}</option>` + items.map(x => `<option value="${x.id}">${esc(x.cd)} - ${esc(x.t)}</option>`).join(''));
+            b.val(items.some(x => String(x.id) === String(cur)) ? cur : ''); S.sel.bt = b.val() || ''; btState()
+        }
+        function selectV() {
+            const k = S.khoi; S.tkopen = true;   // vào màn hình này (kể cả từ màn hình kết quả) thì khung nhiệm vụ luôn mở
+            view(`${hero}<main class="card card-main"><div class="card-body p-4 p-md-5"><h2 class="fw-bold">Chọn bài test để bắt đầu</h2>
+  <p class="text-secondary">Xin chào <b>${esc(S.name)}</b>, lớp ${S.lop}. <a href="#" id="out">Đổi học sinh</a></p>
+  <div class="steps"><span class="on" id="s1">1 Chọn môn</span><span id="s2">2 Chọn bài</span><span id="s3">3 Mở bài</span></div>
+  <div class="row g-3 mt-1"><div class="col-md-6"><label class="form-label fw-semibold">Môn học</label><select id="mon" class="form-select form-select-lg"><option value="">— Chọn môn —</option><option value="1">IC3 GS6 Spark Level ${k - 2} (Khối ${k})</option></select></div>
+  <div class="col-md-6"><label class="form-label fw-semibold">Bài test</label><select id="bt" class="form-select form-select-lg" disabled><option value="">— Chọn bài —</option></select></div></div>
+  <div class="d-flex justify-content-end mt-4"><button class="btn btn-red btn-lg px-4" id="op" disabled>Mở bài làm</button></div>
+  <div class="tkhost mt-4"></div></div></main>`);
+            histInit(); $('#out').on('click', e => { e.preventDefault(); loginV() });
+            $('#mon').on('change', function () { const on = !!this.value; S.sel.mon = on; S.sel.bt = ''; $('#s2').toggleClass('on', on); fillBt() });
+            $('#bt').on('change', async function () {
+                const v = this.value, it = v ? taskItem(v) : null;
+                if (it && it.ok >= it.times && !QUIET && !await modal('Bạn đã hoàn thành nhiệm vụ của test này. Bạn có muốn làm thêm không?', 'LÀM THÊM', 'CHỌN TEST KHÁC')) { $(this).val(''); S.sel.bt = ''; btState(); return }
+                S.sel.bt = v; btState()
+            });
+            $('#op').on('click', () => { const v = S.sel.bt; if (v) start(v, $('#bt')[0].selectedOptions[0].text) });
+            QUIET = true; if (S.sel.mon) { $('#mon').val('1'); $('#s2').addClass('on') } taskPaint(); QUIET = false;
+        }
+        // ---------- Chế độ thi: cảnh báo vi phạm + màn hình trắng che bài ----------
+        // shortcut: khi mất mạng đúng lúc vi phạm, máy chủ chưa biết (đếm tạm trên máy em), chưa gửi bù; nâng cấp khi cần gửi bù lúc có mạng lại
+        const EX = { last: 0, n: 0, dead: false, wasFs: false, tm: 0, poll: 0 };
+        const EXK = { chuot_phai: 'nhấn chuột phải', roi_trang: 'rời khỏi trang làm bài', toan_man_hinh: 'thoát toàn màn hình', phim_tat: 'sao chép / in / dùng phím tắt' };
+        const exLive = () => !!(S.ex && S.ex.on && S.id && $('.qcard').length && !$('.rvw').length && !EX.dead);
+        const exFs = () => !!document.fullscreenElement || (innerHeight >= screen.height - 4 && innerWidth >= screen.width - 4);
+        function exOv(html) { clearInterval(EX.tm); clearInterval(EX.poll); let o = $('#exov'); if (!o.length) { $('body').append('<div id="exov"></div>'); o = $('#exov') } o.html(`<div class="exb">${html}</div>`); return o }
+        function exOff() { clearInterval(EX.tm); clearInterval(EX.poll); $('#exov').remove() }
+        function exGate() {   // yêu cầu toàn màn hình (khi giáo viên bật)
+            if (!exLive() || !S.ex.fs || exFs() || $('#exov').length) return;
+            exOv(`<h2>Bài thi yêu cầu làm ở chế độ toàn màn hình</h2><p>Em bấm nút bên dưới để vào làm bài.</p><button class="exbtn" id="exgo">Vào làm bài (toàn màn hình)</button><p class="exsm" id="exmsg"></p>`);
+            $('#exgo').on('click', async () => { try { await document.documentElement.requestFullscreen() } catch (e) { } setTimeout(() => { if (!exFs()) $('#exmsg').text('Máy chưa vào được toàn màn hình. Em hãy bấm nút "Toàn màn hình" của trang hoặc phím F11, rồi làm bài.') }, 600) })
+        }
+        function exFlag(kind) {
+            if (!exLive()) return;
+            const now = Date.now(); if (now - EX.last < 1500) return; EX.last = now;
+            exOv('<h2>Đang ghi nhận...</h2>');
+            const go = k => call('vioAdd', S.name, S.lop, S.id, [kind]).then(r => exAfter(r, kind), e => k ? setTimeout(() => go(k - 1), 1500) : exAfter(null, kind));
+            go(1)
+        }
+        function exAfter(r, kind) {
+            if (!r) { const mx = S.ex.max; EX.n++; r = { n: EX.n, max: mx, st: EX.n >= mx ? 'dead' : 'run', act: S.ex.act, lockUntil: S.ex.act == 'lock' ? Date.now() + S.ex.lockMin * 60000 : 0, now: Date.now() } }   // không gọi được máy chủ
+            else if (r.off) { S.ex = { on: false }; exOff(); return } else EX.n = r.n;
+            if (r.st == 'dead') return exDead(r, S.id, S.label, true);
+            const cons = r.act == 'lock' ? `bài thi sẽ bị <b>HỦY</b> và <b>khóa ${S.ex.lockMin} phút</b>, sau đó em mới được làm lại từ đầu` : r.act == 'close' ? 'bài thi sẽ bị <b>HỦY</b> và em <b>không được làm lại</b>' : 'bài thi sẽ bị <b>HỦY</b> và em phải <b>làm lại từ đầu</b>';
+            exOv(`<h2 style="color:#c62828">Cảnh báo vi phạm</h2><p class="exbig">Em đã vi phạm <b>${r.n}/${r.max}</b> lần (${EXK[kind] || 'vi phạm quy chế'}).</p><p>Nếu vi phạm đủ ${r.max} lần, ${cons}.</p><button class="exbtn" id="exok" disabled></button>`);
+            let c = 5; const b = $('#exok'), paint = () => b.text(c > 0 ? `Em đã hiểu (${c})` : 'Em đã hiểu').prop('disabled', c > 0); paint();
+            EX.tm = setInterval(() => { if (document.hidden) return; if (c > 0) { c--; paint() } if (c <= 0) clearInterval(EX.tm) }, 1000);
+            b.on('click', () => { exOff(); exGate() })
+        }
+        function exDead(r, id, label, fresh) {
+            EX.dead = true; draftClear(S.lop, S.name, id);
+            const off = (r.now || Date.now()) - Date.now(), left = () => Math.max(0, Math.ceil(((r.lockUntil || 0) - (Date.now() + off)) / 1000));
+            const redo = () => `<button class="exbtn" id="exre">Làm lại bài thi</button>`;
+            const head = `<h2 style="color:#c62828">Bài thi đã bị hủy</h2><p class="exbig">Em đã vi phạm ${r.n}/${r.max || S.ex.max} lần.</p>`;
+            const bind = () => {
+                $('#exre').on('click', async () => {
+                    const bz = busy();
+                    try { const x = await call('vioRedo', S.name, S.lop, id); bz(); if (x.err) { await modal(esc(x.err), 'ĐÓNG', null, '!'); return } EX.dead = false; EX.n = 0; exOff(); start(id, label, false) }
+                    catch (e) { bz(); await modal('Chưa kết nối được máy chủ. Em hãy thử lại.', 'ĐÓNG', null, '!') }
+                });
+                $('#exclose').on('click', () => { EX.dead = false; EX.n = 0; exOff(); selectV() })
+            };
+            const pollOk = () => { EX.poll = setInterval(async () => { try { const v = await call('vioGet', S.name, S.lop, id); if (v.off || v.st != 'dead') { r = Object.assign(r, { act: 'redo', n: 0 }); show() } } catch (e) { } }, 10000) };   // giáo viên mở khóa thì hiện nút làm lại
+            const show = () => {
+                if (r.act == 'redo') { exOv(head + '<p>Em phải làm lại bài từ đầu. Các câu hỏi sẽ được xáo trộn lại.</p>' + redo()); bind() }
+                else if (r.act == 'lock' && left() > 0) {
+                    exOv(head + `<p>Bài thi bị khóa. Em được làm lại sau:</p><p class="exbig" id="exleft"></p>`);
+                    const pt = () => { const s = left(); if (s <= 0) { show(); return } $('#exleft').text(String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')) };
+                    pt(); const tm = setInterval(() => { if (!$('#exleft').length) { clearInterval(tm); return } pt() }, 1000); EX.tm = tm; pollOk()
+                }
+                else if (r.act == 'lock') { exOv(head + '<p>Đã hết thời gian khóa. Em có thể làm lại bài từ đầu.</p>' + redo()); bind() }
+                else { exOv(head + '<p>Giáo viên không cho làm lại bài thi này.</p><button class="exbtn" id="exclose">Đóng bài thi</button>'); bind(); pollOk() }
+            };
+            show()
+        }
+        function exInit() {
+            const F = k => e => { if (exLive()) { if (e && e.preventDefault) e.preventDefault(); exFlag(k) } };
+            document.addEventListener('contextmenu', F('chuot_phai'));
+            document.addEventListener('visibilitychange', () => { if (document.hidden) exFlag('roi_trang') });
+            window.addEventListener('blur', () => { if (document.hidden || document.hasFocus() === false) exFlag('roi_trang') });
+            ['copy', 'cut', 'paste', 'dragstart'].forEach(t => document.addEventListener(t, e => { if (exLive() && (t != 'dragstart' || e.target.tagName == 'IMG' && !$(e.target).hasClass('hot'))) { e.preventDefault(); if (t != 'dragstart') exFlag('phim_tat') } }));
+            window.addEventListener('beforeprint', F('phim_tat'));
+            document.addEventListener('keydown', e => {
+                if (!exLive()) return; const k = (e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
+                if ((c && ['c', 'v', 'x', 'p', 's', 'u'].includes(k)) || k == 'f12' || (c && e.shiftKey && ['i', 'j', 'c'].includes(k))) { e.preventDefault(); exFlag('phim_tat') }
+            }, true);
+            document.addEventListener('keyup', e => { if (exLive() && e.key == 'PrintScreen') exFlag('phim_tat') });
+            const fsChk = () => {
+                const f = exFs(); if (!exLive() || !S.ex.fs) { EX.wasFs = f; return }
+                if (f) { if ($('#exgo').length) exOff(); EX.wasFs = true } else if (EX.wasFs) { EX.wasFs = false; exFlag('toan_man_hinh') }
+            };
+            document.addEventListener('fullscreenchange', fsChk); window.addEventListener('resize', () => setTimeout(fsChk, 150));
+            // Che nội dung NGAY (không đợi máy chủ) khi con trỏ ra khỏi mép trên trang (đi tới thanh công cụ/Google Lens) hoặc cửa sổ mất focus; hiện lại khi con trỏ vào lại/có focus
+            // shortcut: chỉ che được nếu trình duyệt báo sự kiện trước khi chụp; không chặn được Lens nếu chụp trước, nâng cấp bằng chính sách Chrome
+            const hide = on => { if (!on || exLive()) document.body.classList.toggle('exh', on) };
+            document.documentElement.addEventListener('mouseleave', e => { if (e.clientY <= 0) hide(true) });
+            document.documentElement.addEventListener('mouseenter', () => hide(false));
+            window.addEventListener('blur', () => hide(true)); window.addEventListener('focus', () => hide(false));
+            document.addEventListener('visibilitychange', () => hide(document.hidden));
+            setInterval(() => { document.body.classList.toggle('exm', exLive()) }, 700)   // chặn bôi đen chữ khi đang thi
+        }
+        exInit();
+
+        async function start(id, label, forceRestore) {
+            if (S.ex && S.ex.on) {   // đã bị hủy/khóa trước đó: hiện màn hình khóa, không cho vào bài
+                try { const v = await call('vioGet', S.name, S.lop, id); if (v.st == 'dead') { S.id = id; S.label = label; return exDead(v, id, label) } } catch (e) { }
+            }
+            view(`${hero}<main class="card card-main"><div class="card-body text-center py-5 px-5"><p class="fs-3 fw-bold mb-4">Đang tải dữ liệu...</p>
+  <div class="progress" style="height:16px"><div class="progress-bar progress-bar-striped progress-bar-animated" style="width:100%"></div></div></div></main>`);
+            try {
+                const d = draftGet(S.lop, S.name, id);
+                let restore = !!forceRestore;
+                if (!restore && d && Object.keys(d.ans || {}).length > 0) {
+                    const cnt = Object.keys(d.ans).length;
+                    const timeStr = new Date(d.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                    restore = await modal(`Em có bài làm dở của test này với <b>${cnt} câu đã trả lời</b> (lưu lúc ${timeStr}). Em có muốn tiếp tục làm không?`, 'TIẾP TỤC LÀM', 'LÀM TỪ ĐẦU', '↻');
+                    if (!restore) draftClear(S.lop, S.name, id);
+                }
+                const r = await call('getQuiz', id);
+                call('warmKey', id).catch(() => { });   // chạy nền: nạp sẵn đáp án đúng để lúc xem lại không phải chờ
+                if (restore && d) {
+                    if (d.qIds && d.qIds.length) {
+                        const map = {}; r.items.forEach(q => map[q.id] = q);
+                        const restored = [];
+                        d.qIds.forEach(qid => { if (map[qid]) { restored.push(map[qid]); delete map[qid]; } });
+                        Object.values(map).forEach(q => restored.push(q));
+                        r.items = restored;
+                    }
+                    if (d.qOpts) {
+                        r.items.forEach(q => {
+                            const so = d.qOpts[q.id]; if (!so) return;
+                            if (q.oi && q.o) { const used = {}; q.oi = so.map(t => { let j = q.o.findIndex((x, k) => x === t && !used[k]); if (j < 0) return null; used[j] = 1; return q.oi[j] }) }   // hình đi theo chữ của đáp án khi khôi phục thứ tự đã xáo
+                            q.o = so
+                        });
+                    }
+                    S.quiz = r; S.id = id; S.sid = d.sid || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+                    S.label = label; S.i = Math.min(d.i || 0, r.items.length - 1); S.ans = d.ans || {}; S.bm = d.bm || {};
+                } else {
+                    r.items = mix(r.items); S.quiz = r; S.id = id; S.sid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+                    S.label = label; S.i = 0; S.ans = {}; S.bm = {}; draftSave();
+                }
+                EX.n = 0; EX.wasFs = exFs(); quizView(); exGate();
+            }
+            catch (e) { await modal('Không tải được bài. Em hãy thử lại sau ít phút.', 'ĐÓNG', null, '!'); selectV() }
+        }
+
+        // ---------- Làm bài ----------
+        const done = x => { const a = S.ans[x.id]; return x.t == 'hot' ? !!(a && a.length) : x.t == 'mc' ? !!a : x.t == 'cb' ? !!(a && a.length) : !!(a && x.r.every(r => a[r])) };
+        const oi = (q, j) => q.oi && q.oi[j] ? `<img class="oimg" title="Bấm để phóng to" src="${q.oi[j]}">` : '';
+        function body(q) {
+            const a = S.ans[q.id];
+            if (q.t == 'hot') {
+                const d = a || [];
+                return q.img ? `<div class="hotw"><div class="hotb"><img class="hot" src="${q.img}" draggable="false">${d.map((p, j) => `<i class="dot" data-j="${j}" style="left:${p.x}%;top:${p.y}%"></i>`).join('')}</div>
+    <p class="hint">Bấm vào hình để đánh dấu vị trí, có thể bấm nhiều điểm (đã đánh dấu ${d.length}). Bấm vào chấm tròn để xóa chấm đó.</p></div>` : '<p class="hint">Câu hỏi này chưa có hình.</p>'
+            }
+            const c = q.oi ? ' two' : '';
+            if (q.t == 'mc') return `<div class="opts${c}">` + q.o.map((o, j) => `<label class="op"><input type="radio" name="r" value="${j}"${a === o ? ' checked' : ''}><span>${esc(o)}${oi(q, j)}</span></label>`).join('') + '</div>';
+            if (q.t == 'cb') return `<div class="opts${c}">` + q.o.map((o, j) => `<label class="op"><input type="checkbox" value="${j}"${a && a.includes(o) ? ' checked' : ''}><span>${esc(o)}${oi(q, j)}</span></label>`).join('') + '</div>';
+            return '<div class="opts">' + q.r.map((r, j) => `<div class="gr"><div class="gsel" data-j="${j}"><button type="button" class="form-select gsb">${a && a[r] != null ? esc(a[r]) : '- Chọn -'}</button><div class="gsp" hidden><div class="gso" data-v="">- Chọn -</div>${q.c.map((x, k) => `<div class="gso${a && a[r] === x ? ' on' : ''}" data-k="${k}">${esc(x)}</div>`).join('')}</div></div><span>${esc(r)}</span></div>`).join('') + '</div>';
+        }
+        function quizView() {
+            const Q = S.quiz.items, n = Q.length, q = Q[S.i], all = Q.every(done), cnt = Q.filter(done).length;
+            const o0 = $('.out')[0], sv = o0 ? o0.scrollTop : 0, b0 = $('.qbody')[0], sbv = b0 && S.lastI === S.i ? b0.scrollTop : 0;
+            const ti = taskItem(S.id), pr = ti ? `<span class="tkw"><span>Đã đạt <b>${ti.ok}/${ti.times}</b> lần (từ ${ti.thr} điểm)</span><span class="progress"><span class="progress-bar bg-success" style="width:${Math.round(ti.ok / ti.times * 100)}%"></span></span></span>` : '';
+            view(`<div class="bar" style="padding-left:72px"><b>${esc(S.label)}</b>${pr}<span class="d-flex align-items-center gap-2"><span class="small text-white-50 d-none d-sm-inline" id="draft-indicator" style="font-size:13px"><span style="color:#7ee787">●</span> Tự động lưu</span><button class="mini" id="fs">${document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình'}</button> <button class="mini blue" id="rvq" disabled title="Xem lại bài đã nộp hôm nay">Xem lại bài</button> <button class="mini red" id="cl">Đóng bài</button></span></div>
+  <div class="wrap"><section class="qcard"><div class="qh"><span>Câu hỏi ${S.i + 1}/${n}</span>${S.ai === true && q.t != 'hot' ? `<button class="aibtn" id="ai" title="Hỏi AI về câu này"${AIS[S.id + '|' + q.id] && AIS[S.id + '|' + q.id].st == 'load' ? ' disabled' : ''}>✨ AI</button>` : ''}${SHOW_BOOKMARK ? `<button class="bmk${S.bm[q.id] ? ' on' : ''}" id="bm" title="Đánh dấu câu này để xem lại">🔖</button>` : ''}</div>
+  <div class="qt">${esc(cl(q.q))}</div><div class="qbody">${q.img && q.t != 'hot' ? `<img class="qimg" title="Bấm để phóng to" src="${q.img}">` : ''}${body(q)}</div><div id="aib">${aiHtml(q)}</div>
+  <div class="foot"><span>${all ? '<button class="btn btn-red btn-lg px-4" id="sub">Nộp bài</button>' : `Đã trả lời ${cnt}/${n} câu`}</span>
+  <span><button class="btn btn-primary fw-bold" id="pv"${S.i ? '' : ' disabled'}>‹ PREV</button> <button class="btn btn-primary fw-bold" id="nx"${S.i < n - 1 ? '' : ' disabled'}>NEXT ›</button></span></div></section>
+  <aside class="out"><div class="tab">OUTLINE</div>${Q.map((x, j) => `<div class="it${j == S.i ? ' cur' : ''}${done(x) ? ' done' : ''}" data-j="${j}"><i>${done(x) ? '✓' : j + 1}</i><span>${esc(cl(x.q)).slice(0, 80)}${SHOW_BOOKMARK && S.bm[x.id] ? ' 🔖' : ''}</span></div>`).join('')}</aside></div>`);
+            const ol = $('.out')[0]; ol.scrollTop = sv; $('.qbody')[0].scrollTop = sbv; S.lastI = S.i;
+            const cu = $('.it.cur')[0]; if (cu && (cu.offsetTop < sv || cu.offsetTop + cu.offsetHeight > sv + ol.clientHeight)) ol.scrollTop = Math.max(0, cu.offsetTop - ol.clientHeight / 2);
+            if (window.top !== window) $('#fs').hide(); // khi nhúng trong trang Wrapper, nút toàn màn hình do Wrapper đảm nhiệm
+            $('#fs').on('click', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+            $('#ai').on('click', aiClick); rvQPaint(); $('#rvq').on('click', () => { const ms = rvLastMs(S.id); if (ms) reviewOpen(S.id, ms, S.label) });   // xem lại bài đã nộp hôm nay ngay trong lúc đang làm; bấm Đóng chế độ Xem lại thì về đúng câu đang làm
+            $('#cl').on('click', async () => { if (await modal('Bạn có muốn đóng bài làm không? Bài làm chưa nộp sẽ bị xóa.', 'ĐÓNG BÀI', 'TIẾP TỤC LÀM BÀI')) { draftClear(S.lop, S.name, S.id); selectV(); } });
+            $('#bm').on('click', () => { S.bm[q.id] = !S.bm[q.id]; draftSave(); quizView() });
+            $('#pv').on('click', () => { S.i--; draftSave(); quizView() }); $('#nx').on('click', () => { S.i++; draftSave(); quizView() });
+            $('.it').on('click', function () { S.i = +$(this).data('j'); draftSave(); quizView() });
+            $('.qbody').on('click', '.gsb', function () { const p = $(this).next('.gsp'), h = p.prop('hidden'); $('.gsp').prop('hidden', true); p.prop('hidden', !h) });
+            $('.qbody').on('click', '.gso', function () {
+                const a = S.ans[q.id] || {}, r = q.r[+$(this).closest('.gsel').data('j')], k = $(this).attr('data-k');
+                if (k == null) delete a[r]; else a[r] = q.c[+k]; S.ans[q.id] = a; draftSave(); quizView()
+            });
+            $('.qbody').on('change', e => {
+                const t = e.target;
+                if (q.t == 'mc') S.ans[q.id] = q.o[+t.value];
+                else if (q.t == 'cb') S.ans[q.id] = $('.qbody input:checked').map((_, x) => q.o[+x.value]).get();
+                else if (q.t == 'grid') { const a = S.ans[q.id] || {}, r = q.r[+$(t).data('j')]; if (t.value) a[r] = t.value; else delete a[r]; S.ans[q.id] = a }
+                draftSave(); quizView()
+            });
+            if (q.t == 'hot' && $('.hotb').length) {
+                const im = $('img.hot')[0];
+                $('.hotb').on('click', e => {
+                    const a = S.ans[q.id] = S.ans[q.id] || [];
+                    if ($(e.target).hasClass('dot')) { a.splice(+$(e.target).data('j'), 1); draftSave(); quizView(); return }
+                    if (e.target !== im) return; const r = im.getBoundingClientRect();
+                    a.push({ x: +((e.clientX - r.left) / r.width * 100).toFixed(2), y: +((e.clientY - r.top) / r.height * 100).toFixed(2) }); draftSave(); quizView()
+                })
+            }
+            $('#sub').on('click', submit); histInit('q');
+        }
+        async function submit() {
+            if (S.sending) return; S.sending = true; // chống bấm/nhấn phím nhiều lần
+            try {
+                if (!await modal('Bạn đã trả lời tất cả các câu hỏi. Bạn có muốn nộp bài không?', 'NỘP BÀI', 'QUAY LẠI BÀI LÀM')) return;
+                const bz = busy();
+                try {
+                    const r = await call('submit', { name: S.name, lop: S.lop, may: S.sel.may, id: S.id, ans: S.ans, sid: S.sid }); bz();
+                    if (r.err) { await modal(esc(r.err), 'ĐÓNG', null, '!'); quizView(); return }
+                    draftClear(S.lop, S.name, S.id);
+                    resultV(r)
+                }
+                catch (e) { bz(); await modal('Chưa nộp được bài. Máy chủ báo lỗi: ' + esc((e && e.message) || e) + '. Em hãy bấm Nộp bài lại; nếu vẫn lỗi, hãy báo giáo viên.', 'ĐÓNG', null, '!'); quizView() }
+            } finally { S.sending = false }
+        }
+
+
+        // ---------- Xem lại bài đã nộp (trong ngày): đúng/sai từng câu, đáp án em chọn và đáp án đúng ----------
+        const RV = { cache: {} };
+        const rvMark = r => !r || r.s === undefined ? '' : !(r.p > 0) ? '' : r.s >= r.p ? 'ok' : r.s > 0 ? 'part' : 'no';
+        const rvMarkG = w => w.some(x => x.s === undefined) || !w.some(x => x.p > 0) ? '' : w.every(x => x.s >= x.p) ? 'ok' : w.some(x => x.s > 0) ? 'part' : 'no';
+        const rvSym = { ok: '✓', no: '✗', part: '◐', '': '•' }, rvTxt = { ok: '✓', no: '✗', part: '◐', '': 'Không có điểm' };
+        function reviewPrefetch(id, ms) { const k = id + '|' + ms; if (!RV.cache[k]) call('getReview', S.name, S.lop, id, ms).then(r => { if (!r.err) RV.cache[k] = r }).catch(() => { }) }   // tải sẵn nền để bấm Xem lại là mở ngay
+        async function reviewOpen(id, ms, label) {
+            const back = $('.rvw').length ? RV.back : $('.qcard').length ? quizView : $('.res').length ? () => resultV(S.lastR, 1) : selectV, k = id + '|' + ms, bz = RV.cache[k] ? () => { } : busy('Đang tải bài xem lại...');
+            try {
+                let r = RV.cache[k]; if (!r) { r = await call('getReview', S.name, S.lop, id, ms); if (!r.err) RV.cache[k] = r }
+                bz(); if (r.err) { await modal(esc(r.err), 'ĐÓNG', null, '!'); return }
+                const by0 = {}; r.rows.forEach(x => by0[x.n] = x); Object.keys(r.gr || {}).forEach(k => { const a0 = (by0[k] || {}).a || {}; r.gr[k].forEach(w => { w.s = w.c ? (a0[w.t] === w.c ? w.p : 0) : undefined }) });   // câu bảng: đúng khi dòng khớp đáp án
+                RV.d = r; RV.i = 0; RV.id = id; RV.ms = ms; RV.label = label; RV.back = back; reviewView()
+            } catch (e) { bz(); await modal('Chưa mở được bài làm. Em hãy thử lại sau ít phút.', 'ĐÓNG', null, '!') }
+        }
+        function rvBody(q, a, c, m, gr) {
+            const none = a === undefined || (Array.isArray(a) && !a.length) ? '<p class="hint">Em chưa trả lời câu này.</p>' : '';
+            if (q.t == 'hot') {
+                const d = a || [], z = q.z;
+                return (q.img ? `<div class="hotw"><div class="hotb"><img class="hot" src="${q.img}" style="cursor:default" draggable="false"><i class="zone" style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%"></i>${d.map(p => `<i class="dot" style="left:${p.x}%;top:${p.y}%;cursor:default"></i>`).join('')}</div>
+    <p class="hint">Khung xanh là vùng đúng. Chấm đỏ là những điểm em đã bấm.</p></div>` : '<p class="hint">Câu hỏi này không có hình.</p>') + none
+            }
+            if (q.t == 'grid' && gr) return '<div class="opts">' + gr.map(w => { const pk = a && a[w.t] != null ? a[w.t] : null, ok = w.s !== undefined && w.s >= w.p;
+                return `<div class="op rv ${w.s === undefined ? '' : ok ? 'rc' : 'rw'}"><span>${esc(w.t)}<br>${pk == null ? '<i>(chưa chọn)</i>' : ok || !w.c ? esc(pk) : `<s>${esc(pk)}</s> → <span style="color:#2e7d32">${esc(w.c)}</span>`}</span>${w.s === undefined ? '' : `<i class="rvic ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</i>`}</div>` }).join('') + '</div>';
+            if (q.t == 'grid') return '<div class="opts">' + q.r.map(r => `<div class="op rv"><span>${esc(r)}: ${a && a[r] != null ? esc(a[r]) : '<i>(chưa chọn)</i>'}</span></div>`).join('') + '</div><p class="hint">Câu dạng bảng: Google Form không cho xem đáp án đúng từng dòng.</p>';
+            const cb = q.t == 'cb', two = q.oi ? ' two' : '';
+            return `<div class="opts${two}">` + q.o.map((o, j) => {
+                const isA = cb ? !!(a && a.includes(o)) : a === o, isC = c !== undefined ? (cb ? c.includes(o) : c === o) : (isA && m == 'ok');
+                const cls = isC ? 'rc' : isA ? 'rw' : '', tag = isC ? '<i class="rvic ok">✓</i>' : isA ? '<i class="rvic no">✗</i>' : '';
+                return `<div class="op rv ${cls}"><span>${esc(o)}${oi(q, j)}</span>${tag}</div>`
+            }).join('') + '</div>' + none
+        }
+        function reviewView() {
+            const D = RV.d, Q = D.items, n = Q.length, by = {}; D.rows.forEach(x => by[x.n] = x);
+            const nm = x => Math.round(x * 100) / 100, pt = q => { const g = D.gr[q.id], r = by[q.id]; return g ? { s: g.reduce((t, w) => t + (w.s || 0), 0), p: g.reduce((t, w) => t + w.p, 0) } : r && r.p > 0 ? { s: r.s || 0, p: r.p } : null }, PT = Q.map(pt), tS = PT.reduce((t, x) => t + (x ? x.s : 0), 0), tP = PT.reduce((t, x) => t + (x ? x.p : 0), 0);
+            const mk = Q.map(q => D.gr[q.id] ? rvMarkG(D.gr[q.id]) : rvMark(by[q.id])), got = mk.filter(x => x == 'ok').length, gr = mk.filter(x => x).length, q = Q[RV.i], row = by[q.id] || {}, m = mk[RV.i];
+            const o0 = $('.out')[0], sv = o0 ? o0.scrollTop : 0;
+            view(`<div class="bar" style="padding-left:72px"><b>Xem lại: ${esc(RV.label)}</b><span></span><span><button class="mini" id="rvx" style="background:#d9534f;border-color:#d9534f;color:#fff;font-weight:700">Đóng chế độ Xem lại</button></span></div>
+  <div class="wrap"><section class="qcard rvw"><div class="qh"><span>Câu hỏi ${RV.i + 1}/${n}</span><span>Tổng điểm đạt: <b>${nm(tS)}/${nm(tP)}</b></span><span class="rvr">${PT[RV.i] ? `<span>Đạt: ${nm(PT[RV.i].s)}/${nm(PT[RV.i].p)} điểm</span>` : ''}${m ? `<i class="rvic big ${m}">${rvSym[m]}</i>` : '<span class="rvbadge">Không có điểm</span>'}</span></div>
+  <div class="qt">${esc(cl(q.q))}</div><div class="qbody">${q.img && q.t != 'hot' ? `<img class="qimg" title="Bấm để phóng to" src="${q.img}">` : ''}${rvBody(q, row.a, D.key[q.id], m, D.gr[q.id])}</div>
+  <div class="foot"><span class="small text-secondary">Em chỉ xem lại được bài làm trong ngày hôm nay.</span><span><button class="btn btn-primary fw-bold" id="pv"${RV.i ? '' : ' disabled'}>‹ PREV</button> <button class="btn btn-primary fw-bold" id="nx"${RV.i < n - 1 ? '' : ' disabled'}>NEXT ›</button></span></div></section>
+  <aside class="out"><div class="tab">OUTLINE</div>${Q.map((x, j) => `<div class="it${j == RV.i ? ' cur' : ''}" data-j="${j}"><i class="rvi ${mk[j]}">${rvSym[mk[j]]}</i><span>${esc(cl(x.q)).slice(0, 80)}</span></div>`).join('')}</aside></div>`);
+            $('.out')[0].scrollTop = sv; if (window.top !== window) $('#fs').hide();
+            $('#pv').on('click', () => { RV.i--; reviewView() }); $('#nx').on('click', () => { RV.i++; reviewView() });
+            $('.it').on('click', function () { RV.i = +$(this).data('j'); reviewView() });
+            $('#rvx').on('click', () => RV.back()); histInit('q')
+        }
+
+        // ---------- Kết quả: xuất sắc / làm rất tốt / chưa đạt ----------
+        function resultV(r, again) {
+            S.lastR = r;
+            const ti = taskItem(S.id); if (!again && ti && r.pass === true && ti.ok < ti.times) { ti.ok++; taskSave() }
+            const kind = r.pass === false ? 'fail' : (r.total && r.got >= r.total) ? 'top' : r.pass === true ? 'good' : 'done';
+            const T = { top: 'Bạn quá xuất sắc!', good: 'Bạn làm rất tốt!', fail: 'Rất tiếc bạn đã không đạt!', done: 'Bạn đã hoàn thành bài làm!' }[kind], bad = kind == 'fail';
+            const icon = bad ? '<svg viewBox="0 0 100 100" width="84"><circle cx="50" cy="50" r="48" fill="#f06548"/><path d="M32 32l36 36M68 32L32 68" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>'
+                : '<svg viewBox="0 0 100 100" width="84"><circle cx="50" cy="50" r="48" fill="#6cbf1e"/><path d="M28 52l16 16 30-34" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            const sub = r.thr != null && r.thr !== '' ? `<p class="text-secondary mb-1">Điểm yêu cầu: <b>${r.thr}</b></p>` : '';
+            view(`${hero}<main class="card card-main res">${icon}<h2 class="mt-2 mb-2" style="color:${bad ? '#c0504d' : '#1f4e8c'}">${T}</h2><p class="fs-4 mb-0">Điểm</p><div class="sc ${bad ? 'no' : 'ok'}">${r.got}</div>${sub}
+  <p class="text-secondary mb-1">${esc(S.label)}</p>${ti ? `<p class="fw-semibold mb-0">Test này: đã đạt <b>${ti.ok}/${ti.times}</b> lần</p>` : ''}
+  <div class="d-flex gap-3 justify-content-center flex-wrap mt-3"><button class="btn ${bad ? 'btn-red' : 'btn-outline-secondary'} btn-lg px-4 fw-bold" id="re">Làm lại bài này</button><button class="btn ${bad ? 'btn-outline-secondary' : 'btn-red'} btn-lg px-4 fw-bold" id="ot">Chọn bài khác</button></div>
+  ${r.rk ? '<div class="mt-2"><button class="btn btn-outline-primary fw-bold" id="rvo">Xem lại bài làm</button></div>' : r.rvErr ? `<p class="small text-secondary mt-2 mb-0">Bài này chưa lưu được để xem lại: ${esc(r.rvErr)}</p>` : ''}
+  <div class="repslot w-100"></div><div class="thx">Cảm ơn bạn!</div></main>`);
+            $('#re').on('click', async () => { const ti = taskItem(S.id); if (ti && ti.times > 0 && ti.ok >= ti.times && !await modal('Em đã <b>HOÀN THÀNH nhiệm vụ</b> hôm nay của bài này (' + ti.ok + '/' + ti.times + ' lần đạt).<br>Em vẫn muốn làm lại bài này chứ?', 'LÀM LẠI', 'KHÔNG, DỪNG LẠI', '?')) return; start(S.id, S.label) }); $('#ot').on('click', selectV); $('#rvo').on('click', () => reviewOpen(S.id, r.rk, S.label)); if (r.rk) reviewPrefetch(S.id, r.rk); histInit(); if (!again) { histAdd(r); histSync() }
+        }
+        window.addEventListener('beforeunload', () => { if (S.quiz && S.id && S.name && S.lop) draftSave(); });
+        (async () => {
+            try {
+                const rp = RV_RAW.split('|');   // thẻ mở từ "Chuyển sang thẻ khác": vào thẳng bài xem lại
+                if (rp.length == 5 && rp[3] && rp[4]) { S.name = rp[3]; S.lop = rp[4]; RV.back = () => window.close(); await reviewOpen(rp[0], rp[1], rp[2]); if (RV.d) return }
+                const resumed = await checkResume();
+                if (!resumed) loginV();
+            } catch (e) {
+                loginV();
+            }
+        })();
+    </script>
+</body>
+
+</html>

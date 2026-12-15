@@ -1,0 +1,6 @@
+[
+ {"key":"DEMO4INTRO_1797300000000","ts":"2026-12-15T02:00:00.000Z","day":"2026-12-15","name":"Học Sinh Mẫu Một","lop":"4.G1","id":"DEMO4INTRO","got":60,"thr":50,"kq":"Đạt","no":1,"may":"01"},
+ {"key":"DEMO4INTRO_1797300060000","ts":"2026-12-15T02:01:00.000Z","day":"2026-12-15","name":"Học Sinh Trùng","lop":"4.G1","id":"DEMO4INTRO","got":0,"thr":50,"kq":"Chưa đạt","no":1,"may":"02"},
+ {"key":"DEMO4INTRO_1797300120000","ts":"2026-12-15T02:02:00.000Z","day":"2026-12-15","name":"Học Sinh Ngoài Danh Sách","lop":"4.G1","id":"DEMO4INTRO","got":80,"thr":50,"kq":"Đạt","no":1,"may":"03"},
+ {"key":"DEMO4HOT_1797300180000","ts":"2026-12-15T02:03:00.000Z","day":"2026-12-15","name":"Học Sinh Mẫu Một","lop":"4.G1","id":"DEMO4HOT","got":null,"thr":null,"kq":"Bị hủy","no":1,"may":""}
+]

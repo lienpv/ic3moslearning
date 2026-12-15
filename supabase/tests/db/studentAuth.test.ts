@@ -1,0 +1,71 @@
+import {beforeAll,afterAll,it,expect} from 'vitest';
+import {localTestPool} from '../api/helpers/testDb';
+import {createApi} from '../../functions/api/app';
+import type {ApiDb} from '../../functions/_shared/db';
+import {hashSecret} from '../../functions/_shared/password';
+const pool=localTestPool(),pepper=process.env.SECRET_PEPPER!;
+const db:ApiDb={async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
+ if(!/^[a-z_]+$/.test(name)||Object.keys(args).some(k=>!/^p_[a-z_]+$/.test(k)))throw Error('Unsafe RPC identifier');
+ const keys=Object.keys(args),r=await pool.query(`select public.${name}(${keys.map((k,i)=>`${k}=>$${i+1}`).join(',')}) as value`,keys.map(k=>args[k]!==null&&typeof args[k]==='object'?JSON.stringify(args[k]):args[k]));return r.rows[0].value;
+}};
+const origin='http://localhost:5173',app=createApi({db,config:{appOrigin:origin,secretPepper:pepper,supabaseUrl:'http://127.0.0.1:65421',serviceRoleKey:'not-used'}});
+const send=(path:string,data:unknown,cookie?:string)=>app.request(path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(data)});
+let school:string,cls:string,student:string,teacherCookie:string,foreignCookie:string;
+beforeAll(async()=>{
+ school=(await pool.query("insert into public.schools(name) values('Synthetic student test') returning id")).rows[0].id;
+ const hash=await hashSecret('temporary-test',pepper);const names=['teacher-'+crypto.randomUUID(),'other-'+crypto.randomUUID()];
+ const teachers=[];for(const name of names)teachers.push((await pool.query("insert into public.users(school_id,username,password_hash,display_name,role,must_change_password) values($1,$2,$3,'Synthetic teacher','teacher',false) returning id",[school,name,hash])).rows[0].id);
+ cls=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked) values($1,$2,4,'4.TEST',false) returning id",[school,teachers[0]])).rows[0].id;
+ student=crypto.randomUUID().replace(/^./,'a');await pool.query("insert into public.students(id,class_id,full_name,name_key,note,pin_hash) values($1,$2,'Học sinh thử','synthetic','PRIVATE_NOTE',$3)",[student,cls,await hashSecret('0012',pepper)]);
+ teacherCookie=(await send('/api/auth/login',{username:names[0],password:'temporary-test'})).headers.get('set-cookie')!;
+ foreignCookie=(await send('/api/auth/login',{username:names[1],password:'temporary-test'})).headers.get('set-cookie')!;
+});
+afterAll(async()=>{
+ await pool.query('delete from public.app_sessions where user_id in(select id from public.users where school_id=$1) or student_id in(select s.id from public.students s join public.classes c on c.id=s.class_id where c.school_id=$1)',[school]);
+ await pool.query('delete from public.resource_revisions where school_id=$1',[school]);await pool.query('delete from public.classes where school_id=$1',[school]);await pool.query('delete from public.users where school_id=$1',[school]);await pool.query('delete from public.schools where id=$1',[school]);await pool.end();
+});
+it('publishes names only and enforces the database rate limit before checking the correct PIN',async()=>{
+ const roster=await app.request(`/api/public/classes/${cls}/students`);expect(roster.status).toBe(200);
+ const value=await roster.text();expect(value).not.toMatch(/pin|hash|note|PRIVATE_NOTE/i);expect(value).toContain('Học sinh thử');
+ for(let n=0;n<5;n++)expect((await send('/api/student/login',{studentId:student,pin:'9999'})).status).toBe(401);
+ expect((await send('/api/student/login',{studentId:student,pin:'0012'})).status).toBe(429);
+ expect((await send('/api/student/login',{studentId:student.toUpperCase(),pin:'0012'})).status).toBe(429);
+ await pool.query("update public.login_attempts set window_start=now()-interval '61 seconds' where subject=$1",['student:'+student]);
+ const ok=await send('/api/student/login',{studentId:student,pin:'0012'});expect(ok.status).toBe(200);
+ expect(await ok.json()).toEqual({fullName:'Học sinh thử',classId:cls});
+ const cookie=ok.headers.get('set-cookie')!;expect((await app.request('/api/teacher/overview',{headers:{Cookie:cookie}})).status).toBe(403);
+ expect((await send(`/api/classes/${cls}/pins/reset`,{studentIds:[student]},cookie)).status).toBe(403);
+});
+it('does not issue a session if the PIN was reset after password verification began',async()=>{
+ await pool.query('update public.students set pin_hash=$1 where id=$2',[await hashSecret('0088',pepper),student]);
+ await pool.query("update public.login_attempts set window_start=now()-interval '61 seconds' where subject=$1",['student:'+student]);
+ const nextHash=await hashSecret('0066',pepper);
+ const raceDb:ApiDb={async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
+  if(name==='auth_create_session'){
+   await pool.query('update public.students set pin_hash=$1 where id=$2',[nextHash,student]);
+   await pool.query('update public.app_sessions set revoked_at=now() where student_id=$1',[student]);
+  }
+  return db.rpc<T>(name,args);
+ }};
+ const raced=createApi({db:raceDb,config:{appOrigin:origin,secretPepper:pepper,supabaseUrl:'http://127.0.0.1:65421',serviceRoleKey:'not-used'}});
+ const response=await raced.request('/api/student/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({studentId:student,pin:'0088'})});
+ expect(response.status).toBe(401);
+ expect((await pool.query('select count(*)::int as n from public.app_sessions where student_id=$1 and revoked_at is null',[student])).rows[0].n).toBe(0);
+});
+it('allows only the owning teacher to reset selected PINs, and revokes old student sessions',async()=>{
+ expect((await send(`/api/classes/${cls}/pins/reset`,{studentIds:[student]},foreignCookie)).status).toBe(403);
+ expect((await send(`/api/classes/${cls}/pins/reset`,{},teacherCookie)).status).toBe(400);
+ expect((await send(`/api/classes/${cls}/pins/reset`,{studentIds:[student,student.toUpperCase()]},teacherCookie)).status).toBe(400);
+ const response=await send(`/api/classes/${cls}/pins/reset`,{studentIds:[student.toUpperCase()]},teacherCookie);expect(response.status).toBe(200);
+ const [result]=await response.json();expect(result.pin).toMatch(/^\d{4}$/);expect(result.studentId).toBe(student);
+ expect((await send('/api/student/login',{studentId:student,pin:result.pin})).status).toBe(200);
+ const before=await pool.query('select count(*)::int as n from public.app_sessions where student_id=$1 and revoked_at is not null',[student]);expect(before.rows[0].n).toBeGreaterThan(0);
+});
+it('counts failed or pending logins, but releases the reservation of a successful login',async()=>{
+ await pool.query('update public.students set pin_hash=$1 where id=$2',[await hashSecret('0077',pepper),student]);
+ await pool.query("update public.login_attempts set window_start=now()-interval '61 seconds' where subject=$1",['student:'+student]);
+ for(let n=0;n<7;n++){
+  const response=await send('/api/student/login',{studentId:student,pin:'0077'});expect(response.status).toBe(200);
+  await send('/api/auth/logout',{},response.headers.get('set-cookie')!);
+ }
+});

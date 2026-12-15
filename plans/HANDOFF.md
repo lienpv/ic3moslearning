@@ -1,0 +1,43 @@
+# Bàn giao để tiếp tục ở máy nhà — 15/12/2026
+
+Tạm dừng theo yêu cầu chủ dự án sau checkpoint này. Chưa triển khai bản online, chưa nhập dữ liệu học sinh thật. Kho: https://github.com/lienpv/ic3moslearning, nhánh `feat/first-playable`. Nhánh kế thừa commit khởi tạo của `main`; không đổi nhánh `main`.
+
+## Lấy mã và chạy thử
+
+Cài Git, Node.js 24 trở lên và Docker Desktop; mở Docker trước. Trong PowerShell:
+
+```powershell
+git clone --branch feat/first-playable https://github.com/lienpv/ic3moslearning.git
+cd ic3moslearning
+npm ci
+npm run setup:local
+npm run supabase:start
+npm run migrate:local
+npm run seed:demo
+```
+
+`migrate:local` xóa rồi tạo lại DB local thử nghiệm. Chỉ dùng lúc khởi tạo hoặc khi muốn reset dữ liệu local; không chạy mỗi lần mở máy. Sau đó mở hai terminal tại thư mục dự án, chạy `npm run dev:api` và `npm run dev:web`. Mở http://localhost:5173. Tài khoản giả lập trong [README](../README.md); đăng nhập giáo viên lần đầu phải đổi mật khẩu.
+
+`.env.local`, tài khoản đăng nhập CLI và DB Docker ở cơ quan không đi theo Git. `setup:local` tạo secret riêng cho máy nhà, giữ nguyên nếu file đã có; không cần chép secret ở cơ quan để dùng fixture local. Mã nguồn Apps Script cũ có trong `legacy/apps-script`; export học sinh thật chưa có và không được commit vào kho.
+
+## Trạng thái bàn giao
+
+- Local chạy được: health qua DB thật, chọn lớp/học sinh/PIN, đăng nhập giáo viên, bắt buộc đổi mật khẩu tạm, đăng xuất và tổng quan lớp. Cookie HttpOnly, PBKDF2/pepper, giới hạn thử sai và thu hồi phiên sau reset đã có kiểm thử.
+- Kiểm tra checkpoint: 24/24 tests trong 9 tệp và typecheck qua; build/fixture có kết quả trong nhật ký. Chưa nghiệm thu trực quan đầy đủ desktop/mobile hoặc tải 130 học sinh.
+- [Bảng Excel tiến độ](tracking/IC3_Task_Tracker.xlsx) được lưu cùng Git: 3/63 task hoàn tất; NT-01–NT-05 mới có phần local, chưa đủ tiêu chí toàn task. [Danh mục và tiêu chí](TASK_TRACKER.md), [bằng chứng](reviews/LOCAL_PREVIEW_VERIFICATION.md).
+- Chưa có luồng làm/nộp bài, điểm danh, AI, thi hoặc nhập dữ liệu thật. Lịch học bù PEND-01 tiếp tục Pending, chờ rule của chủ dự án.
+
+## Cloud và bước tiếp theo
+
+Supabase Singapore `rugtzfigswpodskbqflr` đã xác nhận ACTIVE_HEALTHY, region `ap-southeast-1`. CLI trên máy cơ quan đã đăng nhập và link. Đọc từ xa cho thấy chưa có bảng ứng dụng trong public và chưa có Edge Functions; dry-run chỉ liệt kê migration core, không áp migration. Không có secret cloud được ghi trong repo.
+
+Máy nhà cần đăng nhập lại nếu tiếp tục công việc cloud:
+
+```powershell
+npx supabase login
+npx supabase link --project-ref rugtzfigswpodskbqflr
+```
+
+Cloudflare mới có phiên đăng nhập trình duyệt; Wrangler chưa đăng nhập, chưa có Pages deploy. Git push checkpoint không kèm cấu hình tự triển khai. Sau khi chủ dự án yêu cầu tiếp tục: xác minh local ở máy nhà, hoàn thiện CB-02 với môi trường thử riêng và cấu hình triển khai, rồi tiếp tục NT theo bảng. Không coi dự án Singapore là đã triển khai hoặc tự reset DB cloud.
+
+Để tiếp tục cuộc trao đổi: “Đọc plans/HANDOFF.md, plans/TASK_TRACKER.md và nhật ký; tiếp tục từ checkpoint trên nhánh feat/first-playable, hỏi tôi từng câu nếu cần quyết định.”

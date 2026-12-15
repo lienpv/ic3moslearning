@@ -1,0 +1,30 @@
+import { Hono } from 'hono';
+import type { ApiDb, ApiConfig } from '../_shared/db.ts';
+import {registerAuth,ApiError} from './routes/auth.ts';
+export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
+  const app = new Hono();
+  app.use('/api/*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('Origin') !== config.appOrigin) {
+      return c.json({ error: 'Yêu cầu không hợp lệ.' }, 403);
+    }
+    await next();
+  });
+  app.get('/api/health', async c => {
+    try {
+      const result = await db.rpc<{ok: boolean}>('health', {});
+      if (!result.ok) throw Error('Database unavailable');
+      return c.json({ ok: true, db: true });
+    } catch { return c.json({ ok: false, db: false, error: 'Chưa kết nối được cơ sở dữ liệu.' }, 503); }
+  });
+  registerAuth(app,{db,config});
+  app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
+  app.onError((error, c) => {
+    if(error instanceof ApiError)return c.json({error:error.message},error.status);
+    const codes:Record<string,400|401|403|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
+    if(error.message in codes)return c.json({error:'Yêu cầu chưa hợp lệ. Hãy tải lại và thử lại.'},codes[error.message]);
+    return c.json({error:'Chưa xử lý được yêu cầu. Vui lòng thử lại.'},500);
+  });
+  return app;
+}

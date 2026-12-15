@@ -1,0 +1,61 @@
+{
+  "name": "ic3moslearning",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup:local": "node tools/scripts/setupLocal.mjs",
+    "dev:web": "npm run dev --workspace @ic3/web",
+    "dev:api": "supabase functions serve api --env-file .env.local",
+    "seed:teacher": "tsx tools/scripts/seedTeacher.ts",
+    "seed:demo": "tsx tools/scripts/seedDemo.ts",
+    "build": "npm run build --workspace @ic3/web",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:api": "vitest run supabase/tests/api",
+    "test:web": "vitest run apps/web",
+    "test:db": "vitest run supabase/tests/db",
+    "verify:fixtures": "node tools/fixtures/verify.mjs",
+    "supabase:start": "supabase start",
+    "migrate:local": "tsx tools/scripts/resetLocal.ts",
+    "migrate:test": "tsx tools/scripts/resetLocal.ts"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "5.3.1",
+    "@radix-ui/react-slot": "1.5.3",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "hono": "5.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.3.0",
+    "lucide-react": "1.92.0",
+    "pg": "8.23.1",
+    "supabase": "3.6.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vite": "8.4.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}

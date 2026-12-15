@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="vi"><head><base target="_top"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>IC3 Learning :: Quản trị</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{--navy:#0f2347;--blue:#2f7de1;--red:#d9262c;--teal:#1d5668;--ink:#17233b;--line:#e1e6ee}
+body{background:#e6ebf2;color:var(--ink)}
+.btn-red{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}.btn-red:hover,.btn-red:focus{background:#b81d23;border-color:#b81d23;color:#fff}
+.logo{display:inline-block;background:var(--red);color:#fff;font:800 15px/34px "Segoe UI",sans-serif;width:44px;height:34px;border-radius:9px;text-align:center;box-shadow:0 4px 12px #d9262c55}.logo.big{font-size:26px;line-height:64px;width:80px;height:64px;border-radius:16px}
+.cardx{background:#fff;border-radius:12px;box-shadow:0 4px 18px #0f234718;border:0}
+.lg{min-height:100vh;display:grid;place-items:center;background:var(--navy);padding:16px}.lgc{width:min(400px,100%);border-top:4px solid var(--red)}
+/* khung: thanh trên + menu trái + nội dung */
+.top{position:fixed;top:0;left:0;right:0;height:64px;z-index:40;display:flex;align-items:center;gap:12px;padding:0 16px;background:linear-gradient(90deg,#0f2347,#1b3f7a);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;white-space:nowrap}
+.ib{background:#ffffff22;border:0;color:#fff;border-radius:8px;width:42px;height:42px;font-size:22px;line-height:1;cursor:pointer}.ib:hover{background:#ffffff40}
+.au{margin-left:auto;position:relative}
+.now{margin-left:100px;display:flex;align-items:stretch;background:#ffffff1a;border:1px solid #ffffff30;border-radius:12px;overflow:hidden}.now[hidden]{display:none}
+.nw{padding:5px 16px;display:flex;flex-direction:column;justify-content:center;line-height:1.15;border-left:1px solid #ffffff2a;white-space:nowrap}.nw:first-child{border-left:0}
+.nw small{font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}.nw b{font-size:16px;font-variant-numeric:tabular-nums}
+.now.nc{box-shadow:inset 3px 0 0 #3ddc84}.now.nb{box-shadow:inset 3px 0 0 #ffc107}.now.nt{box-shadow:inset 3px 0 0 #6ab0ff}.nt .nw:first-child b{color:#a9d2ff}.nc .nw:first-child b{color:#7ff0ae;font-size:18px}.nb .nw:first-child b{color:#ffd566}.now.nl .nw:last-child b{color:#ffb4a8}
+@media(max-width:991px){.now{margin-left:12px}.nw.mid{display:none}.nw{padding:5px 12px}}@media(max-width:640px){.brand b{display:none}.nw small{font-size:10px}}.av{width:42px;height:42px;border-radius:50%;border:2px solid #ffffffaa;background:#ffffff26;color:#fff;font-weight:800;cursor:pointer}
+.dd{position:absolute;right:0;top:50px;background:#fff;border-radius:10px;box-shadow:0 10px 30px #0f234755;padding:6px;min-width:150px}.dd[hidden]{display:none}
+.dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:7px;color:var(--ink);font-weight:600}.dd button:hover{background:#eef3fb}
+.side{position:fixed;top:64px;bottom:0;left:0;width:264px;background:#fff;z-index:35;overflow:auto;border-right:1px solid var(--line);transition:transform .25s ease;padding-bottom:20px}
+.sg{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;text-align:left;padding:14px 22px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#7a869c;text-transform:uppercase;cursor:pointer}.sg:hover{color:#44526b}
+.sg svg{width:15px;height:15px;transition:transform .2s}.sg.open svg{transform:rotate(180deg)}.sgb[hidden]{display:none}
+.mi{display:flex;align-items:center;gap:12px;width:100%;border:0;border-left:4px solid transparent;background:none;text-align:left;padding:12px 20px;font-size:16px;color:var(--ink);cursor:pointer}
+.mi:hover{background:#f2f6fc}.mi.on{background:#e8f0fe;border-left-color:var(--blue);color:var(--blue);font-weight:700}
+.mi svg{width:21px;height:21px;flex:none}.bdg{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;padding:0 8px;font-size:12px;font-style:normal;font-weight:700;line-height:20px}.bdg[hidden]{display:none}
+.side hr{margin:8px 0;border-color:var(--line);opacity:1}
+.main{margin-left:264px;padding:84px 24px 28px;transition:margin .25s ease}
+body.sb-hide .side{transform:translateX(-100%)}body.sb-hide .main{margin-left:0}
+.sbk{display:none;position:fixed;inset:64px 0 0 0;background:#0f234766;z-index:34}
+.pt{font-weight:800;margin:0 0 14px}
+@media(max-width:991px){.main{margin-left:0;padding:80px 12px 24px}.side{transform:translateX(-100%);box-shadow:6px 0 30px #0003}body.sb-open .side{transform:none}body.sb-open .sbk{display:block}.brand b{font-size:16px}}
+@media(max-width:520px){.brand b{display:none}}
+/* thẻ số liệu */
+.stat{border-radius:12px;color:#fff;padding:16px 18px;box-shadow:0 6px 18px #0f234730;height:100%}
+.stat .t{font-weight:700;display:flex;align-items:center;gap:8px;font-size:15px}.stat .t svg{width:22px;height:22px}
+.stat .n{font-size:40px;font-weight:800;line-height:1.1;text-align:right}
+.stat .b{display:flex;justify-content:space-between;opacity:.92;font-size:14px;margin-top:6px}
+.s1{background:linear-gradient(135deg,#2f7de1,#74aaf2)}.s2{background:linear-gradient(135deg,#1d5668,#3d93ad)}.s3{background:linear-gradient(135deg,#2e9e5b,#72d29b)}.s4{background:linear-gradient(135deg,#d9262c,#f27e82)}
+.rk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;margin-bottom:12px}.rk .bar{grid-column:1/3;height:7px;border-radius:99px;background:#e8eef7;overflow:hidden}.rk .bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.pbar{height:8px;border-radius:99px;background:#fde1e1;overflow:hidden;min-width:70px}.pbar i{display:block;height:100%;background:#4caf50}
+.pnl{border-radius:14px;border:1px solid;overflow:hidden;height:100%}.pb{background:#f4f8fe;border-color:#d4e2f6}.pg{background:#f0f9f3;border-color:#cfe8d7}
+.pnh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid}.pb .pnh{background:#e6effc;border-color:#d4e2f6;color:#1f4e8c}.pg .pnh{background:#e0f3e6;border-color:#cfe8d7;color:#1d6b3a}
+.pnh b{font-size:16px}.pnh em{margin-left:auto;font-style:normal;font-size:13px;font-weight:600;background:#fff;border-radius:99px;padding:2px 12px}
+.pnr{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:#fff;color:inherit;display:grid;place-items:center;cursor:pointer}.pnr:hover{filter:brightness(.94)}.pnr:disabled{cursor:default;opacity:.7}.pnr svg{width:17px;height:17px}.pnr.spin svg{animation:rsp .8s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}
+.pni{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff}.pni svg{width:18px;height:18px}.pb .pni{background:#2f7de1}.pg .pni{background:#2e9e4f}
+.pnb{padding:6px 14px 12px}.pnb .table{--bs-table-bg:transparent;--bs-table-hover-bg:#0000000a}.pnb thead th{background:transparent!important;font-size:13px;color:#58657d;text-transform:uppercase;letter-spacing:.03em}
+.pg .rpt thead th{position:sticky;top:0}.rpl td{background:#d4ecdc!important;color:#1d6b3a;font-weight:700;font-size:14px;padding:6px 10px!important;border-radius:6px}.srt{cursor:pointer;user-select:none;white-space:nowrap}.srt:hover{color:#1f4e8c}.srt i{font-style:normal;font-size:10px;margin-left:4px;color:#2f7de1}
+.pb .chip{background:#fff}.pb .chip.ok{background:#dff3e8}.pb .chip.no{background:#fde8e8}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:99px;background:#eef2f8;font-size:13px}.chip small{color:#667}.nvt{background:#e3ecf9;color:#2a4a7f;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700}.chip.ok{background:#dff3e8;color:#1a8f4d}.chip.no{background:#fde8e8;color:#d9262c}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:10px 0 18px}.grid label{display:grid;gap:3px;font-weight:600;font-size:13px}
+.hbox{position:relative;display:inline-block;max-width:100%;touch-action:none;cursor:crosshair}.hbox img{display:block;max-width:100%;max-height:70vh;user-select:none}
+#hr{position:absolute;border:2px solid #e8332a;background:#e8332a33;pointer-events:none}
+.tk{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:12px 14px;background:#fbfcfe}
+.md.mdw{box-sizing:border-box;width:50vw;max-width:none;max-height:92vh;overflow:auto;text-align:left}
+@media(max-width:991px){.md.mdw{width:90vw}}
+.ov{position:fixed;inset:0;background:#0f234788;display:grid;place-items:center;z-index:90}.md{background:#fff;border-radius:10px;padding:24px 28px;max-width:480px;width:92%;box-shadow:0 10px 40px #0004}
+.tpt thead th{background:#f1f5fb;color:#44526b;font-size:13px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #dfe6f1;padding:11px 12px}
+.tpt td{padding:11px 12px}.tpt .tpc{background:#f8fafd;border-right:1px solid #e6ecf5;vertical-align:top}.tpt tr.tpg>td{border-top:2px solid #dfe6f1}.tpt tr.tpg:first-child>td{border-top:0}
+.ddw{position:relative}.dd.ddt{top:calc(100% + 4px);min-width:210px;z-index:40;white-space:nowrap}
+.tpb{width:32px;height:32px;padding:0;display:inline-grid;place-items:center}
+.atw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.atg{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;margin:0}
+.atg th,.atg td{padding:6px 8px;border-bottom:1px solid #e9eef6;white-space:nowrap;text-align:center;background:var(--rowbg,#fff);vertical-align:middle}
+.atg thead th{background:#f1f5fb;color:#44526b;font-size:13px;font-weight:600;vertical-align:bottom;line-height:1.25}
+.atg .ats{font-weight:400;font-size:12px;color:#6b778c}.atg .atbu{font-size:11px;font-weight:600;color:#8a6d0b;background:#fff3cd;border-radius:99px;padding:0 6px;display:inline-block;margin-top:2px}
+.atg th.atc,.atg td.atx{width:58px;min-width:58px;max-width:58px;padding-left:2px;padding-right:2px}.atg th.atc{cursor:pointer}.atg th.atc,.atg td.atx{border-left:1px solid #e6ebf3}.atg .cf{width:auto;padding:0}.atg th.atc:hover{background:#e3ecf9}
+.atg tr.atoff{--rowbg:#f3f5f9;color:#8b95a8}
+.atg .c1{position:sticky;left:0;z-index:2;min-width:34px;width:34px;color:#8b95a8}
+.atgh{font-weight:400;color:#6b7a90;font-size:12px}
+.atg .c2{position:sticky;left:34px;z-index:2;text-align:left;width:225px;min-width:225px;max-width:225px;white-space:normal;line-height:1.25;border-right:1px solid #dfe6f1;font-weight:600}
+.atg .atho{width:auto;min-width:0;padding:1px 18px 1px 6px;font-size:12px;font-weight:600;background-position:right 4px center;background-size:10px}.atg #aso{width:44px}.atg #ati{width:58px}.atg .cr{position:sticky;right:0;z-index:2;width:170px;min-width:170px;max-width:170px;border-left:2px solid #c9d6ea;background:var(--rowbg,#e3eefc)}
+.atg thead th.c1,.atg thead th.c2,.atg thead th.cr{z-index:3;background:#f1f5fb}.atg thead th.cr{background:#c9dcf5}
+.atg tfoot td{border-bottom:0;border-top:2px solid #dfe6f1;font-size:13px;background:#fafbfd}.atg tfoot .c1,.atg tfoot .c2{background:#fafbfd}.atg tfoot .cr{background:#d4e4f8}
+.atg tbody td{height:50px}.atg tbody tr:hover td{background:#e8f0fd}.atg tbody tr:hover td.cr{background:#cfe0f8}.atg tbody tr:hover td.atx.v{background:#f9d4d9}.atg tr.atrk{cursor:pointer}.atg .atsr th{background:#dbe5f4;color:#1f2d4a;font-size:13px;font-weight:700;padding:7px 8px;text-align:left;border-bottom:1px solid #c9d6ea}.atg .atsr th.cr{background:#c9dcf5;vertical-align:middle;text-align:center}.atg .atsr th.c1{text-align:center}.atg .atsr th.c1,.atg .atsr th.c2{vertical-align:middle;color:#44526b;font-size:13px;font-weight:600}
+.atx{font-weight:400;color:#000}.atx.na{color:#b4bccb}.atg td.atx.v{background:#fde4e7}.atx.na{color:#b4bccb;font-weight:400}.atx.bo{color:#b58105}
+.atg th.atov,.atg td.atov{position:sticky;right:170px;z-index:2;width:58px;min-width:58px;max-width:58px;padding-left:2px;padding-right:2px;border-left:1px solid #e6ebf3;background:var(--rowbg,#fff);color:#000;font-weight:400;clip-path:inset(0 -14px)}
+.atg th.atov::before,.atg td.atov::before{content:"";position:absolute;left:0;right:0;top:-14px;bottom:-14px;box-shadow:0 0 9px rgba(0,0,0,.4);pointer-events:none;z-index:-1}
+.atg thead th.atov{z-index:3;cursor:default;background:#f1f5fb;color:#44526b;clip-path:inset(-14px -14px 0 -14px)}.atg thead th.atov::before{top:0}
+.atg tfoot td.atov{background:#fafbfd;border-top:2px solid #dfe6f1;clip-path:inset(0 -14px -14px -14px)}.atg tfoot td.atov::before{bottom:0}
+.atg td.atov.v{background:#fde4e7}.atg td.atov.na{color:#b4bccb}
+.atg tbody tr:hover td.atov{background:#e8f0fd}.atg tbody tr:hover td.atov.v{background:#f9d4d9}
+.atpc{display:flex;align-items:center;justify-content:center;gap:10px}.atcb{width:20px;height:20px;margin:0;cursor:pointer}.atn{padding:2px 6px;color:#6b778c;border:1px solid #d5dbe6;background:#fff;line-height:1}.atn:hover{color:#343a40;background:#f1f3f6}.atn.on{background:#343a40;color:#fff;border-color:#343a40}.atbl{font-size:12px;font-weight:600;white-space:nowrap}.atg .atdt{width:112px;padding:1px 4px}
+.atof{font-size:12px;color:#8b95a8}.atrt{padding:1px 8px;font-size:12px;margin-top:2px}
+@media(max-width:600px){.atg th.atov,.atg td.atov{right:150px}.atg th,.atg td{padding:5px 5px}.atg .c1,.atg .cs{display:none}.atg .c2{left:0;width:150px;min-width:150px;max-width:150px;font-size:13px}.atg .cr{width:150px;min-width:150px;max-width:150px}.atg .atdt{width:96px}}
+.atbar{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);margin-top:10px;padding:12px 0 2px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.atbo{background:#fff3cd;color:#8a6d0b;border-radius:99px;padding:0 7px;font-size:12px;margin-left:4px;font-weight:700}
+.tpm{background:#eef2f8;color:#2a3a5c;border-radius:6px;padding:2px 8px;font-size:13px}
+/* Bảng thống kê (std / slhs) */
+.stb{border-collapse:collapse;width:max-content;min-width:100%;font-size:13px}
+.stb th,.stb td{border:1px solid #dce3ef;padding:5px 9px;white-space:nowrap;vertical-align:top}
+.stb thead th{background:#f1f5fb;font-weight:600;color:#44526b;text-align:center;position:sticky;top:0;z-index:2}
+.stb thead th.stl{position:sticky;left:0;z-index:3;text-align:left}
+.stb .stl{position:sticky;left:0;background:#f8fafd;font-weight:600;z-index:1;border-right:2px solid #c9d6ea}
+.stb .stft{font-weight:700;background:#e8f0fe;border-top:2px solid #a9c4f0}
+.stb .stft .stl{background:#d6e5fc}
+.stb .stbu{font-size:11px;color:#8a6d0b;background:#fff3cd;border-radius:99px;padding:0 5px;margin-left:3px}
+.std-wk{border-left:2px solid #c9d6ea}
+.lh td{min-width:92px;height:38px;text-align:center;vertical-align:middle;cursor:pointer}.lh td.tk{background:#f8fafd}.lh td.bu{background:#fff3cd;font-weight:600}.lh td.em:hover{background:#e8f0fe}.lh td.lk{background:#f1f3f7;color:#9aa4b5;cursor:default}.lh td.hid{background:#f1f3f7}
+.lh.pkmv td.em:not(.lk){background:#e6f6ec;cursor:copy}.lh.pksw td.tk:not(.lk),.lh.pksw td.bu:not(.lk){outline:2px dashed #2f7bd9;outline-offset:-3px}.lhr{text-decoration:none;font-size:13px}.lh.ro td{cursor:default}
+.stow{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;width:fit-content;max-width:100%;margin:0 auto}
+.stb.stn{width:auto;min-width:0}.stb.stn th,.stb.stn td{padding:7px 18px}.stb.stn td{vertical-align:middle}
+.sgu{background:#dff3e8;color:#1a8f4d}.sgd{background:#fde8e8;color:#d9262c}.sgz{background:#e3ecf9;color:#2a4a7f}
+.slhs-lr{font-size:12px;color:#555;white-space:pre;min-width:170px;line-height:1.5}
+.slhs-ni{font-size:11px;color:#667;font-style:italic}
+</style></head><body><div id="app"></div>
+<script>
+let PW='',S={tab:'dash'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rawCall=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](PW,...a));
+// Bộ nhớ tạm trong trang cho các danh sách ít đổi (lớp, học sinh, chủ đề): lần sau mở lại hiện NGAY từ bộ nhớ, đồng thời đọc mới ở nền;
+// nếu có thay đổi thì vẽ lại trang đang mở. Mọi thao tác sửa (thêm/xóa/đổi tên/nhập...) xóa bộ nhớ này để lần đọc kế tiếp luôn mới.
+const RC={},RV={classList:'cls',classNames:'cls',studentList:'sts',topicList:'tps'},WR=/^(classAdd|classDel|student(Add|Rename|Del|Move)|topic(Add|Edit|RenameCd|Del)|cacheTest|att(Save|Del|Flag|Return))/;
+// Dữ liệu rất ít đổi (giờ tiết, thời khóa biểu): nhớ lâu dài trong trình duyệt (localStorage, không hết hạn), mở lại hiện NGAY rồi làm mới ngầm; lưu xong thì ghi đè bản nhớ.
+const PC={tgrGet:'tgr',tkbGet:'tkb',lhbGet:'lhb'},PS={tgrSave:'tgrGet',tkbSave:'tkbGet',lhbSave:'lhbGet'};
+const LS={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function call(fn,...a){
+  if(PS[fn])return rawCall(fn,...a).then(v=>{LS.set('ic3a_'+PS[fn],v);return v});
+  if(PC[fn]){const k='ic3a_'+fn,old=LS.get(k),p=rawCall(fn,...a).then(v=>{LS.set(k,v);
+      if(old&&JSON.stringify(v)!==JSON.stringify(old)&&S.tab===PC[fn]&&!$('#box :focus').length)go(S.tab);return v});
+    if(old){p.catch(()=>{});return Promise.resolve(old)}return p}
+  if(WR.test(fn))return rawCall(fn,...a).then(v=>{for(const k in RC)delete RC[k];return v});
+  if(!RV[fn])return rawCall(fn,...a);
+  const k=fn+'|'+JSON.stringify(a),has=k in RC,old=RC[k];
+  const p=rawCall(fn,...a).then(v=>{RC[k]=v;if(has&&JSON.stringify(v)!==JSON.stringify(old)&&S.tab===RV[fn])go(S.tab);return v});
+  if(has){p.catch(()=>{});return Promise.resolve(old)}
+  return p;
+}
+let LOPS=[];   // danh sách lớp lấy từ Firebase (Quản lý lớp học)
+// Danh sách lớp: có bản nhớ trong trình duyệt thì dùng ngay rồi cập nhật ngầm; chưa có hoặc gọi lỗi thì thử lại 1 lần (trước đây lỗi bị bỏ qua và danh sách trống đến khi tải lại trang)
+const loadLops=async()=>{const k='ic3a_classNames',old=LS.get(k);
+  const get=async()=>{const v=await call('classNames');LS.set(k,v);LOPS=v;return v};
+  if(old&&old.length){LOPS=old;get().catch(()=>{});return}
+  try{await get()}catch(e){try{await get()}catch(e2){}}};
+let NL={t:0,v:''};   // lớp theo thời khóa biểu lúc này, làm mới sau 1 phút
+// Vẽ màn hình ngay bằng lớp chọn lần trước; lớp đang học (lopNow) hỏi song song ở nền, nếu người dùng chưa đổi ô chọn lớp thì mới chuyển sang lớp đó
+const nowAuto=(tab,sel,after)=>{let cur;Promise.resolve().then(()=>{cur=$(sel).val()});return nowLop().then(v=>{const e=$(sel);if(v&&v!==cur&&S.tab===tab&&e.length&&e.val()===cur&&e.find('option').filter((i,o)=>o.value===v||o.text===v).length){e.val(v).trigger('change');if(after)after()}})};
+const nowLop=async()=>{if(Date.now()-NL.t>6e4){try{NL={t:Date.now(),v:await call('lopNow')}}catch(e){}}return LOPS.includes(NL.v)?NL.v:''};
+const noDau=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const view=h=>$('#app').html(h);
+// Hộp thoại xác nhận (cancel rỗng = chỉ 1 nút; danger = nút đỏ)
+function ask(msg,ok,cancel,danger){return new Promise(res=>{
+  const d=$(`<div class="ov"><div class="md"><div class="mb-4">${msg}</div><div class="d-flex gap-2 justify-content-end">${cancel?`<button class="btn btn-outline-secondary" id="mc">${cancel}</button>`:''}<button class="btn ${danger?'btn-danger':'btn-primary'}" id="mo">${ok}</button></div></div></div>`).appendTo('body');
+  d.find('#mo').on('click',()=>{d.remove();res(true)});d.find('#mc').on('click',()=>{d.remove();res(false)})})}
+const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const IC={ex:'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4',dash:'M4 13h6V4H4zM14 20h6V11h-6zM14 8h6V4h-6zM4 20h6v-4H4z',watch:'M4 6h16M4 12h16M4 18h10',thr:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4',asg:'M9 4h6v3H9zM7 6H5v15h14V6h-2M9 12h6M9 16h4',
+  rep:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z',cls:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',sts:'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6',tps:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',hot:'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 3v2M12 19v2M3 12h2M19 12h2',out:'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  users:'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6',doc:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',att:'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9',ok:'M5 13l4 4L19 7',no:'M6 6l12 12M18 6L6 18',
+  tgr:'M12 22V12M12 12L8 8M12 12l4-4M3 7l4-4M3 7l4 4M3 7h5M21 17l-4 4M21 17l-4-4M21 17h-5',
+  tkb:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  lhb:'M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM16 2v4M8 2v4M3 10h18',
+  std:'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z',
+  slhs:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'};
+
+function loginV(){
+  view(`<div class="lg"><div class="cardx p-4 lgc"><div class="text-center mb-3"><span class="logo big">IC3</span></div><h4 class="fw-bold text-center">IC3 Learning :: Quản trị</h4><p class="text-secondary text-center">Nhập mật khẩu quản trị.</p>
+  <input type="password" id="pw" class="form-control form-control-lg mb-2" autofocus><p class="text-danger mb-2" id="er" style="min-height:22px"></p><button class="btn btn-red btn-lg w-100" id="go">Đăng nhập</button></div></div>`);
+  const go=async()=>{PW=$('#pw').val();$('#go').prop('disabled',true);
+    try{await call('login');shell()}catch(e){$('#er').text('Sai mật khẩu hoặc chưa đặt ADMIN_PASSWORD.');$('#go').prop('disabled',false)}};
+  $('#go').on('click',go);$('#pw').on('keydown',e=>{if(e.key=='Enter')go()});
+}
+
+// ---------- Khung: thanh trên + menu trái ----------
+// Nhóm menu bấm để mở/đóng; mặc định chỉ nhóm có open=1 được mở
+const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const grp=(t,items,open)=>`<button type="button" class="sg${open?' open':''}" aria-expanded="${open?'true':'false'}">${t}${CHEV}</button><div class="sgb"${open?'':' hidden'}>${items}</div>`;
+const mItem=(t,l)=>`<button class="mi" data-t="${t}">${ic(IC[t])}<span>${l}</span></button>`;
+// ---------- Thanh tiêu đề: lớp đang học / giờ ra chơi (tính ở trình duyệt từ TKB, đợt bù đã duyệt và giờ tiết; giờ máy của giáo viên) ----------
+const hmM=t=>{const m=/(\d{1,2})h(\d{2})\s*-\s*(\d{1,2})h(\d{2})/.exec(t||'');return m?[+m[1]*60+ +m[2],+m[3]*60+ +m[4]]:null};
+const hmS=m=>String(m/60|0).padStart(2,'0')+'h'+String(m%60).padStart(2,'0');
+const NW={};
+const nowLoad=async()=>{try{[NW.TK,NW.PL,NW.TG]=await Promise.all([call('tkbGet'),call('lhbGet'),call('tgrGet')])}catch(e){}};
+const nowInfo=(d=new Date())=>{
+  if(!NW.TK||!NW.PL||!NW.TG)return null;
+  const dow=d.getDay();if(dow<1||dow>5)return null;
+  const T=NW.TG.t.map(hmM);if(T.some(x=>!x))return null;
+  const e=lhbEff(NW.TK,NW.PL,todayS()),nm=d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/6e4,bl=[];
+  for(let i=0;i<8;i++){if(!e.c[i])continue;const k=blockAt(e.c,e.b,i);bl.push({s:k.s,so:k.so,lop:e.c[k.s],st:T[k.s][0],en:T[k.s+k.so-1][1]});i=k.s+k.so-1}
+  for(const b of bl)if(nm>=b.st&&nm<=b.en)return{k:'cls',lop:b.lop,tiet:'Tiết '+(b.s+1)+(b.so>1?'+'+(b.s+b.so):''),st:b.st,en:b.en,left:Math.ceil((b.en-nm)*60)};
+  for(const b of bl){const j=b.s+b.so;if(j<8&&sameBuoi(b.s,j)&&e.c[j]&&nm>b.en&&nm<T[j][0])return{k:T[j][0]-b.en>5?'brk':'chg',st:b.en+1,en:T[j][0],left:Math.ceil((T[j][0]-nm)*60)}}
+  return null};
+const nowDraw=()=>{const el=$('#now');if(!el.length)return;const x=nowInfo();if(!x){el.prop('hidden',true);return}
+  const g=(c,v,m)=>`<div class="nw${m?' mid':''}"><small>${c}</small><b>${v}</b></div>`,r=g('Còn lại',String(x.left/60|0).padStart(2,'0')+':'+String(x.left%60).padStart(2,'0'));
+  el.attr('class','now '+(x.k=='cls'?'nc':x.k=='brk'?'nb':'nt')+(x.left<=300?' nl':'')).prop('hidden',false)
+    .html(x.k=='cls'?g('Lớp đang học',esc(x.lop))+g(x.tiet,hmS(x.st)+' – '+hmS(x.en),1)+r:g(x.k=='brk'?'Giờ ra chơi':'Chuyển tiết',hmS(x.st)+' – '+hmS(x.en))+r)};
+function shell(){
+  view(`<header class="top"><button class="ib" id="mb" aria-label="Menu">☰</button><div class="brand"><span class="logo">IC3</span><b>IC3 Learning :: Quản trị</b></div>
+   <div class="now" id="now" hidden></div><div class="au"><button class="av" id="av" aria-label="Tài khoản">GV</button><div class="dd" id="dd" hidden><button id="lo2">Đăng xuất</button></div></div></header>
+  <aside class="side" id="side">${grp('Tổng quan',mItem('dash','Dashboard'))}<hr>${grp('Thời gian biểu',mItem('tgr','Thời gian ra vào lớp')+mItem('tkb','Thời khóa biểu')+mItem('lhb','Lịch học bù'))}<hr>${grp('Quản lý lớp học',mItem('cls','Lớp học')+mItem('sts','Học sinh')+mItem('att','Điểm danh'))}<hr>${grp('Quản lý kho đề',mItem('tps','Chủ đề')+mItem('hot','Cấu hình vùng bấm'))}<hr>${grp('Quản lý học tập',mItem('asg','Giao bài')+mItem('watch','Theo dõi kết quả')+mItem('ai','Trợ lý AI')+mItem('ex','Chế độ thi'),1)}<hr>${grp('Thống kê – Báo cáo',mItem('std','Số tiết dạy')+mItem('slhs','Số lượng học sinh'))}<hr>${grp('Khác',mItem('out','Đăng xuất'))}</aside>
+  <div class="sbk" id="sbk"></div><main class="main"><div id="pane"></div></main>`);
+  const wide=()=>innerWidth>=992;
+  $('#mb').on('click',()=>$('body').toggleClass(wide()?'sb-hide':'sb-open'));
+  $('#sbk').on('click',()=>$('body').removeClass('sb-open'));
+  $('#av').on('click',e=>{e.stopPropagation();$('#dd').prop('hidden',(_,v)=>!v)});
+  $(document).off('click.dd').on('click.dd',()=>$('#dd').prop('hidden',true));
+  const out=()=>{PW='';$('body').removeClass('sb-open sb-hide');loginV()};
+  $('#lo2').on('click',out);
+  $('.sg').on('click',function(){const o=!$(this).hasClass('open');$(this).toggleClass('open',o).attr('aria-expanded',o).next('.sgb').prop('hidden',!o)});
+  $('.mi').on('click',function(){const t=$(this).data('t');if(t=='out')return out();go(t)});
+  loadLops().then(()=>go(S.tab||'dash'));
+  clearInterval(window.NWT);clearInterval(window.NWL);nowLoad().then(nowDraw);window.NWT=setInterval(nowDraw,1e3);window.NWL=setInterval(nowLoad,3e5);
+}
+function go(tab){
+  S.tab=tab;$('.mi').removeClass('on').filter('[data-t="'+tab+'"]').addClass('on');$('body').removeClass('sb-open');scrollTo(0,0);
+  if(tab=='dash')return dashV();
+  const T={cls:['Lớp học',clsV],sts:['Học sinh',stV],att:['Điểm danh',attV],tps:['Chủ đề',tpV],watch:['Theo dõi kết quả',watchV],asg:['Giao bài',giaoV],ai:['Trợ lý AI',aiV],ex:['Chế độ thi',exV],hot:['Cấu hình vùng bấm',hotV],
+    tgr:['Thời gian ra vào lớp',tgrV],tkb:['Thời khóa biểu',tkbV],
+    lhb:['Lịch học bù',lhbV],
+    std:['Số tiết dạy',stdV],slhs:['Số lượng học sinh',slhsV]}[tab];
+  $('#pane').html(`<h4 class="pt">${T[0]}</h4><div class="cardx p-3 p-md-4" id="box"></div>`);
+  if(LOPS.length||tab=='tps')T[1]();else loadLops().then(()=>{if(S.tab==tab)T[1]()});   // danh sách lớp còn trống (lần nạp đầu lỗi): nạp lại trước khi vẽ
+}
+
+// ---------- Dashboard ----------
+const dmy=d=>d.slice(8,10)+'/'+d.slice(5,7);
+function bars(ser){
+  const W=640,H=240,pl=34,pr=8,pt=22,pb=30,max=Math.max(1,...ser.map(s=>s.n)),top=Math.max(4,Math.ceil(max/4)*4),ch=H-pt-pb,bw=(W-pl-pr)/ser.length;
+  let g='';
+  for(let i=0;i<=4;i++){const y=pt+ch*(1-i/4);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6ebf2"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#7a869c">${top*i/4}</text>`}
+  ser.forEach((s,i)=>{const h=ch*s.n/top,x=pl+i*bw+bw*.2,y=pt+ch-h,last=i==ser.length-1;
+    g+=`<rect x="${x}" y="${y}" width="${bw*.6}" height="${Math.max(h,0)}" rx="4" fill="${last?'#2f7de1':'#a9c9f5'}"><title>${dmy(s.d)}: ${s.n} lượt nộp bài</title></rect>`+
+      (s.n?`<text x="${x+bw*.3}" y="${y-5}" text-anchor="middle" font-size="11" font-weight="700" fill="#17233b">${s.n}</text>`:'')+
+      `<text x="${x+bw*.3}" y="${H-10}" text-anchor="middle" font-size="${ser.length>10?10:11}" fill="${last?'#2f7de1':'#7a869c'}"${last?' font-weight="700"':''}>${dmy(s.d)}</text>`});
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Số lượt nộp bài theo ngày">${g}</svg>`}
+function dashV(){
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);let days=7;
+  $('#pane').html(`<h4 class="pt">Tổng quan</h4><div class="cardx p-3 mb-3"><div class="row g-3 align-items-end">
+  <div class="col-6 col-md-auto"><label class="form-label fw-semibold mb-1">Ngày</label><input type="date" id="dt" class="form-control" value="${today}"></div>
+  <div class="col-6 col-md-auto"><label class="form-label fw-semibold mb-1">Lớp</label><select id="lp" class="form-select"><option value="">Tất cả lớp</option>${LOPS.map(l=>`<option>${l}</option>`).join('')}</select></div>
+  <div class="col-12 col-md-auto"><button class="btn btn-primary" id="dg">Xem</button> <button class="btn btn-outline-secondary" id="rf">↻ Làm mới</button></div>
+  <div class="col-12 col-md-auto ms-md-auto small text-secondary" id="upd"></div></div></div><div id="dres"><p class="text-secondary">Đang tải...</p></div>`);
+  const load=async force=>{
+    $('#dres').html('<p class="text-secondary">Đang tải...</p>');
+    try{const d=await call('dashboard',$('#dt').val(),$('#lp').val(),days,!!force),c=d.cards,jd=c.pass+c.fail,rate=n=>jd?Math.round(n*100/jd)+'%':'—';
+      $('#upd').text('Cập nhật lúc '+d.at);
+      const card=(k,ico,t,n,l,v)=>`<div class="col-6 col-xl-3"><div class="stat ${k}"><div class="t">${ic(IC[ico])}${t}</div><div class="n">${n}</div><div class="b"><span>${l}</span><b>${v}</b></div></div></div>`;
+      const mx=Math.max(1,...d.tests.map(x=>x.n));
+      $('#dres').html(`<div class="row g-3 mb-3">${card('s1','users','Học sinh',c.students,'Số lớp có bài nộp',c.classes)}${card('s2','doc','Lượt nộp bài',c.att,'Trung bình mỗi học sinh',c.students?(c.att/c.students).toFixed(1):'—')}
+      ${card('s3','ok','Lượt đạt',c.pass,'Tỷ lệ đạt',rate(c.pass))}${card('s4','no','Lượt chưa đạt',c.fail,'Tỷ lệ chưa đạt',rate(c.fail))}</div>
+      <div class="row g-3 mb-3"><div class="col-lg-8"><div class="cardx p-3 p-md-4 h-100"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold m-0">Lượt nộp bài theo ngày</h6>
+        <div class="btn-group btn-group-sm"><button class="btn ${days==7?'btn-primary':'btn-outline-primary'}" data-dy="7">7 ngày</button><button class="btn ${days==14?'btn-primary':'btn-outline-primary'}" data-dy="14">14 ngày</button></div></div>${bars(d.series)}</div></div>
+      <div class="col-lg-4"><div class="cardx p-3 p-md-4 h-100"><h6 class="fw-bold mb-3">Bài test được làm nhiều nhất</h6>${d.tests.length?d.tests.map(x=>`<div class="rk"><span>${esc(x.test)}</span><b>${x.n}</b><div class="bar"><i style="width:${x.n*100/mx}%"></i></div></div>`).join(''):'<p class="text-secondary mb-0">Chưa có bài nộp.</p>'}</div></div></div>
+      <div class="cardx p-3 p-md-4"><h6 class="fw-bold mb-3">Thống kê theo lớp</h6>${d.byClass.length?`<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th>Lớp</th><th>Học sinh</th><th>Lượt nộp</th><th>Đạt</th><th>Chưa đạt</th><th style="min-width:150px">Tỷ lệ đạt</th></tr></thead><tbody>`+
+        d.byClass.map(x=>{const j=x.pass+x.fail,p=j?Math.round(x.pass*100/j):null;return`<tr><td><b>${esc(x.lop)}</b></td><td>${x.students}</td><td>${x.att}</td><td class="text-success fw-semibold">${x.pass}</td><td class="text-danger fw-semibold">${x.fail}</td><td>${p===null?'—':`<div class="d-flex align-items-center gap-2"><div class="pbar flex-grow-1"><i style="width:${p}%"></i></div><span>${p}%</span></div>`}</td></tr>`}).join('')+'</tbody></table></div>':'<p class="text-secondary mb-0">Không có bài nộp nào trong ngày này.</p>'}</div>`);
+      $('[data-dy]').on('click',function(){days=+$(this).data('dy');load()})}
+    catch(e){$('#dres').html('<p class="text-danger">Không tải được dữ liệu.</p>')}};
+  $('#dg').on('click',()=>load());$('#rf').on('click',()=>load(true));$('#dt,#lp').on('change',()=>load());load();
+}
+
+// ---------- Theo dõi kết quả + xóa bài đã nộp ----------
+async function watchV(){
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  let wl='';try{wl=localStorage.getItem('ic3a_wlop')||''}catch(e){}if(!LOPS.includes(wl))wl='';   // lớp đã chọn lần trước (không còn trong danh sách thì về Tất cả lớp)
+  nowAuto('watch','#lp',()=>$('#go').trigger('click'));   // màn hình này chỉ tải lại khi bấm Xem
+  $('#box').html(`<div class="row g-3 align-items-end mb-3"><div class="col-auto"><label class="form-label fw-semibold">Ngày</label><input type="date" id="dt" class="form-control" value="${today}"></div>
+  <div class="col-auto"><label class="form-label fw-semibold">Lớp</label><select id="lp" class="form-select"><option value="">Tất cả lớp</option>${LOPS.map(l=>`<option${l===wl?' selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="col-auto"><label class="form-label fw-semibold">Tìm học sinh</label><input id="fq" class="form-control" style="width:220px" placeholder="Gõ tên học sinh..." autocomplete="off"></div>
+  <div class="col-auto"><label class="form-label fw-semibold">Nhiệm vụ</label><select id="nv" class="form-select"><option value="">Tất cả</option></select></div>
+  <div class="col-auto"><button class="btn btn-primary" id="go">Xem</button></div>
+  <div class="col-auto ms-auto"><button class="btn btn-outline-danger" id="del">Xóa bài đã nộp</button></div></div>
+  <div class="row g-3"><div class="col-12 col-xl-8"><section class="pnl pb"><div class="pnh"><span class="pni">${ic(IC.watch)}</span><b>Kết quả làm bài</b><em id="rc"></em><button class="pnr" id="rr1" title="Tải lại kết quả làm bài" aria-label="Tải lại kết quả làm bài">${tic(TPI.cache)}</button></div><div id="res" class="pnb"></div></section></div>
+  <div class="col-12 col-xl-4"><section class="pnl pg"><div class="pnh"><span class="pni">${ic(IC.rep)}</span><b>Bài hoàn thành</b><em id="pc"></em><button class="pnr" id="rr2" title="Tải lại bài hoàn thành" aria-label="Tải lại bài hoàn thành">${tic(TPI.cache)}</button></div><div id="rp" class="pnb"></div></section></div></div>`);
+  // Khối trái: bấm tiêu đề cột Học sinh / Lớp / Máy để sắp xếp (bấm lại để đảo chiều); sắp xếp ngay trên dữ liệu đã tải, không gọi máy chủ
+  let RES=null,REP=null,SK={k:'name',d:1};
+  const FQ=()=>noDau($('#fq').val()||'').trim(),hit=(q,n)=>!q||noDau(n).includes(q);   // lọc tên ngay trên dữ liệu đã tải (không gọi máy chủ)
+  const vi=(a,b)=>String(a).localeCompare(String(b),'vi',{numeric:true}),mayN=m=>m===''||m==null||isNaN(+m)?1e9:+m;
+  const cmp={name:(a,b)=>vi(a.name,b.name),lop:(a,b)=>vi(a.lop,b.lop)||vi(a.name,b.name),may:(a,b)=>mayN(a.may)-mayN(b.may)||vi(a.name,b.name)};
+  // Lọc theo nhiệm vụ ngay trên dữ liệu đã tải: '' = tất cả, '0' = bài không thuộc nhiệm vụ nào, 'n' = nhiệm vụ n
+  const NV=()=>$('#nv').val()||'',nvHit=no=>NV()===''||String(no)===NV();
+  const nvOpts=()=>{const cur=NV(),set={};
+    if(RES)RES.students.forEach(s=>s.tests.forEach(t=>t.list.forEach(x=>set[x.no]=1)));if(REP)REP.forEach(x=>set[x.no]=1);
+    const ks=Object.keys(set).map(Number).sort((a,b)=>a-b);
+    $('#nv').html('<option value="">Tất cả</option>'+ks.map(k=>`<option value="${k}"${String(k)===cur?' selected':''}>${k?'Nhiệm vụ '+k:'Không thuộc nhiệm vụ'}</option>`).join(''))};
+  const th=(k,t)=>`<th class="srt" data-k="${k}">${t}<i>${SK.k==k?(SK.d>0?'▲':'▼'):''}</i></th>`;
+  const drawRes=()=>{const r=RES;
+    const SRC=r.students.map(s=>Object.assign({},s,{tests:s.tests.map(t=>Object.assign({},t,{list:t.list.filter(x=>nvHit(x.no))})).filter(t=>t.list.length)})).filter(s=>s.tests.length),att=SRC.reduce((a,s)=>a+s.tests.reduce((b,t)=>b+t.list.length,0),0);
+    if(!SRC.length){$('#rc').text('');$('#res').html(`<p class="text-secondary">${r.students.length?'Không có bài nộp thuộc nhiệm vụ này.':'Không có bài nộp nào.'}</p>`);return}
+    const q=FQ(),L=SRC.filter(x=>hit(q,x.name)).sort((a,b)=>cmp[SK.k](a,b)*SK.d);
+    $('#rc').text(q?L.length+'/'+SRC.length+' học sinh':SRC.length+' học sinh · '+att+' lượt nộp');
+    if(!L.length){$('#res').html('<p class="text-secondary mb-0 pt-2">Không có học sinh phù hợp.</p>');return}
+    $('#res').html(`<div class="table-responsive"><table class="table table-sm table-hover align-middle"><thead><tr>${th('name','Học sinh')}${th('lop','Lớp')}${th('may','Máy')}<th>Test</th><th>Điểm các lần (giờ nộp)</th><th>Vi phạm</th></tr></thead><tbody>`+
+      L.map(s=>s.tests.map((t,i)=>`<tr>${i?'<td></td><td></td><td></td>':`<td><b>${esc(s.name)}</b></td><td>${esc(s.lop)}</td><td>${esc(s.may||'')}</td>`}<td>${esc(t.test)}</td>
+        <td>${t.list.map(x=>`<span class="chip ${x.kq=='Đạt'?'ok':x.kq=='Bị hủy'?'':x.kq?'no':''}">${NV()===''&&x.no?`<small class="nvt">NV${x.no}</small> `:''}<small>${x.h}</small> ${x.kq=='Bị hủy'?'Bị hủy':x.got}${x.kq=='Đạt'?' ✓':x.kq=='Bị hủy'?'':x.kq?' ✗':''}</span>`).join('')}</td>${i?'<td></td>':vioCell(s)}</tr>`).join('')).join('')+'</tbody></table></div>')};
+  $('#res').on('click','.vrs',async function(){const b=$(this),s=RES.students.find(x=>x.name===b.attr('data-n')&&x.lop===b.attr('data-l'));
+    if(!await ask('Mở khóa cho '+b.attr('data-n')+' và đặt lại số lần vi phạm về 0?'))return;
+    b.prop('disabled',true);try{await call('vioReset',Q.d,b.attr('data-l'),b.attr('data-n'),b.attr('data-id'));await loadRes(true)}catch(e){b.prop('disabled',false);alert('Không mở khóa được: '+errT(e))}});
+  $('#res').on('click','.srt',function(){const k=$(this).attr('data-k');SK=SK.k==k?{k,d:-SK.d}:{k,d:1};drawRes()});
+  // Ngày và lớp của lần bấm Xem gần nhất: nút tải lại của từng khối dùng đúng ngày và lớp này (hai khối luôn cùng một bộ lọc)
+  let Q={d:'',l:''},sr=0,sp=0;
+  const spin=(id,on)=>$(id).toggleClass('spin',on).prop('disabled',on);
+  // keep = true (nút tải lại của khối): giữ dữ liệu đang hiện, biểu tượng quay trong lúc tải
+  const loadRes=async keep=>{
+    const my=++sr;spin('#rr1',true);
+    if(!keep||!RES)$('#res').html('<p class="text-secondary">Đang tải...</p>');
+    try{const r=await call('report',Q.d,Q.l);if(my!=sr)return;RES=r;nvOpts();drawRes();if(REP)drawRep()}
+    catch(e){if(my==sr){if(keep&&RES)$('#rc').text('Không tải lại được');else $('#res').html('<p class="text-danger">Không tải được dữ liệu.</p>')}}
+    finally{if(my==sr)spin('#rr1',false)}};
+  // Khối phải: học sinh đã báo hoàn thành nhiệm vụ, chia theo lớp (mỗi học sinh một dòng, báo sau nằm trên)
+  const drawRep=()=>{
+    const by={};REP.filter(x=>nvHit(x.no)).forEach(x=>{const k=x.lop+'|'+x.name,o=by[k]||(by[k]=Object.assign({},x,{nos:[]}));if(x.h>o.h){o.h=x.h;o.may=x.may}if(x.no&&o.nos.indexOf(x.no)<0)o.nos.push(x.no)});   // mỗi học sinh một dòng (lần báo mới nhất)
+    const q=FQ(),all=Object.values(by),L=all.filter(x=>hit(q,x.name)),g={};L.forEach(x=>(g[x.lop]=g[x.lop]||[]).push(x));
+    const lops=Object.keys(g).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+    $('#pc').text(q?L.length+'/'+all.length+' học sinh':all.length+' học sinh');
+    $('#rp').html(L.length?`<table class="table table-sm align-middle mb-0 rpt"><thead><tr><th>Học sinh</th><th style="width:72px">Máy</th></tr></thead><tbody>`+lops.map(l=>`<tr class="rpl"><td colspan="2">Lớp ${esc(l)}</td></tr>`+
+      g[l].sort((a,b)=>b.h.localeCompare(a.h)||a.name.localeCompare(b.name,'vi')).map(x=>`<tr><td><b>${esc(x.name)}</b>${NV()===''&&x.nos.length?' '+x.nos.sort((a,b)=>a-b).map(n=>`<small class="nvt">NV${n}</small>`).join(' '):''}</td><td>${esc(x.may||'')}</td></tr>`).join('')).join('')+'</tbody></table>':`<p class="text-secondary mb-0">${all.length?'Không có học sinh phù hợp.':'Chưa có học sinh nào báo hoàn thành.'}</p>`)};
+  const loadRep=async keep=>{
+    const my=++sp;spin('#rr2',true);
+    if(!keep||!REP)$('#rp').html('<p class="text-secondary">Đang tải...</p>');
+    try{const rows=(await call('repList',Q.d,Q.l)).rows;
+      if(my!=sp)return;
+      REP=rows;nvOpts();drawRep();if(RES)drawRes()}
+    catch(e){if(my==sp){if(keep&&REP)$('#pc').text('Không tải lại được');else $('#rp').html('<p class="text-danger">Không tải được dữ liệu.</p>')}}
+    finally{if(my==sp)spin('#rr2',false)}};
+  const load=()=>{Q={d:$('#dt').val(),l:$('#lp').val()};loadRes();loadRep()};
+  $('#go').on('click',load);load();
+  $('#rr1').on('click',()=>loadRes(true));$('#rr2').on('click',()=>loadRep(true));
+  $('#fq').on('input',()=>{if(RES)drawRes();if(REP)drawRep()});
+  $('#nv').on('change',()=>{if(RES)drawRes();if(REP)drawRep()});
+  $('#lp').on('change',function(){try{localStorage.setItem('ic3a_wlop',this.value)}catch(e){}});
+  $('#del').on('click',async()=>{const d=$('#dt').val(),l=$('#lp').val();
+    try{const n=await call('countResults',d,l);
+      if(!n){await ask('Không có bài nộp nào để xóa.','ĐÓNG');return}
+      if(!await ask(`Bạn sắp xóa <b>${n}</b> lượt nộp bài của <b>${l?'lớp '+l:'tất cả các lớp'}</b> trong ngày <b>${d}</b>.<br><span class="text-danger">Thao tác này không thể hoàn tác.</span> Bạn có chắc chắn muốn xóa?`,'XÓA','HỦY',true))return;
+      const k=await call('deleteResults',d,l);await ask(`Đã xóa ${k} lượt nộp bài.`,'ĐÓNG');load()}
+    catch(e){await ask('Không xóa được: '+esc(e.message||e),'ĐÓNG')}});
+}
+
+// ---------- Giao bài (Nhiệm vụ bài học) ----------
+const vnDay=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4),GT={};
+const EXK={chuot_phai:'chuột phải',roi_trang:'rời trang',toan_man_hinh:'thoát toàn màn hình',phim_tat:'sao chép/in/phím tắt'};
+function vioCell(s){const v=(s.vio||[]).filter(x=>x.n>0||x.st=='dead');if(!v.length)return'<td></td>';
+  return'<td>'+v.map(x=>{const kk={};x.log.forEach(l=>kk[l.k]=(kk[l.k]||0)+1);const tip=Object.keys(kk).map(k=>(EXK[k]||k)+' ×'+kk[k]).join(', ');
+    return`<span class="chip ${x.st=='dead'?'no':''}" title="${esc(tip)}">${x.st=='dead'?'Bị hủy':'⚠'} ${x.n} lần · ${esc(x.id)}</span> ${x.st=='dead'||x.n?`<button class="btn btn-sm btn-outline-secondary vrs py-0" data-n="${esc(s.name)}" data-l="${esc(s.lop)}" data-id="${esc(x.id)}">Mở khóa</button>`:''}<br><small class="text-secondary">${esc(tip)}</small>`}).join('<hr class="my-1">')+'</td>'}
+async function exV(){
+  const B=$('#box');B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+  let r;try{r=await call('examGet')}catch(e){B.html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>');return}
+  B.html(`<div class="form-check form-switch fs-5 mb-2"><input class="form-check-input" type="checkbox" id="exw"${r.on?' checked':''}><label class="form-check-label fw-semibold" for="exw">Bật chế độ thi (cảnh báo và khóa bài làm)</label></div>
+  <p class="small text-secondary">Áp dụng cho mọi lớp và mọi bài. Học sinh bị tính vi phạm khi: nhấn chuột phải, rời khỏi trang làm bài, sao chép/dán/in/phím tắt (Ctrl+C/V/X/P/S/U, F12, PrintScreen), thoát toàn màn hình (nếu bắt buộc). Mỗi lần vi phạm màn hình làm bài bị phủ trắng kèm cảnh báo.</p>
+  <div class="row g-3 mb-2"><div class="col-auto"><label class="form-label fw-semibold">Số lần vi phạm tối đa</label><input type="number" id="exm" class="form-control" min="1" max="20" value="${r.max}" style="width:120px"></div></div>
+  <div class="mb-2"><label class="form-label fw-semibold">Khi đạt số lần tối đa</label>
+   <div class="form-check"><input class="form-check-input" type="radio" name="exa" id="exa1" value="redo"${r.act=='redo'?' checked':''}><label class="form-check-label" for="exa1">Hủy bài, cho làm lại ngay (đề được xáo lại)</label></div>
+   <div class="form-check"><input class="form-check-input" type="radio" name="exa" id="exa2" value="lock"${r.act=='lock'?' checked':''}><label class="form-check-label" for="exa2">Hủy bài, khóa <input type="number" id="exl" min="1" max="120" value="${r.lockMin}" style="width:70px"> phút rồi mới được làm lại</label></div>
+   <div class="form-check"><input class="form-check-input" type="radio" name="exa" id="exa3" value="close"${r.act=='close'?' checked':''}><label class="form-check-label" for="exa3">Hủy bài, không cho làm lại (chỉ có nút "Đóng bài thi"; giáo viên mở khóa ở "Theo dõi kết quả")</label></div></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="exf"${r.fs?' checked':''}><label class="form-check-label" for="exf">Bắt buộc làm bài ở chế độ toàn màn hình (thoát ra tính là vi phạm)</label></div>
+  <button class="btn btn-primary" id="exs">Lưu cấu hình</button> <span id="exmsg" class="ms-2 small"></span>
+  <p class="small text-secondary mt-3 mb-0">Thay đổi có hiệu lực với học sinh trong khoảng 1 phút (ở lần đăng nhập/nộp bài kế tiếp). Bài bị hủy được ghi là một lần làm "Bị hủy", 0 điểm, không tính vào số lần đạt.</p>`);
+  $('#exs').on('click',async function(){const m=$('#exmsg').removeClass('text-danger text-success').text('Đang lưu...');
+    try{await call('examSet',{on:$('#exw').prop('checked'),max:$('#exm').val(),act:$('input[name=exa]:checked').val(),lockMin:$('#exl').val(),fs:$('#exf').prop('checked')});m.addClass('text-success').text('Đã lưu.')}catch(e){m.addClass('text-danger').text('Không lưu được: '+errT(e))}})}
+async function aiV(){
+  const B=$('#box');B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+  let r;try{r=await call('aiGet')}catch(e){B.html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>');return}
+  B.html(`<div class="form-check form-switch fs-5 mb-2"><input class="form-check-input" type="checkbox" id="aiw"${r.on?' checked':''}><label class="form-check-label fw-semibold" for="aiw">Cho phép học sinh dùng nút AI khi làm bài</label></div>
+  <p class="small text-secondary mb-1">Khi bật, mỗi câu hỏi (trừ câu bấm vào hình) có nút "AI" để học sinh xem lời giải do Gemini viết. Mỗi câu chỉ hỏi Gemini một lần, các em sau xem lại lời giải đã lưu.</p>
+  <p class="small text-secondary mb-0">Thay đổi có hiệu lực với học sinh trong khoảng 1 phút (nút hiện hoặc ẩn ở lần đăng nhập/nộp bài kế tiếp). Lời giải AI được tạo sẵn: mở <b>địa chỉ trang học sinh</b> + <b>?ai=</b> + giá trị <b>AI_SECRET</b> (chỉ chữ/số, từ 6 ký tự, cài trong Script Properties của dự án học sinh cùng <b>GEMINI_KEY</b>), bấm "Tạo lời giải" cho từng bài trước giờ học. Câu chưa có lời giải thì học sinh sẽ thấy thông báo chưa chuẩn bị.</p><div id="aim" class="small mt-2"></div>`);
+  $('#aiw').on('change',async function(){const on=this.checked,el=this,m=$('#aim').removeClass('text-danger text-success').text('Đang lưu...');
+    try{await call('aiSet',on);m.addClass('text-success').text(on?'Đã bật.':'Đã khóa.')}catch(e){el.checked=!on;m.addClass('text-danger').text('Không lưu được: '+errT(e))}})}
+async function giaoV(){
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  let sl='';try{sl=localStorage.getItem('ic3a_lop')||''}catch(e){}
+  nowAuto('asg','#gc');
+  const opts='<option value="">— Chọn lớp —</option>'+[3,4,5].map(k=>`<optgroup label="Khối ${k}">${LOPS.filter(l=>l.startsWith(k+'.')).map(l=>`<option${l==sl?' selected':''}>${l}</option>`).join('')}</optgroup>`).join('');
+  $('#box').html(`<div class="row g-3 align-items-end mb-3"><div class="col-6 col-md-auto"><label class="form-label fw-semibold mb-1">Ngày</label><input type="date" id="gd" class="form-control" value="${today}"></div>
+  <div class="col-6 col-md-auto"><label class="form-label fw-semibold mb-1">Lớp</label><select id="gc" class="form-select">${opts}</select></div>
+  <div class="col-12 col-md-auto ms-md-auto d-flex flex-wrap gap-2"><span id="gcp"></span><button class="btn btn-red" id="ga">+ Giao nhiệm vụ</button></div></div><div id="gt"></div>`);
+  const load=async()=>{const d=$('#gd').val(),l=$('#gc').val(),B=$('#gt');
+    $('#gcp').empty();
+    if(!d||!l){B.html(LOPS.length?'<p class="text-secondary mb-0">Chọn ngày và lớp để xem các nhiệm vụ bài học.</p>':'<p class="text-secondary mb-0">Chưa có lớp nào. Vào <b>Quản lý lớp học → Lớp học</b> để thêm lớp.</p>');return}
+    B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+    try{const r=await call('giaoList',d,l);
+      if(d!==$('#gd').val()||l!==$('#gc').val())return;
+      if(r.prev)$('#gcp').html(`<button class="btn btn-outline-primary" id="gcb">Sao chép nhiệm vụ từ ngày ${vnDay(r.prev.day)}</button>`).find('#gcb').on('click',()=>cpDlg(d,l,r.prev,load));
+      if(!r.tasks.length){B.html(`<p class="text-secondary mb-0">Lớp ${l} chưa có nhiệm vụ bài học trong ngày ${vnDay(d)}.</p>`);return}
+      B.html(r.tasks.map((t,i)=>`<div class="tk mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><b>Nhiệm vụ bài học ${i+1}</b><span><button class="btn btn-sm btn-outline-primary" data-e="${i}">Sửa</button> <button class="btn btn-sm btn-outline-danger" data-x="${i}">Xóa</button></span></div>
+        <div class="table-responsive"><table class="table table-sm mb-0"><tbody>${t.items.map(x=>`<tr><td>${esc(x.cd)} - ${esc(x.t)}</td><td class="text-nowrap">${x.times} lần</td><td class="text-nowrap">từ ${x.thr} điểm</td></tr>`).join('')}</tbody></table></div></div>`).join(''));
+      B.find('[data-e]').on('click',function(){dlg(d,l,r.tasks[+$(this).attr('data-e')],load)});
+      B.find('[data-x]').on('click',async function(){const i=+$(this).attr('data-x');
+        if(!await ask(`Xóa <b>Nhiệm vụ bài học ${i+1}</b> của lớp <b>${l}</b> ngày <b>${vnDay(d)}</b>?<br><span class="text-danger">Thao tác này không thể hoàn tác.</span>`,'XÓA','HỦY',true))return;
+        try{await call('giaoDel',d,l,r.tasks[i].no);load()}catch(e){await ask('Không xóa được: '+esc(e.message||e),'ĐÓNG')}})}
+    catch(e){B.html('<p class="text-danger mb-0">Không tải được dữ liệu.</p>')}};
+  $('#gd,#gc').on('change',()=>{try{localStorage.setItem('ic3a_lop',$('#gc').val())}catch(e){}load()});
+  $('#ga').on('click',async()=>{const d=$('#gd').val(),l=$('#gc').val();if(!d||!l){await ask('Hãy chọn ngày và lớp trước.','ĐÓNG');return}dlg(d,l,null,load)});
+  load();
+}
+// Hộp thoại sao chép nhiệm vụ của ngày gần nhất sang ngày đang chọn (cho riêng lớp đang xem hoặc nhiều lớp / cả khối)
+async function cpDlg(day,lop,prev,done){
+  const khoi=lop.split('.')[0];let cnt={};
+  try{cnt=await call('giaoCounts',day,khoi)}catch(e){await ask('Không tải được dữ liệu các lớp.','ĐÓNG');return}
+  const lops=LOPS.filter(l=>l.startsWith(khoi+'.'));
+  const d=$(`<div class="ov"><div class="md mdw"><h5 class="fw-bold mb-3">Sao chép nhiệm vụ bài học</h5>
+  <p class="mb-2">Lấy nhiệm vụ của lớp <b>${lop}</b> ngày <b>${vnDay(prev.day)}</b>, sao chép sang ngày <b>${vnDay(day)}</b>:</p>
+  <div class="tk mb-3"><table class="table table-sm mb-0"><tbody>${prev.items.map(x=>`<tr><td>${esc(x.cd)} - ${esc(x.t)}</td><td class="text-nowrap">${x.times} lần</td><td class="text-nowrap">từ ${x.thr} điểm</td></tr>`).join('')}</tbody></table></div>
+  <div class="fw-semibold mb-1">Sao chép cho lớp</div><div class="d-flex flex-wrap gap-3 mb-2">${lops.map(l=>`<label class="d-flex align-items-center gap-1 mb-0"><input type="checkbox" class="gl" value="${l}"${l==lop?' checked':''}>${l}${cnt[l]?` <small class="text-secondary">(đã có ${cnt[l]})</small>`:''}</label>`).join('')}</div>
+  <button class="btn btn-sm btn-outline-secondary" id="call">Chọn cả khối ${khoi}</button> <button class="btn btn-sm btn-outline-secondary" id="cnone">Bỏ chọn tất cả</button>
+  <p class="small text-secondary mt-2 mb-0">Nhiệm vụ được thêm vào cuối danh sách của mỗi lớp. Các nhiệm vụ lớp đó đã có không bị thay đổi.</p>
+  <p class="text-danger mt-2 mb-0" id="cerr" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="ccx">Hủy</button><button class="btn btn-red" id="cok">Sao chép</button></div></div></div>`).appendTo('body');
+  d.find('#call').on('click',()=>d.find('.gl').prop('checked',true));d.find('#cnone').on('click',()=>d.find('.gl').prop('checked',false));
+  d.find('#ccx').on('click',()=>d.remove());
+  d.find('#cok').on('click',async()=>{
+    const sel=d.find('.gl:checked').map((_,x)=>x.value).get(),err=t=>d.find('#cerr').text(t);
+    if(!sel.length)return err('Hãy chọn ít nhất một lớp.');
+    const had=sel.filter(l=>cnt[l]);
+    if(had.length&&!await ask(`Lớp <b>${had.join(', ')}</b> đã có nhiệm vụ trong ngày <b>${vnDay(day)}</b>. Nhiệm vụ sao chép sẽ được thêm vào sau các nhiệm vụ đó. Bạn vẫn muốn sao chép?`,'VẪN SAO CHÉP','HỦY'))return;
+    d.find('#cok').prop('disabled',true).text('Đang sao chép...');err('');
+    try{await call('giaoSave',day,sel,prev.items,0);d.remove();done&&done()}
+    catch(e){err('Không sao chép được: '+(e&&e.message||e));d.find('#cok').prop('disabled',false).text('Sao chép')}});
+}
+// Hộp thoại giao / sửa một nhiệm vụ. task = null: giao mới (có thể áp dụng cho nhiều lớp cùng khối); task có sẵn: sửa cho đúng lớp này
+async function dlg(day,lop,task,done){
+  const khoi=lop.split('.')[0],edit=!!task;let ts;
+  try{ts=GT[khoi]||(GT[khoi]=await call('giaoTests',khoi))}catch(e){await ask('Không tải được danh sách bài test.','ĐÓNG');return}
+  const K='\u0001',cur={};(task?task.items:[]).forEach(x=>cur[x.cd+K+x.t]=x);
+  const G=[],gi={},put=(title,cd,t)=>{if(!gi[title]){gi[title]={title,a:[]};G.push(gi[title])}gi[title].a.push({cd,t})};
+  ts.forEach(x=>put(x.cd,x.cd,x.t));
+  const known=new Set(ts.map(x=>x.cd+K+x.t));
+  Object.keys(cur).forEach(k=>{if(!known.has(k))put('(Không còn trong danh sách) '+cur[k].cd,cur[k].cd,cur[k].t)});
+  const grp=G.map((g,i)=>`<details class="mb-2"${g.a.some(x=>cur[x.cd+K+x.t])||(!edit&&i==0)?' open':''}><summary class="fw-semibold" style="cursor:pointer">${esc(g.title)}</summary><div class="ps-3 pt-1">`+
+    g.a.map(x=>{const c=cur[x.cd+K+x.t];return`<div class="d-flex align-items-center gap-2 py-1 flex-wrap trow"><label class="d-flex align-items-center gap-2 flex-grow-1 mb-0"><input type="checkbox" class="gk"${c?' checked':''} data-cd="${esc(x.cd)}" data-t="${esc(x.t)}"><span>${esc(x.t)}</span></label>
+      <span class="small text-secondary">Số lần</span><input type="number" min="1" max="50" class="form-control form-control-sm gn" style="width:72px" value="${c?c.times:''}"${c?'':' disabled'}>
+      <span class="small text-secondary">Điểm</span><input type="number" min="1" class="form-control form-control-sm gs" style="width:90px" value="${c?c.thr:''}"${c?'':' disabled'}></div>`}).join('')+'</div></details>').join('');
+  const cls=edit?`<p class="mb-0">Sửa cho lớp <b>${lop}</b>.</p>`:`<div class="fw-semibold mb-1">Áp dụng cho lớp</div><div class="d-flex flex-wrap gap-3 mb-2">${LOPS.filter(l=>l.startsWith(khoi+'.')).map(l=>`<label class="d-flex align-items-center gap-1 mb-0"><input type="checkbox" class="gl" value="${l}"${l==lop?' checked':''}>${l}</label>`).join('')}</div>
+    <button class="btn btn-sm btn-outline-secondary" id="gall">Chọn cả khối ${khoi}</button> <button class="btn btn-sm btn-outline-secondary" id="gnone">Bỏ chọn tất cả</button>`;
+  const d=$(`<div class="ov"><div class="md mdw"><h5 class="fw-bold mb-3">${edit?'Sửa':'Giao'} nhiệm vụ bài học · Lớp ${lop} · ${vnDay(day)}</h5>
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3 p-2 rounded" style="background:#f1f5fb"><b>Áp dụng chung:</b><span>Số lần</span><input id="cn" type="number" min="1" max="50" class="form-control form-control-sm" value="3" style="width:72px"><span>Điểm yêu cầu</span><input id="cs" type="number" min="1" class="form-control form-control-sm" value="900" style="width:90px"><button class="btn btn-sm btn-outline-secondary" id="cap">Áp dụng cho các test đã tick</button></div>
+  <div>${grp||'<p class="text-secondary">Khối này chưa có bài test nào trong danh sách chủ đề.</p>'}</div><hr>${cls}
+  <p class="text-danger mt-2 mb-0" id="gerr" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="gcx">Hủy</button><button class="btn btn-red" id="gok">Lưu nhiệm vụ</button></div></div></div>`).appendTo('body');
+  d.on('change','.gk',function(){const r=$(this).closest('.trow'),on=this.checked,n=r.find('.gn'),s=r.find('.gs');n.prop('disabled',!on);s.prop('disabled',!on);
+    if(on){if(!n.val())n.val($('#cn').val());if(!s.val())s.val($('#cs').val())}});
+  d.find('#cap').on('click',()=>d.find('.gk:checked').each(function(){const r=$(this).closest('.trow');r.find('.gn').val($('#cn').val());r.find('.gs').val($('#cs').val())}));
+  d.find('#gall').on('click',()=>d.find('.gl').prop('checked',true));d.find('#gnone').on('click',()=>d.find('.gl').prop('checked',false));
+  d.find('#gcx').on('click',()=>d.remove());
+  d.find('#gok').on('click',async()=>{
+    const items=[],err=t=>d.find('#gerr').text(t);let bad='';
+    d.find('.gk:checked').each(function(){const r=$(this).closest('.trow'),n=+r.find('.gn').val(),s=+r.find('.gs').val();
+      if(!Number.isInteger(n)||n<1||n>50||!(s>0))bad='Số lần phải từ 1 đến 50 và điểm yêu cầu phải lớn hơn 0.';
+      items.push({cd:$(this).attr('data-cd'),t:$(this).attr('data-t'),times:n,thr:s})});
+    const lops=edit?[lop]:d.find('.gl:checked').map((_,x)=>x.value).get();
+    if(!items.length)return err('Hãy tick ít nhất một test.');if(bad)return err(bad);if(!lops.length)return err('Hãy chọn ít nhất một lớp.');
+    d.find('#gok').prop('disabled',true).text('Đang lưu...');err('');
+    try{await call('giaoSave',day,lops,items,edit?task.no:0);d.remove();done&&done()}
+    catch(e){err('Không lưu được: '+(e&&e.message||e));d.find('#gok').prop('disabled',false).text('Lưu nhiệm vụ')}});
+}
+
+// ---------- Danh sách chủ đề: xem / thêm / sửa / xóa ----------
+let TP=[],TPK='3';
+async function tpV(){
+  try{const k=localStorage.getItem('ic3a_tpk');if(/^[345]$/.test(k))TPK=k}catch(e){}
+  $('#box').html(`<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><div class="btn-group" id="tkp">${[3,4,5].map(k=>`<button type="button" class="btn btn-outline-primary${k==TPK?' active':''}" data-k="${k}">Khối ${k}</button>`).join('')}</div>
+  <input id="tq" class="form-control" style="max-width:260px" placeholder="Tìm chủ đề, test..."><span class="ms-auto d-flex flex-wrap gap-2"><div class="ddw"><button class="btn btn-outline-secondary" id="tdb" title="Chức năng làm cho tất cả test">Tất cả ▾</button><div class="dd ddt" id="tdm" hidden>
+  <button data-a="pub">Publish tất cả</button><button data-a="unp">Unpublish tất cả</button><button data-a="cache">Cache lại tất cả</button><button data-a="scale">Cập nhật thang điểm</button><button data-a="state">Đọc lại trạng thái</button></div></div>
+  <button class="btn btn-red" id="tadd">+ Thêm test</button></span></div><div id="tl"></div>`);
+  $('#tkp').on('click','[data-k]',function(){TPK=$(this).attr('data-k');try{localStorage.setItem('ic3a_tpk',TPK)}catch(e){}$('#tkp button').removeClass('active').filter(this).addClass('active');tpDraw()});
+  $('#tq').on('input',tpDraw);
+  $('#tadd').on('click',()=>tpDlg(null));
+  $('#tdb').on('click',e=>{e.stopPropagation();$('#tdm').prop('hidden',(_,v)=>!v)});
+  $(document).off('click.tdd').on('click.tdd',()=>$('#tdm').prop('hidden',true));
+  $('#tdm').on('click','[data-a]',function(){const a=$(this).attr('data-a');$('#tdm').prop('hidden',true);
+    ({pub:()=>tpAll(true),unp:()=>tpAll(false),cache:tpCacheAll,scale:()=>tpScale(),state:()=>tpStates(true)})[a]()});
+  $('#tl').on('click','[data-cc]',async function(){const id=$(this).attr('data-cc'),b=$(this).prop('disabled',true).html('<span class="spinner-border spinner-border-sm"></span>');
+    try{await call('cacheTest',id);b.html(tic(TPI.ok)).addClass('text-success');setTimeout(tpDraw,1500)}
+    catch(e){tpDraw();await ask('Không cache lại được: '+errT(e),'ĐÓNG')}});
+  $('#tl').on('click','[data-sc]',function(){tpScale($(this).attr('data-sc'))});
+  $('#tl').on('click','[data-pb]',function(){const id=$(this).attr('data-pb');tpSet([id],FS[id]!=='open')});
+  $('#tl').on('click','[data-e]',function(){tpDlg(TP.find(r=>r.id===$(this).attr('data-e')))});
+  $('#tl').on('click','[data-x]',function(){const x=TP.find(r=>r.id===$(this).attr('data-x'));tpDelAsk([x],`test <b>${esc(x.t)}</b> của chủ đề <b>${esc(x.cd)}</b>`)});
+  $('#tl').on('click','[data-xc]',function(){const cd=$(this).attr('data-xc'),L=TP.filter(r=>r.khoi==TPK&&r.cd===cd);tpDelAsk(L,`cả chủ đề <b>${esc(cd)}</b> (${L.length} test)`)});
+  $('#tl').on('click','[data-rn]',function(){tpRename($(this).attr('data-rn'))});
+  await tpLoad();
+}
+async function tpLoad(){
+  $('#tl').html('<p class="text-secondary mb-0">Đang tải...</p>');
+  try{TP=await call('topicList');tpDraw();tpStates(false)}catch(e){$('#tl').html('<p class="text-danger mb-0">Không tải được danh sách: '+esc((e&&e.message)||e)+'</p>')}
+}
+// ---------- Điểm danh ----------
+// Lưới điểm danh: cột cố định trái (STT, Họ tên) + các buổi đã lưu (cuộn ngang) + cột phải cố định là buổi đang nhập/sửa.
+// Mỗi buổi = Ngày + Lớp + Số tiết (1 hoặc 2) + (không bắt buộc) tiết bắt đầu; có thể là buổi Học bù (cho một ngày trước đó).
+// Mỗi em ở cột đang sửa: Có mặt (mặc định) / Vắng / Nghỉ học (nghỉ từ ngày điểm danh). Em đã nghỉ chỉ còn nút Học lại.
+const atHm=t=>{const d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};
+const atTiet=s=>'<option value="">-</option>'+['S1','S2','S3','S4','S5','C1','C2','C3'].map(t=>`<option${t==s?' selected':''}>${t}</option>`).join('');
+function dateDlg(msg,def,okL){return new Promise(res=>{
+  const d=$(`<div class="ov"><div class="md"><div class="mb-3">${msg}</div><input type="date" class="form-control mb-4" id="dlgd" value="${def}"><div class="d-flex gap-2 justify-content-end"><button class="btn btn-outline-secondary" id="mc">HỦY</button><button class="btn btn-primary" id="mo">${okL}</button></div></div></div>`).appendTo('body');
+  d.find('#mo').on('click',()=>{const v=d.find('#dlgd').val();if(!v)return;d.remove();res(v)});d.find('#mc').on('click',()=>{d.remove();res(null)})})}
+// Quy tắc giống máy chủ (Att.gs): đang học vào ngày D khi f<=D && (chưa nghỉ || D<o)
+const AT_R=t=>/^S[1-5]$/.test(t)?+t[1]:/^C[1-3]$/.test(t)?10+ +t[1]:99;
+const atCmp=(a,b)=>a.day<b.day?-1:a.day>b.day?1:(AT_R(a.tiet)-AT_R(b.tiet))||(a.n-b.n);
+const atSt=(p,day)=>{
+  if(!p||!p.length||p.some(x=>x.f<=day&&(!x.o||day<x.o)))return{st:'on',since:''};
+  const e=p.filter(x=>x.o&&x.o<=day).map(x=>x.o).sort();
+  return e.length?{st:'off',since:e[e.length-1]}:{st:'pre',since:p.map(x=>x.f).sort()[0]}};
+const atDm=d=>d.slice(8,10)+'/'+d.slice(5,7);
+async function attV(){
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  let sl='';try{sl=localStorage.getItem('ic3a_alop')||''}catch(e){}if(!LOPS.includes(sl))sl='';
+  nowAuto('att','#ac');
+  const opts='<option value="">— Chọn lớp —</option>'+[3,4,5].map(k=>`<optgroup label="Khối ${k}">${LOPS.filter(l=>l.startsWith(k+'.')).map(l=>`<option${l==sl?' selected':''}>${l}</option>`).join('')}</optgroup>`).join('');
+  $('#box').html(`<div class="row g-3 align-items-end mb-3"><div class="col-6 col-md-auto"><label class="form-label fw-semibold mb-1">Ngày</label><input type="date" id="ad" class="form-control" value="${today}"></div>
+  <div class="col-6 col-md-auto"><label class="form-label fw-semibold mb-1">Lớp</label><select id="ac" class="form-select">${opts}</select></div>
+  <div class="col-12 col-md-auto ms-md-auto" id="akw" hidden><label class="form-check d-flex align-items-center gap-2 mb-0 fw-semibold"><input type="checkbox" class="form-check-input mt-0" id="ak"><span>Khóa danh sách</span></label></div></div>
+  <div id="as"></div>`);
+  let G=null,C=null,dirty=false,prev={d:today,l:sl},seq=0;
+  const dayOf=()=>$('#ad').val(),lopOf=()=>$('#ac').val();
+  const guard=async()=>!dirty||await ask('Có thay đổi chưa lưu. Bỏ các thay đổi này?','BỎ THAY ĐỔI','Ở LẠI',true);
+  const msg=(t,k)=>$('#amsg').attr('class','small text-'+(k||'secondary')).text(t||'');
+  const ref=()=>C.isBu&&C.bu?C.bu:C.day;
+  const key=s=>s.day+'#'+s.n;
+  const newCur=day=>{   // buổi mới: chép danh sách vắng của buổi chính cuối cùng trong ngày (trừ buổi bù)
+    const same=G.sessions.filter(x=>x.day===day&&!x.bu).sort(atCmp),last=same[same.length-1],st={};
+    G.students.forEach(s=>{if(atSt(s.p,day).st=='on')st[s.name]=last&&last.vang.includes(s.name)?'v':'p'});
+    let so=2;try{so=+localStorage.getItem('ic3a_aso_'+lopOf())||2}catch(e){}
+    return{n:0,day,tiet:'',so:last?last.so:so,bu:'',isBu:false,st,bo:{},bs:{},src:'web',t:0,copy:last?(last.tiet||'lần '+last.n):''};
+  };
+  const curOf=s=>{
+    const r=s.bu||s.day,st={},bo={};
+    G.students.forEach(x=>{if(atSt(x.p,r).st=='on'){st[x.name]=s.vang.includes(x.name)?'v':'p';if(s.bo.includes(x.name))bo[x.name]=1}});
+    return{n:s.n,day:s.day,tiet:s.tiet,so:s.so,bu:s.bu||'',isBu:!!s.bu,st,bo,bs:{},src:s.src,t:s.t,copy:''};
+  };
+  const fixSt=()=>{const r=ref(),st={};G.students.forEach(s=>{if(atSt(s.p,r).st=='on'){const v=C.st[s.name];st[s.name]=v?(v=='n'&&C.isBu?'p':v):'p'}});C.st=st;Object.keys(C.bo).forEach(k=>{if(!(k in st))delete C.bo[k]});if(C.isBu)C.bs={}};
+  const cnt=()=>{const c={p:0,v:0,n:0};Object.values(C.st).forEach(v=>c[v]++);return c};
+  const cntH=c=>`<b class="text-success">${c.p}</b> · <b class="text-danger">${c.v}</b>`+(c.n?` · <b>${c.n}</b>`:'');
+  const draw=()=>{
+    const B=$('#as'),old=B.find('.atw')[0],sx=old?old.scrollLeft:0,hid=C.n?C.day+'#'+C.n:'';
+    const cols=G.sessions.filter(s=>key(s)!==hid),r=ref();
+    const head=cols.map(s=>`<th class="atc" data-k="${key(s)}" title="${vnDay(s.day)}${s.bu?' · học bù cho '+vnDay(s.bu):''} — bấm để sửa buổi này"><div>${atDm(s.day)}</div><div class="ats">${s.so} tiết${s.tiet?' · '+s.tiet:''}</div>${s.bu?`<div class="atbu">Bù ${atDm(s.bu)}</div>`:''}</th>`).join('');
+    const sumT=G.sessions.reduce((a,x)=>a+x.so,0);   // số tiết lớp đã học (tính cả buổi học bù)
+    const body=G.students.map((u,i)=>{
+      const R=atSt(u.p,r),on=R.st=='on',offRow=!on&&!C.isBu&&atSt(u.p,C.day).st!='on';
+      const cells=cols.map(s=>{
+        if(atSt(u.p,s.bu||s.day).st!='on')return'<td class="atx na">–</td>';
+        if(s.bo.includes(u.name))return'<td class="atx bo" title="File cũ không có dấu cho em này ở buổi này">?</td>';
+        return s.vang.includes(u.name)?'<td class="atx v">v</td>':'<td class="atx p">x</td>'}).join('');
+      const v0=C.st[u.name],ov=on?`<td class="atx atov ${v0=='v'?'v':v0=='n'?'n':'p'}" title="Điểm danh hiện tại">${v0=='v'?'v':v0=='n'?'N':'x'}</td>`:'<td class="atx atov na">–</td>';
+      let pin;
+      if(on){const v=C.st[u.name];pin=`<div class="atpc"><input type="checkbox" class="form-check-input atcb" data-i="${i}" title="Có mặt"${v=='p'?' checked':''}${v=='n'?' disabled':''}>${C.isBu?'':`<button type="button" class="btn btn-sm atn${v=='n'?' on':''}" data-n="${i}" title="${v=='n'?'Bỏ nghỉ học':'Nghỉ học'}">${tic('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 8l5 5M22 8l-5 5')}</button>`}${C.bo[u.name]?'<span class="atbo" title="File cũ không có dấu cho em này ở buổi này">?</span>':''}</div>`}
+      else if(C.isBu)pin='<span class="atof">–</span>';
+      else if(R.st=='off')pin=`<div class="atof">Nghỉ từ ${atDm(R.since)}</div><button class="btn btn-sm btn-outline-primary atrt" data-rt="${i}">Học lại</button>`;
+      else pin=`<div class="atof">Vào học ${atDm(R.since)}</div><label class="form-check atbl mb-0 d-flex align-items-center justify-content-center gap-1"><input type="checkbox" class="form-check-input mt-0 atbk" data-i="${i}"${C.bs[u.name]?' checked':''}><span>Bổ sung ${atDm(C.day)}</span></label>`;
+      return`<tr class="${offRow?'atoff':''}${on&&C.st[u.name]!='n'?' atrk':''}"><td class="c1">${i+1}</td><td class="c2">${esc(u.name)}${u.g?`<span class="atgh"> · ${esc(u.g)}</span>`:''}</td>${cells}${ov}<td class="cf"></td><td class="cr" data-pi="${i}">${pin}</td></tr>`}).join('');
+    const foot=cols.map(s=>{let p=0,v=0;G.students.forEach(u=>{if(atSt(u.p,s.bu||s.day).st!='on'||s.bo.includes(u.name))return;s.vang.includes(u.name)?v++:p++});return`<td>${cntH({p,v,n:0})}</td>`}).join('');
+    const info=C.n?(C.src=='import'?'Nhập từ file điểm danh cũ':'Đã lưu lúc '+atHm(C.t)):'';
+    B.html(`<div class="d-flex flex-wrap align-items-end gap-3 mb-2">
+
+      <div class="small text-secondary ms-auto pb-2">${info}${C.n?' · <a href="#" id="anew">+ Buổi mới</a>':''}</div></div>
+    ${C.copy?`<div class="alert alert-info py-2 small">Đã chép danh sách vắng từ buổi ${esc(C.copy)} cùng ngày. Hãy sửa nếu có khác.</div>`:''}
+    ${C.isBu?'<div class="alert alert-warning py-2 small">Học bù: danh sách tính theo ngày được bù'+(C.bu?' ('+vnDay(C.bu)+')':'')+'. Mặc định cả lớp có mặt; không có lựa chọn Nghỉ học.</div>':''}
+    <div class="atw"><table class="atg"><thead><tr class="atsr"><th class="c1" rowspan="2">#</th><th class="c2" rowspan="2">Học sinh</th><th colspan="${cols.length+2}" class="atsum">Số tiết lớp đã học: ${sumT} tiết</th><th class="cr" rowspan="2"><div class="d-flex gap-1 justify-content-center align-items-center">${C.n?'<span class="small">Sửa</span>':''}<input type="date" id="adh" class="form-control form-control-sm atho atdt" title="Ngày điểm danh" value="${C.day}">${C.isBu?'<span class="small">Bù</span>':''}</div><div class="d-flex gap-1 justify-content-center mt-1"><select id="aso" class="form-select form-select-sm atho" title="Số tiết"><option value="1"${C.so==1?' selected':''}>1</option><option value="2"${C.so==2?' selected':''}>2</option></select><select id="ati" class="form-select form-select-sm atho" title="Tiết bắt đầu">${atTiet(C.tiet)}</select></div><div class="d-flex gap-1 justify-content-center align-items-center mt-1"><label class="form-check mb-0 d-flex align-items-center gap-1 atbl" title="Học bù"><input type="checkbox" class="form-check-input mt-0" id="abc"${C.isBu?' checked':''}><span>Bù</span></label>${C.isBu?`<input type="date" id="abu" class="form-control form-control-sm atho atdt" title="Bù cho ngày (bắt buộc)" value="${C.bu}" max="${C.day}">`:''}</div></th></tr><tr>${head}<th class="atov" title="Điểm danh đang nhập (chưa lưu)"><div>${atDm(C.day)}</div><div class="ats">${C.so} tiết${C.tiet?' · '+C.tiet:''}</div>${C.isBu&&C.bu?`<div class="atbu">Bù ${atDm(C.bu)}</div>`:''}</th><th class="cf"></th></tr></thead>
+      <tbody>${body||`<tr><td colspan="${cols.length+5}" class="text-secondary p-3">Lớp chưa có học sinh.</td></tr>`}</tbody>
+      <tfoot><tr><td class="c1"></td><td class="c2">Có mặt · Vắng</td>${foot}<td class="atov">${cntH(cnt())}</td><td class="cf"></td><td class="cr" id="acnt">${cntH(cnt())}</td></tr></tfoot></table></div>
+        <div class="atbar"><button class="btn btn-outline-primary" id="aadd">+ Thêm học sinh</button><span id="amsg" class="small"></span><span class="ms-auto d-flex gap-2"><button class="btn btn-outline-secondary" id="aall">Tất cả có mặt</button>${C.n?'<button class="btn btn-outline-danger" id="adel">Xóa buổi này</button>':''}<button class="btn btn-red" id="asv">Lưu điểm danh</button></span></div>`);
+    const w=B.find('.atw')[0];if(w)w.scrollLeft=sx;
+  };
+  const scrollEnd=()=>{const w=$('#as .atw')[0];if(w)w.scrollLeft=w.scrollWidth};
+  const load=async k=>{   // k = {day,n} buổi cần mở sửa; không có thì mở buổi mới của ngày đang chọn
+    const d=dayOf(),l=lopOf(),B=$('#as'),my=++seq;
+    $('#akw').prop('hidden',!l);
+    if(!d||!l){G=null;B.html(LOPS.length?'<p class="text-secondary mb-0">Chọn ngày và lớp để điểm danh.</p>':'<p class="text-secondary mb-0">Chưa có lớp nào. Vào <b>Quản lý lớp học → Lớp học</b> để thêm lớp.</p>');return}
+    B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+    try{const r=await call('attGrid',l);
+      if(my!=seq)return;
+      G=r;G.sessions.sort(atCmp);$('#ak').prop('checked',r.khoa);
+      const s=k&&G.sessions.find(x=>x.day==k.day&&x.n==k.n);
+      C=s?curOf(s):newCur(d);dirty=false;draw();scrollEnd()}
+    catch(e){if(my==seq)B.html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>')}
+  };
+  const chg=async()=>{
+    if(!await guard()){$('#ad').val(prev.d);$('#ac').val(prev.l);$('#adh').val(prev.d);return}
+    const lc=lopOf()!=prev.l;prev={d:dayOf(),l:lopOf()};try{localStorage.setItem('ic3a_alop',lopOf())}catch(e){}
+    if(!lc&&G&&dayOf()){C=newCur(dayOf());dirty=false;draw();scrollEnd()}else load();
+  };
+  $('#ad,#ac').on('change',chg);
+  $('#ak').on('change',async function(){const on=this.checked,l=lopOf();
+    try{await call('attFlag',l,on);G.khoa=on}catch(e){this.checked=!on;await ask('Không lưu được: '+errT(e),'ĐÓNG')}});
+  const A=$('#as');
+  A.on('click','.atc',async function(e){const k=$(this).attr('data-k'),s=G.sessions.find(x=>key(x)==k);if(!s)return;
+    if(!await guard())return;
+    $('#ad').val(s.day);prev.d=s.day;C=curOf(s);dirty=false;draw();scrollEnd()});
+  A.on('click','#anew',async function(e){e.preventDefault();if(!await guard())return;C=newCur(C.day);dirty=false;draw();scrollEnd()});
+  const setSt=(el,v)=>{const u=G.students[+el.attr('data-i')];C.st[u.name]=v;delete C.bo[u.name];dirty=true;msg('');draw()};
+  A.on('change','.atcb',function(){setSt($(this),this.checked?'p':'v')});
+  A.on('change','.atbk',function(){C.bs[G.students[+$(this).attr('data-i')].name]=this.checked;dirty=true;msg('')});
+  A.on('click','tr.atrk',function(e){if($(e.target).closest('button,input,a,label,select').length)return;const cb=$(this).find('.atcb');if(cb.length&&!cb.prop('disabled'))setSt(cb,cb.prop('checked')?'v':'p')});
+  A.on('click','.atn',function(){const i=$(this).attr('data-n'),u=G.students[+i];C.st[u.name]=C.st[u.name]=='n'?'p':'n';delete C.bo[u.name];dirty=true;msg('');draw()});
+  A.on('change','#adh',function(){if(!this.value){this.value=C.day;return}$('#ad').val(this.value).trigger('change')});
+  A.on('change','#aso',function(){C.so=+this.value;dirty=true;msg('')});
+  A.on('change','#ati',function(){C.tiet=this.value;dirty=true;msg('')});
+  A.on('change','#abc',function(){
+    C.isBu=this.checked;dirty=true;
+    if(C.isBu){C.copy='';C.bu='';Object.keys(C.st).forEach(k=>C.st[k]='p');C.bo={};fixSt()}
+    else{C.bu='';if(C.n==0){const k=newCur(C.day);C.st=k.st;C.copy=k.copy}else fixSt()}
+    draw()});
+  A.on('change','#abu',function(){C.bu=this.value;dirty=true;fixSt();draw()});
+  A.on('click','#aadd',function(){
+    const l=lopOf(),d=C.day,dg=$(`<div class="ov"><div class="md"><h5 class="fw-bold mb-2">Thêm học sinh vào lớp ${esc(l)}</h5><p class="small text-secondary mb-2">Mỗi dòng một học sinh (có thể dán cả danh sách). Em được tính là vào học từ ngày ${vnDay(d)}.</p><textarea id="adn" rows="6" class="form-control"></textarea><p class="text-danger mt-2 mb-0" id="ade" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="adx">Hủy</button><button class="btn btn-red" id="ado">Thêm</button></div></div></div>`).appendTo('body');
+    dg.find('#adn').trigger('focus');
+    dg.find('#adx').on('click',()=>dg.remove());
+    dg.find('#ado').on('click',async function(){
+      const names=dg.find('#adn').val().split(/\r?\n/).filter(x=>x.trim());
+      if(!names.length){dg.find('#ade').text('Hãy nhập họ tên học sinh.');return}
+      $(this).prop('disabled',true).text('Đang thêm...');
+      try{const r=await call('studentAdd',l,names,d),g=await call('attGrid',l);
+        if(lopOf()!==l){dg.remove();return}
+        G.students=g.students;fixSt();dg.remove();draw();
+        msg('Đã thêm '+r.added+' học sinh'+(r.dup?', bỏ qua '+r.dup+' tên đã có':'')+'.','success')}
+      catch(e){dg.find('#ade').text('Không thêm được: '+errT(e));$(this).prop('disabled',false).text('Thêm')}})});
+  A.on('click','#aall',function(){Object.keys(C.st).forEach(k=>C.st[k]='p');C.bo={};C.copy='';dirty=true;draw()});
+  A.on('click','[data-rt]',async function(){
+    const s=G.students[+$(this).attr('data-rt')],l=lopOf(),d=C.day;
+    if(!await guard())return;
+    const v=await dateDlg(`Cho <b>${esc(s.name)}</b> học lại từ ngày nào?<br><span class="small text-secondary">Em sẽ có tên trong danh sách điểm danh từ ngày này.</span>`,d,'HỌC LẠI');
+    if(!v)return;
+    try{await call('attReturn',l,s.name,v);await load(C.n?{day:C.day,n:C.n}:null);msg(v>d?'Em học lại từ ngày '+vnDay(v)+' (chưa tính ở ngày đang xem).':'Đã cho học lại.','success')}
+    catch(e){await ask('Không lưu được: '+errT(e),'ĐÓNG')}});
+  A.on('click','#adel',async function(){
+    const l=lopOf(),d=C.day;
+    if(!await ask(`Xóa buổi <b>${C.tiet||'lần '+C.n}</b> (${C.so} tiết) của lớp <b>${l}</b> ngày <b>${vnDay(d)}</b>?<br><span class="text-danger">Thao tác này không thể hoàn tác.</span>`,'XÓA','HỦY',true))return;
+    try{await call('attDel',d,l,C.n);G.sessions=G.sessions.filter(x=>!(x.day==d&&x.n==C.n));C=newCur(d);dirty=false;draw();scrollEnd()}catch(e){await ask('Không xóa được: '+errT(e),'ĐÓNG')}});
+  A.on('click','#asv',async function(){
+    const l=lopOf(),d=C.day,vang=[],nghi=[],bs=C.isBu?[]:Object.keys(C.bs).filter(k=>C.bs[k]);
+    if(C.tiet&&C.so==2&&(C.tiet=='S5'||C.tiet=='C3')){msg('Hai tiết liền nhau không thể bắt đầu ở tiết '+C.tiet+'. Hãy đổi Số tiết hoặc Tiết bắt đầu.','danger');return}
+    if(C.isBu&&(!C.bu||C.bu>d||(C.bu==d&&!C.tiet))){msg(!C.bu?'Hãy chọn "Bù cho ngày".':C.bu>d?'Ngày được bù không được sau ngày học bù.':'Học bù trong cùng ngày phải chọn tiết bắt đầu.','danger');return}
+    G.students.forEach(s=>{const v=C.st[s.name];if(v=='v')vang.push(s.name);else if(v=='n')nghi.push(s.name)});
+    if(nghi.length&&!await ask(`Cho <b>${nghi.length}</b> học sinh <b>nghỉ học từ ngày ${vnDay(d)}</b>?<br><span class="text-secondary">${nghi.map(esc).join(', ')}</span><br><span class="small">Các em sẽ không còn trong danh sách điểm danh từ ngày này. Có thể cho học lại sau.</span>`,'LƯU','HỦY'))return;
+    $('#asv').prop('disabled',true);msg('Đang lưu...');
+    try{const r=await call('attSave',d,l,C.n,C.tiet,C.so,C.isBu?C.bu:'',vang,nghi,bs);
+      try{localStorage.setItem('ic3a_aso_'+l,String(C.so))}catch(e){}
+      G.students.forEach(s=>{const q=(r.per||[]).find(x=>x.name==s.name);if(q)s.p=q.p});
+      (r.others||[]).concat(r.ses).forEach(o=>{const i=G.sessions.findIndex(x=>x.day==o.day&&x.n==o.n);if(i<0)G.sessions.push(o);else G.sessions[i]=o});G.sessions.sort(atCmp);
+      C=newCur(d);dirty=false;draw();scrollEnd();msg('Đã lưu lúc '+atHm(Date.now())+(r.off?` · ${r.off} em nghỉ học`:''),'success')}
+    catch(e){$('#asv').prop('disabled',false);msg('Không lưu được: '+errT(e),'danger')}});
+  load();
+}
+// Trạng thái Form của từng test (đọc từ Google Forms, chia đợt): open = đang nhận bài, closed = đã đóng, draft = chưa xuất bản
+const FST={open:['Đang mở','success'],closed:['Đã đóng','secondary'],draft:['Chưa xuất bản','warning'],busy:['Đang xử lý','info'],err:['Lỗi','danger']};
+let FS={};
+const tic=p=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const TPI={open:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',cache:'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',scale:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4',pub:'M12 16V4M7 9l5-5 5 5M4 20h16',unp:'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.3 9.5 6a14 14 0 0 1-2.6 3.2M6.5 7.6C4.4 9 3 11 2.5 12c1 1.7 4.5 6 9.5 6a9.7 9.7 0 0 0 3-.5',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',del:'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',ok:'M5 12l5 5 9-10'};
+function tpDraw(){
+  if(!$('#tl').length)return;
+  const q=noDau($('#tq').val()||'').trim(),G=[],gi={};
+  TP.filter(r=>r.khoi==TPK).forEach(r=>{if(q&&!noDau(r.cd+' '+r.t).includes(q))return;if(!gi[r.cd]){gi[r.cd]={cd:r.cd,a:[]};G.push(gi[r.cd])}gi[r.cd].a.push(r)});
+  if(!G.length){$('#tl').html(`<div class="cardx p-4 text-center text-secondary">${q?'Không có kết quả phù hợp.':`Khối ${TPK} chưa có bài test nào.`}</div>`);return}
+  const n=G.reduce((m,g)=>m+g.a.length,0);
+  const ib=(at,t,p,c)=>`<button class="btn btn-sm btn-light border tpb${c?' '+c:''}" ${at} title="${t}" aria-label="${t}">${tic(p)}</button>`;
+  const stat=r=>{const f=FST[FS[r.id]];return f?`<span class="badge text-bg-${f[1]}">${f[0]}</span>`:'<span class="badge text-bg-light border text-secondary">…</span>'};
+  const func=r=>{const st=FS[r.id],i=esc(r.id),
+    pb=st==='busy'||!st?`<button class="btn btn-sm btn-light border tpb" disabled title="Đang xử lý">${tic(TPI.pub)}</button>`:st==='open'?ib(`data-pb="${i}"`,'Unpublish (hủy xuất bản)',TPI.unp,'text-warning'):ib(`data-pb="${i}"`,'Publish (xuất bản và mở nhận bài)',TPI.pub,'text-success');
+    return`<div class="d-flex flex-wrap justify-content-end gap-1"><a class="btn btn-sm btn-light border tpb" href="${esc(r.link)}" target="_blank" rel="noopener" title="Mở Form" aria-label="Mở Form">${tic(TPI.open)}</a>${ib(`data-cc="${i}"`,'Cache lại test (đọc lại câu hỏi từ Form)',TPI.cache)}${ib(`data-sc="${i}"`,'Cập nhật thang điểm',TPI.scale)}${pb}${r.type==1?ib(`data-e="${i}"`,'Sửa test',TPI.edit)+ib(`data-x="${i}"`,'Xóa test',TPI.del,'text-danger'):''}</div>`};
+  $('#tl').html(`<div class="cardx p-0 overflow-hidden"><div class="table-responsive"><table class="table table-hover align-middle mb-0 tpt"><thead><tr><th style="width:24%">Chủ đề</th><th>Test</th><th style="width:130px">Trạng thái</th><th class="text-end pe-3" style="min-width:250px">Chức năng</th></tr></thead><tbody>`+
+  G.map(g=>{const own=g.a.every(r=>r.type==1);
+    return g.a.map((r,i)=>`<tr class="${i==0?'tpg':''}">${i==0?`<td rowspan="${g.a.length}" class="tpc"><div class="fw-bold">${esc(g.cd)}</div><div class="small text-secondary">${g.a.length} test</div>${own?`<div class="mt-2 d-flex gap-1"><button class="btn btn-sm btn-light border" data-rn="${esc(g.cd)}" title="Đổi tên chủ đề">${tic(TPI.edit)} Đổi tên</button><button class="btn btn-sm btn-light border text-danger" data-xc="${esc(g.cd)}" title="Xóa cả chủ đề">${tic(TPI.del)}</button></div>`:''}</td>`:''}
+      <td>${esc(r.t)}</td><td>${stat(r)}</td><td class="pe-3">${func(r)}</td></tr>`).join('')}).join('')+
+  `</tbody></table></div><div class="px-3 py-2 small text-secondary border-top">${n} bài test · ${G.length} chủ đề</div></div>`);
+}
+// Đọc trạng thái các Form theo đợt 10 test, 3 đợt chạy song song; khối đang xem được đọc trước. force = true: đọc lại tất cả
+async function tpStates(force){
+  const need=TP.filter(r=>force||!FS[r.id]||FS[r.id]==='err').sort((a,b)=>(b.khoi==TPK)-(a.khoi==TPK)).map(r=>r.id),ch=[];
+  for(let i=0;i<need.length;i+=10)ch.push(need.slice(i,i+10));
+  let k=0;
+  const worker=async()=>{while(k<ch.length){const c=ch[k++];
+    try{Object.assign(FS,await call('formStates',c,!!force))}catch(e){c.forEach(id=>{if(!FS[id])FS[id]='err'})}
+    tpDraw()}};
+  await Promise.all([worker(),worker(),worker()]);
+}
+// Publish (on = true) / Unpublish (on = false) các test; từ 2 test trở lên hiện bảng tiến độ
+async function tpSet(ids,on,prog){
+  if(!ids.length)return;
+  ids.forEach(id=>FS[id]='busy');tpDraw();
+  const box=prog?$('<div class="ov"><div class="md text-center"><div class="spinner-border text-primary mb-3"></div><div id="pg" class="fw-semibold"></div></div></div>').appendTo('body'):null;
+  const ch=[];for(let i=0;i<ids.length;i+=5)ch.push(ids.slice(i,i+5));
+  let k=0,done=0;
+  const worker=async()=>{while(k<ch.length){const c=ch[k++];
+    try{Object.assign(FS,await call('formSet',c,on))}catch(e){c.forEach(id=>FS[id]='err')}
+    done+=c.length;if(box)box.find('#pg').text((on?'Publish ':'Unpublish ')+done+'/'+ids.length);tpDraw()}};
+  await Promise.all([worker(),worker()]);
+  if(box)box.remove();
+  const bad=ids.filter(id=>FS[id]==='err').length;
+  if(bad)await ask(`Có <b>${bad}</b> test không đổi được trạng thái (nhãn "Lỗi"). Hãy thử lại.`,'ĐÓNG');
+}
+function tpAll(on){
+  const cur=TP.filter(r=>r.khoi==TPK),all=TP,w=on?'Publish':'Unpublish';
+  const d=$(`<div class="ov"><div class="md"><h5 class="fw-bold mb-2">${w} tất cả</h5>
+  <p class="mb-2">${on?'Xuất bản và mở nhận bài':'Hủy xuất bản (học sinh sẽ không làm được)'} cho <b id="tn">${cur.length}</b> test của <b>Khối ${TPK}</b>.</p>
+  <label class="d-flex align-items-center gap-2 mb-3"><input type="checkbox" id="tall"> Áp dụng cho cả 3 khối (${all.length} test)</label>
+  <div class="d-flex gap-2 justify-content-end"><button class="btn btn-outline-secondary" id="tcx">Hủy</button><button class="btn ${on?'btn-success':'btn-warning'}" id="tok">${w}</button></div></div></div>`).appendTo('body');
+  d.find('#tall').on('change',function(){d.find('#tn').text(this.checked?all.length:cur.length)});
+  d.find('#tcx').on('click',()=>d.remove());
+  d.find('#tok').on('click',()=>{const ids=(d.find('#tall').prop('checked')?all:cur).map(r=>r.id);d.remove();tpSet(ids,on,true)});
+}
+// Cache lại tất cả: hỏi phạm vi (khối đang xem hoặc cả 3 khối) rồi cache lần lượt từng test, 3 test chạy song song, có bảng tiến độ
+function tpCacheAll(){
+  const cur=TP.filter(r=>r.khoi==TPK),all=TP;
+  const d=$(`<div class="ov"><div class="md"><h5 class="fw-bold mb-2">Cache lại tất cả</h5>
+  <p class="mb-2">Đọc lại câu hỏi từ Google Form và lưu bản mới cho <b id="tn">${cur.length}</b> test của <b>Khối ${TPK}</b>. Mỗi test mất vài giây.</p>
+  <label class="d-flex align-items-center gap-2 mb-3"><input type="checkbox" id="tall"> Áp dụng cho cả 3 khối (${all.length} test)</label>
+  <div class="d-flex gap-2 justify-content-end"><button class="btn btn-outline-secondary" id="tcx">Hủy</button><button class="btn btn-primary" id="tok">Cache lại</button></div></div></div>`).appendTo('body');
+  d.find('#tall').on('change',function(){d.find('#tn').text(this.checked?all.length:cur.length)});
+  d.find('#tcx').on('click',()=>d.remove());
+  d.find('#tok').on('click',()=>{const L=d.find('#tall').prop('checked')?all:cur;d.remove();tpCacheRun(L)});
+}
+async function tpCacheRun(L){
+  if(!L.length)return;
+  const box=$('<div class="ov"><div class="md text-center"><div class="spinner-border text-primary mb-3"></div><div id="pg" class="fw-semibold"></div></div></div>').appendTo('body'),bad=[];
+  let k=0,done=0;
+  const upd=()=>box.find('#pg').text('Cache lại '+done+'/'+L.length);upd();
+  const worker=async()=>{while(k<L.length){const r=L[k++];
+    try{await call('cacheTest',r.id)}catch(e){bad.push(r.cd+' - '+r.t+': '+errT(e))}
+    done++;upd()}};
+  await Promise.all([worker(),worker(),worker()]);
+  box.remove();
+  await ask(bad.length?`Đã cache lại <b>${L.length-bad.length}/${L.length}</b> test. Không cache được:<br><small class="text-danger">${bad.map(esc).join('<br>')}</small>`:`Đã cache lại <b>${L.length}</b> test. Học sinh thấy bản mới trong khoảng 1 phút.`,'ĐÓNG')
+}
+// Cập nhật thang điểm: chọn các test (mọi test, kể cả gốc), nhập tổng điểm; xem trước rồi áp dụng từng test
+function tpScale(only){
+  const L=TP.filter(r=>r.khoi==TPK),G=[],gi={};
+  L.forEach(r=>{if(!gi[r.cd]){gi[r.cd]={cd:r.cd,a:[]};G.push(gi[r.cd])}gi[r.cd].a.push(r)});
+  if(!L.length){ask('Khối này chưa có bài test nào.','ĐÓNG');return}
+  const d=$(`<div class="ov"><div class="md mdw"><h5 class="fw-bold mb-1">Cập nhật thang điểm · Khối ${TPK}</h5>
+  <p class="text-secondary small mb-3">Mỗi câu tính là 1 đáp án, riêng câu dạng lưới tính theo số hàng. Điểm mỗi đáp án = tổng điểm chia số đáp án; phần dư chia mỗi câu thường thêm 1 điểm, từ trên xuống dưới. Chỉ điểm từng câu trong Form thay đổi; bài đã nộp trước đó và tab Data giữ nguyên.</p>
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-2"><b>Tổng điểm mỗi test</b><input id="st" type="number" min="1" class="form-control" style="width:110px" value="1000"><button class="btn btn-sm btn-outline-secondary" id="sall">Chọn tất cả</button><button class="btn btn-sm btn-outline-secondary" id="snone">Bỏ chọn</button></div>
+  <div style="max-height:34vh;overflow:auto" class="border rounded p-2 mb-2">${G.map((g,i)=>`<div class="mb-1"><label class="fw-semibold mb-0"><input type="checkbox" class="scg" data-g="${i}"> ${esc(g.cd)}</label><div class="ps-4">${g.a.map(r=>`<label class="me-3 mb-0 text-nowrap"><input type="checkbox" class="sck" data-g="${i}" value="${esc(r.id)}"> ${esc(r.t)}</label>`).join('')}</div></div>`).join('')}</div>
+  <div id="sres" class="mb-2"></div><p class="text-danger mb-0" id="serr" style="min-height:22px"></p>
+  <div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="scx">Đóng</button><button class="btn btn-outline-primary" id="spv">Xem trước</button><button class="btn btn-red" id="sap" disabled>Áp dụng</button></div></div></div>`).appendTo('body');
+  if(only)d.find('.sck').filter((_,x)=>x.value===only).prop('checked',true);
+  const ids=()=>d.find('.sck:checked').map((_,x)=>x.value).get(),err=t=>d.find('#serr').text(t),name=id=>{const r=TP.find(x=>x.id==id);return r?r.cd+' - '+r.t:id};
+  const busy=b=>d.find('button').prop('disabled',b);
+  d.on('change','.scg',function(){d.find('.sck[data-g="'+$(this).attr('data-g')+'"]').prop('checked',this.checked);d.find('#sap').prop('disabled',true)});
+  d.on('change','.sck',()=>d.find('#sap').prop('disabled',true));d.find('#st').on('input',()=>d.find('#sap').prop('disabled',true));
+  d.find('#sall').on('click',()=>d.find('.sck,.scg').prop('checked',true));d.find('#snone').on('click',()=>d.find('.sck,.scg').prop('checked',false));
+  d.find('#scx').on('click',()=>d.remove());
+  const run=async(fn,row,done)=>{const L=ids(),t=+d.find('#st').val();err('');
+    if(!L.length)return err('Hãy tick ít nhất một test.');if(!Number.isInteger(t)||t<1)return err('Tổng điểm phải là số nguyên dương.');
+    busy(true);const out=[];d.find('#sres').html('');
+    for(let i=0;i<L.length;i++){d.find('#sres').html(`<p class="text-secondary mb-0">Đang xử lý ${i+1}/${L.length}: ${esc(name(L[i]))}...</p>`);
+      try{out.push({id:L[i],r:await call(fn,L[i],t)})}catch(e){out.push({id:L[i],e:(e&&e.message)||String(e)})}}
+    d.find('#sres').html(row(out));busy(false);done(out)};
+  d.find('#spv').on('click',()=>run('scalePlan',out=>`<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th>Test</th><th>Câu</th><th>Đáp án</th><th>Điểm/đáp án</th><th>Dư</th><th>Hiện có</th></tr></thead><tbody>`+
+    out.map(o=>o.e?`<tr><td>${esc(name(o.id))}</td><td colspan="5" class="text-danger">${esc(o.e)}</td></tr>`:`<tr><td>${esc(o.r.name)}</td><td>${o.r.questions}${o.r.grids?` (${o.r.grids} lưới)`:''}</td><td>${o.r.units}</td><td>${o.r.per}</td><td>${o.r.rem}</td><td>${o.r.cur}</td></tr>`).join('')+'</tbody></table></div>',
+    out=>d.find('#sap').prop('disabled',!out.some(o=>!o.e))));
+  d.find('#sap').on('click',async()=>{if(!await ask(`Ghi thang điểm mới (${d.find('#st').val()} điểm) vào ${ids().length} Form đã chọn? Chỉ điểm từng câu trong Form thay đổi.`,'ÁP DỤNG','HỦY'))return;
+    run('scaleApply',out=>`<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th>Test</th><th>Trước</th><th>Sau</th><th>Kết quả</th></tr></thead><tbody>`+
+    out.map(o=>o.e?`<tr><td>${esc(name(o.id))}</td><td colspan="2"></td><td class="text-danger">${esc(o.e)}</td></tr>`:`<tr><td>${esc(o.r.name)}</td><td>${o.r.before}</td><td>${o.r.after}</td><td class="${o.r.ok?'text-success':'text-warning'}">${o.r.ok?'✓ Đã cập nhật':esc(o.r.msg)}</td></tr>`).join('')+'</tbody></table></div>',()=>d.find('#sap').prop('disabled',true))});
+}
+// Thêm test (x = null) hoặc sửa test (x = dòng của test)
+function tpDlg(x){
+  const edit=!!x,cds=k=>[...new Set(TP.filter(r=>r.khoi==k&&r.type==1).map(r=>r.cd))];
+  const d=$(`<div class="ov"><div class="md mdw"><h5 class="fw-bold mb-3">${edit?'Sửa test':'Thêm test'}</h5>
+  ${edit?`<p class="mb-3 text-secondary">Khối ${x.khoi} · ${esc(x.cd)}</p>`:
+  `<div class="row g-3 mb-2"><div class="col-4 col-md-2"><label class="form-label fw-semibold mb-1">Khối</label><select id="dk" class="form-select">${[3,4,5].map(k=>`<option${k==TPK?' selected':''}>${k}</option>`).join('')}</select></div>
+  <div class="col-8 col-md-10"><label class="form-label fw-semibold mb-1">Chủ đề</label><select id="dc" class="form-select"></select></div></div>
+  <div class="mb-2" id="dnw"><label class="form-label fw-semibold mb-1">Tên chủ đề mới</label><input id="dn" class="form-control" maxlength="80"></div>`}
+  <div class="mb-2"><label class="form-label fw-semibold mb-1">Tên test</label><input id="dt" class="form-control" maxlength="80" value="${edit?esc(x.t):''}"></div>
+  <div class="mb-2"><label class="form-label fw-semibold mb-1">Link Form (link chỉnh sửa, dạng .../d/&lt;mã&gt;/edit)</label><div class="input-group"><input id="dl" class="form-control" value="${edit?esc(x.link):''}"><button class="btn btn-outline-secondary" id="dchk" type="button">Kiểm tra</button></div><div class="small mt-1" id="dinf"></div></div>
+  <p class="text-danger mb-0" id="derr" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="dcx">Hủy</button><button class="btn btn-red" id="dok">Lưu</button></div></div></div>`).appendTo('body');
+  const err=t=>d.find('#derr').text(t),fill=()=>{const k=d.find('#dk').val();
+    d.find('#dc').html('<option value="">+ Chủ đề mới</option>'+cds(k).map(c=>`<option>${esc(c)}</option>`).join(''));d.find('#dnw').prop('hidden',false)};
+  if(!edit){fill();d.find('#dk').on('change',fill);d.find('#dc').on('change',function(){d.find('#dnw').prop('hidden',!!this.value)})}
+  d.find('#dcx').on('click',()=>d.remove());
+  d.find('#dchk').on('click',async()=>{const inf=d.find('#dinf').attr('class','small mt-1 text-secondary').text('Đang kiểm tra...');
+    try{const r=await call('topicCheckLink',d.find('#dl').val());inf.attr('class','small mt-1 text-success').text('Form: "'+r.title+'" · '+r.n+' mục')}
+    catch(e){inf.attr('class','small mt-1 text-danger').text((e&&e.message)||e)}});
+  d.find('#dok').on('click',async()=>{
+    const t=d.find('#dt').val().trim(),l=d.find('#dl').val().trim();let cd='';
+    if(!edit){cd=d.find('#dc').val()||d.find('#dn').val().trim();if(!cd)return err('Hãy chọn chủ đề hoặc nhập tên chủ đề mới.')}
+    if(!t)return err('Hãy nhập tên test.');if(!l)return err('Hãy dán link Form.');
+    d.find('#dok').prop('disabled',true).text('Đang lưu...');err('');
+    try{if(edit)await call('topicEdit',x.id,t,l);else await call('topicAdd',d.find('#dk').val(),cd,t,l);
+      if(!edit){TPK=d.find('#dk').val();$('#tkp button').removeClass('active').filter('[data-k='+TPK+']').addClass('active')}d.remove();await tpLoad()}
+    catch(e){err((e&&e.message)||e);d.find('#dok').prop('disabled',false).text('Lưu')}});
+}
+function tpRename(cd){
+  const d=$(`<div class="ov"><div class="md"><h5 class="fw-bold mb-3">Đổi tên chủ đề</h5><input id="rn" class="form-control" maxlength="80" value="${esc(cd)}">
+  <p class="text-danger mt-2 mb-0" id="rer" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="rcx">Hủy</button><button class="btn btn-red" id="rok">Lưu</button></div></div></div>`).appendTo('body');
+  d.find('#rcx').on('click',()=>d.remove());
+  d.find('#rok').on('click',async()=>{const v=d.find('#rn').val().trim();if(!v)return d.find('#rer').text('Hãy nhập tên chủ đề.');
+    d.find('#rok').prop('disabled',true);
+    try{await call('topicRenameCd',TPK,cd,v);d.remove();await tpLoad()}catch(e){d.find('#rer').text((e&&e.message)||e);d.find('#rok').prop('disabled',false)}});
+}
+async function tpDelAsk(list,what){
+  let u;try{u=await call('topicDelInfo',list.map(x=>x.id))}catch(e){await ask('Không kiểm tra được dữ liệu liên quan.','ĐÓNG');return}
+  let w=`Xóa ${what}?`;
+  if(u.assign)w+=`<br><span class="text-danger">Đang có ${u.assign} nhiệm vụ đã giao dùng test này; các nhiệm vụ đó sẽ bị xóa theo.</span>`;
+  if(u.results)w+=`<br><span class="text-secondary">Đã có ${u.results} lượt làm bài; lịch sử bài làm được giữ lại.</span>`;
+  w+='<br><span class="text-secondary">Form trên Drive không bị xóa.</span>';
+  if(!await ask(w,'XÓA','HỦY',true))return;
+  try{await call('topicDel',list.map(x=>x.id));await tpLoad()}catch(e){await ask('Không xóa được: '+esc((e&&e.message)||e),'ĐÓNG')}
+}
+
+// ---------- Quản lý lớp học: Lớp học ----------
+const errT=e=>esc((e&&e.message)||e);
+async function clsV(){
+  $('#box').html(`<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><select id="ck" class="form-select" style="width:110px">${[3,4,5].map(k=>`<option value="${k}">Khối ${k}</option>`).join('')}</select><input id="cn" class="form-control" maxlength="12" style="width:150px" placeholder="Tên lớp (13, G1...)"><input id="cg" class="form-control" maxlength="120" style="width:300px" placeholder="Ghi chú lớp (vd: ghép từ 4.13 + 4.15)"><button class="btn btn-red" id="cadd">+ Thêm lớp</button></div><p class="text-danger mb-2" id="cer" style="min-height:22px"></p><div id="cl"><p class="text-secondary mb-0">Đang tải...</p></div>`);
+  const load=async()=>{try{const L=await call('classList');LOPS=L.map(x=>x.lop);
+    $('#cl').html(L.length?[3,4,5].map(k=>{const a=L.filter(x=>x.khoi==k);return a.length?`<div class="mb-3"><div class="fw-bold mb-2">Khối ${k} <span class="text-secondary fw-normal">· ${a.length} lớp · ${a.reduce((m,x)=>m+x.n,0)} học sinh</span></div><div class="d-flex flex-wrap gap-2">${a.map(x=>`<div class="border rounded px-3 py-2 d-flex align-items-center gap-3"><div><b>${x.lop}</b><div class="small text-secondary">${x.n} học sinh</div>${x.g?`<div class="small text-secondary">${esc(x.g)}</div>`:''}</div><button class="btn btn-sm btn-light border" data-st="${x.lop}">Học sinh</button><button class="btn btn-sm btn-outline-danger" data-cx="${x.lop}">Xóa</button></div>`).join('')}</div></div>`:''}).join(''):'<p class="text-secondary mb-0">Chưa có lớp nào. Hãy thêm lớp hoặc nhập từ tab Students.</p>')}
+    catch(e){$('#cl').html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>')}};
+  $('#cadd').on('click',async function(){const b=$(this).prop('disabled',true);$('#cer').text('');
+    try{await call('classAdd',$('#ck').val(),$('#cn').val(),$('#cg').val());$('#cn').val('');$('#cg').val('');await load()}catch(e){$('#cer').text((e&&e.message)||e)}b.prop('disabled',false)});
+  $('#cl').on('click','[data-st]',function(){ST.lop=$(this).attr('data-st');go('sts')});
+  $('#cl').on('click','[data-cx]',async function(){const l=$(this).attr('data-cx');
+    if(!await ask(`Xóa lớp <b>${l}</b>?<br><span class="text-danger">Danh sách học sinh của lớp sẽ bị xóa.</span><br><span class="text-secondary">Kết quả bài làm và nhiệm vụ đã giao vẫn được giữ.</span>`,'XÓA','HỦY',true))return;
+    try{await call('classDel',l);await load()}catch(e){$('#cer').text((e&&e.message)||e)}});
+  await load();
+}
+
+// ---------- Quản lý lớp học: Học sinh ----------
+const ST={lop:'',list:[],notes:{}};
+async function stV(){
+  if(!LOPS.length)await loadLops();
+  if(!LOPS.includes(ST.lop))ST.lop=LOPS[0]||'';
+  nowAuto('sts','#sl');
+  if(!LOPS.length){$('#box').html('<p class="text-secondary mb-0">Chưa có lớp nào. Vào <b>Quản lý lớp học → Lớp học</b> để thêm lớp.</p>');return}
+  $('#box').html(`<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><select id="sl" class="form-select" style="width:110px">${LOPS.map(l=>`<option${l==ST.lop?' selected':''}>${l}</option>`).join('')}</select><input id="sq" class="form-control" style="max-width:240px" placeholder="Tìm học sinh..."><span class="small text-secondary" id="sn"></span>
+  <span class="ms-auto d-flex flex-wrap gap-2"><button class="btn btn-outline-primary" id="smv">Chuyển lớp</button><button class="btn btn-outline-danger" id="sdl">Xóa đã chọn</button><button class="btn btn-red" id="sadd">+ Thêm học sinh</button></span></div><div id="sb"></div>`);
+  const sel=()=>$('#sb .sc:checked').map((_,e)=>ST.list[+$(e).attr('data-i')]).get();
+  const draw=()=>{const q=noDau($('#sq').val()||'').trim(),a=ST.list.map((n,i)=>[n,i]).filter(x=>!q||noDau(x[0]+' '+(ST.notes[x[0]]||'')).includes(q));
+    $('#sn').text(ST.list.length+' học sinh');
+    $('#sb').html(a.length?`<div class="cardx p-0 overflow-hidden"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th style="width:44px"><input type="checkbox" id="sall"></th><th style="width:60px">STT</th><th>Họ và tên</th><th>Ghi chú</th><th class="text-end pe-3">Chức năng</th></tr></thead><tbody>${a.map(x=>`<tr><td><input type="checkbox" class="sc" data-i="${x[1]}"></td><td>${x[1]+1}</td><td>${esc(x[0])}</td><td class="text-secondary">${esc(ST.notes[x[0]]||'')}</td><td class="text-end pe-3"><button class="btn btn-sm btn-outline-primary" data-rn="${x[1]}">Sửa</button></td></tr>`).join('')}</tbody></table></div></div>`:`<p class="text-secondary mb-0">${ST.list.length?'Không có kết quả phù hợp.':'Lớp chưa có học sinh.'}</p>`)};
+  const load=async()=>{$('#sb').html('<p class="text-secondary mb-0">Đang tải...</p>');try{const r=await call('studentList',ST.lop);ST.list=r.students;ST.notes=r.notes||{};draw()}catch(e){$('#sb').html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>')}};
+  const dlgBox=(h,run)=>{const d=$(`<div class="ov"><div class="md">${h}<p class="text-danger mt-2 mb-0" id="der" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="dcx">Hủy</button><button class="btn btn-red" id="dok">Lưu</button></div></div></div>`).appendTo('body');
+    d.find('#dcx').on('click',()=>d.remove());
+    d.find('#dok').on('click',async function(){$(this).prop('disabled',true);try{await run(d);d.remove();await load()}catch(e){d.find('#der').text((e&&e.message)||e);$(this).prop('disabled',false)}})};
+  $('#sl').on('change',function(){ST.lop=this.value;load()});
+  $('#sq').on('input',draw);
+  $('#sb').on('change','#sall',function(){$('#sb .sc').prop('checked',this.checked)});
+  $('#sadd').on('click',()=>dlgBox(`<h5 class="fw-bold mb-2">Thêm học sinh vào lớp ${ST.lop}</h5><p class="small text-secondary mb-2">Mỗi dòng một học sinh (có thể dán cả danh sách). Tên đã có sẽ được bỏ qua.<br>Muốn kèm ghi chú: <b>Họ tên ; Ghi chú</b> (hoặc dán 2 cột từ Excel). Với lớp ghép, nên bắt đầu ghi chú bằng lớp gốc của em, vd <b>Nguyễn Văn An ; 4.13</b>. Các em cùng lớp gốc được xếp thành một nhóm.</p><textarea id="sta" rows="8" class="form-control"></textarea>`,
+    async d=>{const r=await call('studentAdd',ST.lop,d.find('#sta').val().split(/\r?\n/));if(r.dup)await ask(`Đã thêm <b>${r.added}</b> học sinh, bỏ qua <b>${r.dup}</b> tên đã có.`,'ĐÓNG')}));
+  $('#sb').on('click','[data-rn]',function(){const o=ST.list[+$(this).attr('data-rn')];
+    dlgBox(`<h5 class="fw-bold mb-2">Sửa học sinh</h5><label class="form-label small mb-1">Họ và tên</label><input id="stn" class="form-control" maxlength="80" value="${esc(o)}"><label class="form-label small mb-1 mt-2">Ghi chú (từ đầu tiên là nhóm, vd lớp gốc 4.13)</label><input id="stg" class="form-control" maxlength="120" value="${esc(ST.notes[o]||'')}"><p class="small text-secondary mt-2 mb-0">Lịch sử bài đã làm vẫn giữ theo tên cũ.</p>`,d=>call('studentRename',ST.lop,o,d.find('#stn').val(),d.find('#stg').val()))});
+  $('#sdl').on('click',async()=>{const a=sel();if(!a.length)return ask('Hãy tích chọn học sinh cần xóa.','ĐÓNG');
+    if(!await ask(`Xóa <b>${a.length}</b> học sinh khỏi lớp ${ST.lop}?`,'XÓA','HỦY',true))return;
+    try{await call('studentDel',ST.lop,a);await load()}catch(e){await ask('Không xóa được: '+errT(e),'ĐÓNG')}});
+  $('#smv').on('click',async()=>{const a=sel();if(!a.length)return ask('Hãy tích chọn học sinh cần chuyển.','ĐÓNG');
+    const o=LOPS.filter(l=>l!=ST.lop);if(!o.length)return ask('Chưa có lớp khác để chuyển đến.','ĐÓNG');
+    dlgBox(`<h5 class="fw-bold mb-2">Chuyển ${a.length} học sinh</h5><label class="form-label">Chuyển từ lớp ${ST.lop} đến lớp</label><select id="sto" class="form-select">${o.map(l=>`<option>${l}</option>`).join('')}</select>`,
+      async d=>{const r=await call('studentMove',ST.lop,d.find('#sto').val(),a);if(r.dup)await ask(`Đã chuyển <b>${r.moved}</b> học sinh; <b>${r.dup}</b> học sinh trùng tên ở lớp mới nên chỉ xóa khỏi lớp cũ.`,'ĐÓNG')})});
+  await load();
+}
+
+// ---------- Vùng bấm (vẽ vùng đúng cho câu bấm vào hình) ----------
+async function hotV(){
+  const P=$('#box');P.html('<p class="text-secondary">Đang tải...</p>');
+  let ts;try{ts=await call('tests')}catch(e){P.html('<p class="text-danger">Không tải được danh sách bài.</p>');return}
+  P.html(`<p class="text-secondary">Chọn bài và câu hỏi (✓ = đã vẽ vùng, 🖼 = có hình), rồi <b>kéo chuột trên hình</b> để vẽ vùng đúng. Mỗi câu chỉ có một vùng. Trong Form, câu này là Multiple choice có hình và một lựa chọn đúng.</p>
+  <div class="row g-3 mb-3"><div class="col-md-5"><label class="form-label fw-semibold">Bài test</label><select id="ts" class="form-select"><option value="">— Chọn bài —</option>${[3,4,5].map(k=>`<optgroup label="Khối ${k}">${ts.filter(t=>t.k==k).map(t=>`<option value="${t.row}">${esc(t.t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+  <div class="col-md-7"><label class="form-label fw-semibold">Câu hỏi</label><select id="qs" class="form-select" disabled><option>— Chọn câu —</option></select></div></div><div id="ed"></div>`);
+  let Q=[],row='';
+  $('#ts').on('change',async function(){row=this.value;$('#ed').empty();const qs=$('#qs').prop('disabled',true);if(!row)return;
+    qs.html('<option>Đang tải...</option>');
+    try{Q=await call('hotQuestions',row);qs.html(`<option value="">— Chọn câu (${Q.length} câu trắc nghiệm) —</option>`+Q.map((q,i)=>`<option value="${i}">${q.done?'✓ ':''}${q.img?'🖼 ':''}${esc(q.q.slice(0,90))}</option>`).join('')).prop('disabled',false)}
+    catch(er){qs.html('<option>Lỗi tải</option>')}});
+  $('#qs').on('change',async function(){if(this.value==='')return;const q=Q[+this.value];$('#ed').html('<p class="text-secondary">Đang tải hình...</p>');
+    try{hotEdit(q,row,await call('hotLoad',row,q.id,q.q))}catch(er){$('#ed').html('<p class="text-danger">Không tải được hình.</p>')}});
+}
+function hotEdit(q,row,d){
+  const R=d.region||{opt:q.ch[0],x:0,y:0,w:0,h:0},K=['x','y','w','h'],L=['X %','Y %','Rộng %','Cao %'];
+  if(!d.img){$('#ed').html('<p class="text-danger">Câu này không có hình đính kèm trong chính câu hỏi (hoặc chưa đọc được hình).</p>');return}
+  $('#ed').html(`<div class="hbox" id="hb"><img id="him" src="${d.img}" draggable="false"><div id="hr"></div></div>
+  <div class="row g-2 align-items-end mt-2"><div class="col-auto"><label class="form-label fw-semibold">Lựa chọn đúng</label><select id="op" class="form-select">${q.ch.map(c=>`<option${c==R.opt?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
+  ${K.map((k,i)=>`<div class="col-auto"><label class="form-label fw-semibold">${L[i]}</label><input type="number" step="0.1" id="n${k}" class="form-control" value="${R[k]}" style="width:95px"></div>`).join('')}
+  <div class="col-auto"><button class="btn btn-primary" id="sv">Lưu vùng</button> <button class="btn btn-outline-secondary" id="dl">Xóa vùng</button></div></div><div id="ms" class="text-secondary mt-2"></div>`);
+  const hb=$('#hb')[0],im=$('#him')[0],f=k=>$('#n'+k);let st=null;
+  const paint=()=>$('#hr').css({left:f('x').val()+'%',top:f('y').val()+'%',width:f('w').val()+'%',height:f('h').val()+'%'});
+  K.forEach(k=>f(k).on('input',paint));paint();
+  hb.onpointerdown=e=>{const r=im.getBoundingClientRect();st={x:e.clientX-r.left,y:e.clientY-r.top};hb.setPointerCapture(e.pointerId);e.preventDefault()};
+  hb.onpointermove=e=>{if(!st)return;const r=im.getBoundingClientRect(),cx=Math.min(Math.max(e.clientX-r.left,0),r.width),cy=Math.min(Math.max(e.clientY-r.top,0),r.height);
+    const v={x:Math.min(st.x,cx)/r.width*100,y:Math.min(st.y,cy)/r.height*100,w:Math.abs(cx-st.x)/r.width*100,h:Math.abs(cy-st.y)/r.height*100};
+    K.forEach(k=>f(k).val(v[k].toFixed(2)));paint()};
+  hb.onpointerup=()=>{st=null};
+  $('#sv').on('click',async()=>{const w=+f('w').val(),h=+f('h').val();if(!(w>0&&h>0)){$('#ms').text('Hãy kéo chuột vẽ vùng trên hình trước.');return}
+    $('#ms').text('Đang lưu...');
+    try{await call('hotSave',row,q.id,q.q,$('#op').val(),+f('x').val(),+f('y').val(),w,h);q.done=true;$('#ms').text('Đã lưu.')}catch(er){$('#ms').text('Lưu không được: '+er.message)}});
+  $('#dl').on('click',async()=>{try{await call('hotDel',row,q.id,q.q);K.forEach(k=>f(k).val(0));paint();q.done=false;$('#ms').text('Đã xóa vùng.')}catch(er){$('#ms').text('Xóa không được.')}});
+}
+// ---------- Số tiết dạy ----------
+// Tiết S1-S5 → 1-5, C1-C3 → 6-8
+const TIET_LABEL={S1:'Tiết 1',S2:'Tiết 2',S3:'Tiết 3',S4:'Tiết 4',S5:'Tiết 5',C1:'Tiết 6',C2:'Tiết 7',C3:'Tiết 8'};
+const TIET_ORDER=['S1','S2','S3','S4','S5','C1','C2','C3'];
+const VN_DOW=['CN','T2','T3','T4','T5','T6','T7'];
+function stdMonthOpts(){
+  const now=new Date(),opts=[];
+  // từ tháng hiện tại lùi về tháng 9/2026 (tháng bắt đầu điểm danh)
+  for(let i=0;i<60;i++){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    if(d<new Date(2026,8,1)&&opts.length)break;
+    const v=d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0');
+    opts.push(`<option value="${v}">Tháng ${d.getMonth()+1}/${d.getFullYear()}</option>`);
+  }
+  return opts.join('');
+}
+async function stdV(){
+  const now=new Date(),defM=now.getFullYear()+'-'+(now.getMonth()+1).toString().padStart(2,'0');
+  $('#box').html(`<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><label class="fw-semibold">Tháng</label><select id="stdm" class="form-select" style="width:160px">${stdMonthOpts()}</select><button class="btn btn-primary" id="stdgo">Xem</button><label class="form-check mb-0 d-flex align-items-center gap-2 ms-2"><input type="checkbox" class="form-check-input mt-0" id="stda"><span>Giả định cho cả tháng</span></label><span class="ms-auto"></span><button class="btn btn-outline-secondary" id="stdxls" style="display:none">↓ Xuất Excel</button><button class="btn btn-outline-secondary" id="stdpdf" style="display:none">↓ Xuất PDF</button></div><div id="stdr"><p class="text-secondary mb-0">Chọn tháng rồi bấm Xem.</p></div>`);
+  const load=async()=>{
+    const m=$('#stdm').val();
+    $('#stdr').html('<p class="text-secondary mb-0">Đang tải...</p>');$('#stdpdf,#stdxls').hide();
+    let D;try{D=await call('stdRaw',m,$('#stda').prop('checked'))}catch(e){$('#stdr').html('<p class="text-danger mb-0">Không tải được: '+esc((e&&e.message)||e)+'</p>');return}
+    if(!D.sessions.length){$('#stdr').html('<p class="text-secondary mb-0">Không có buổi dạy nào trong tháng này.</p>');return}
+    // Xây dựng danh sách ngày trong tháng và nhóm tuần
+    const [yr,mo]=m.split('-').map(Number);
+    const daysInMonth=new Date(yr,mo,0).getDate();
+    // Chỉ lấy T2–T6 (bỏ T7=6, CN=0)
+    const days=[];
+    for(let d=1;d<=daysInMonth;d++){
+      const s=`${yr}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow=new Date(s+'T00:00:00').getDay();
+      if(dow!==0&&dow!==6)days.push(s);
+    }
+    // Nhóm tuần (T2–T6 liên tiếp, tách khi gặp T2 mới)
+    const weeks=[];let wk=[];
+    days.forEach(d=>{
+      const dow=new Date(d+'T00:00:00').getDay();
+      if(wk.length&&dow===1){weeks.push(wk);wk=[]}
+      wk.push(d);
+    });
+    if(wk.length)weeks.push(wk);
+    // Map ngày → buổi
+    const byDay={};
+    D.sessions.forEach(s=>{if(!byDay[s.day])byDay[s.day]=[];byDay[s.day].push(s)});
+    // Header: hàng tuần + hàng ngày (dd/mm/yyyy)
+    let hWk='<tr><th class="stl">Tiết</th>',hDay='<tr><th class="stl"></th>';
+    weeks.forEach((wdays,wi)=>{
+      hWk+=`<th colspan="${wdays.length}" class="text-center std-wk">Tuần ${wi+1}</th>`;
+      wdays.forEach((d,di)=>{
+        const dt=new Date(d+'T00:00:00'),dow=VN_DOW[dt.getDay()];
+        const label=`${dow}<br>${d.slice(8)}/${d.slice(5,7)}/${d.slice(0,4)}`;
+        hDay+=`<td class="text-center${di===0?' std-wk':''}" style="background:#f1f5fb;font-weight:600;font-size:11px;border:1px solid #dce3ef;white-space:nowrap">${label}</td>`;
+      });
+    });
+    hWk+='</tr>';hDay+='</tr>';
+    // Tổng tiết theo ngày/tuần/tháng
+    const sumDay={};let total=0;
+    D.sessions.forEach(s=>{sumDay[s.day]=(sumDay[s.day]||0)+s.so;total+=s.so});
+    const sumWk=weeks.map(wd=>wd.reduce((a,d)=>a+(sumDay[d]||0),0));
+    // Thân bảng: chỉ dùng tiết đã có dữ liệu (không fallback tiết trống)
+    // Buổi 2 tiết chiếm cả tiết kế tiếp (S4 + 2 tiết → tiết 4 và 5); không bắc qua S5→C1
+    const slots=[];
+    D.sessions.forEach(s=>{const i=TIET_ORDER.indexOf(s.tiet);if(i<0)return;
+      for(let k=0;k<s.so;k++){const t=TIET_ORDER[i+k];if(!t||t[0]!==s.tiet[0])break;slots.push({day:s.day,tiet:t,lop:s.lop,bu:s.bu})}});
+    const usedTiets=TIET_ORDER.filter(t=>slots.some(s=>s.tiet===t));
+    const bodyRows=usedTiets.map(tiet=>{
+      const cells=days.map((d,di)=>{
+        const ss=slots.filter(s=>s.day===d&&s.tiet===tiet);
+        const isWkStart=di>0&&weeks.some((w,wi)=>wi>0&&w[0]===d);
+        if(!ss.length)return`<td class="${isWkStart?'std-wk':''}"></td>`;
+        return ss.map((s,i)=>`<td class="${i===0&&isWkStart?'std-wk':''} text-center">${esc(s.lop)}${s.bu?'<span class="stbu">Bù</span>':''}</td>`).join('');
+      });
+      return`<tr><td class="stl">${TIET_LABEL[tiet]||tiet}</td>${cells.join('')}</tr>`;
+    });
+    // Footer 3 hàng: Số tiết (Ngày) / Số tiết (Tuần) / Số tiết (Tháng)
+    let ftDay=`<tr class="stft"><td class="stl">Số tiết (Ngày)</td>`;
+    days.forEach((d,di)=>{
+      const isWkStart=di>0&&weeks.some((w,wi)=>wi>0&&w[0]===d);
+      ftDay+=`<td class="text-center${isWkStart?' std-wk':''}">${sumDay[d]||''}</td>`;
+    });
+    ftDay+=`</tr>`;
+    // Số tiết (Tuần): gộp colspan cho mỗi tuần
+    let ftWk=`<tr class="stft"><td class="stl">Số tiết (Tuần)</td>`;
+    weeks.forEach((wdays,wi)=>{
+      ftWk+=`<td class="text-center std-wk fw-bold" colspan="${wdays.length}">${sumWk[wi]||''}</td>`;
+    });
+    ftWk+=`</tr>`;
+    // Số tiết (Tháng): 1 ô gộp toàn bộ cột ngày
+    const ftThang=`<tr class="stft"><td class="stl">Số tiết (Tháng)</td><td class="text-center fw-bold" colspan="${days.length}">${total}</td></tr>`;
+    const tbl=`<div class="stow"><table class="stb"><thead>${hWk}${hDay}</thead><tbody>${bodyRows.join('')}</tbody><tfoot>${ftDay}${ftWk}${ftThang}</tfoot></table></div>`;
+    const [mY,mN]=m.split('-');
+    $('#stdr').html(`<div class="text-center mb-2"><span class="fw-bold">Tháng ${+mN}/${mY} — Tổng <b>${total}</b> tiết</span></div>${tbl}`);$('#stdpdf,#stdxls').show();
+  };
+  $('#stdgo').on('click',load);$('#stda').on('change',load);
+  $('#stdxls').on('click',async()=>{const t=$('#stdr .stb')[0];if(!t)return;const[y,mn]=$('#stdm').val().split('-');
+    if(!window.ExcelJS)return ask('Chưa nạp được thư viện xuất Excel (cần mạng). Thử tải lại trang.','ĐÓNG');
+    const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(`T${+mn}-${y}`),thin={style:'thin',color:{argb:'FF888888'}},bd={top:thin,left:thin,bottom:thin,right:thin};
+    const trs=[...t.querySelectorAll('tr')],ncol=Math.max(...trs.map(r=>[...r.cells].reduce((a,c)=>a+c.colSpan,0)));
+    ws.mergeCells(1,1,1,ncol);const h=ws.getCell(1,1);h.value=`Số tiết dạy – Tháng ${+mn}/${y}`;h.font={bold:true,size:14};h.alignment={horizontal:'center'};
+    trs.forEach((r,ri)=>{const R=ri+2,inHead=r.parentNode.tagName==='THEAD',inFoot=r.parentNode.tagName==='TFOOT';let c=1;
+      [...r.cells].forEach(td=>{const k=td.cloneNode(true);k.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));k.querySelectorAll('.stbu').forEach(b=>b.replaceWith(' (Bù)'));
+        const tx=k.textContent.trim(),cell=ws.getCell(R,c);cell.value=/^\d+$/.test(tx)&&inFoot?+tx:tx;
+        if(td.colSpan>1)ws.mergeCells(R,c,R,c+td.colSpan-1);
+        for(let j=0;j<td.colSpan;j++)ws.getCell(R,c+j).border=bd;
+        cell.alignment={horizontal:td.classList.contains('stl')?'left':'center',vertical:'middle',wrapText:true};
+        if(inHead){cell.font={bold:true};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE8EEF8'}}}
+        if(inFoot){cell.font={bold:true};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDCE8FC'}}}
+        if(td.classList.contains('stl'))cell.font={bold:true};
+        c+=td.colSpan})});
+    ws.getColumn(1).width=16;for(let i=2;i<=ncol;i++)ws.getColumn(i).width=12;
+    ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
+    const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=`So-tiet-day_${y}-${mn}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+  $('#stdpdf').on('click',()=>{const t=$('#stdr .stb')[0];if(!t)return;const[y,mn]=$('#stdm').val().split('-');
+    const w=window.open('','_blank');if(!w)return ask('Trình duyệt chặn cửa sổ mới. Hãy cho phép cửa sổ bật lên rồi thử lại.','ĐÓNG');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Số tiết dạy tháng ${+mn}/${y}</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:10px}h2{font-size:14px;margin:0 0 8px;text-align:center}
+    table{border-collapse:collapse;margin:0 auto}th,td{border:1px solid #888;padding:3px 4px;text-align:center;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .stl{text-align:left;font-weight:bold}thead th,thead td{background:#e8eef8}.stft td{font-weight:bold;background:#dce8fc}.stbu{font-size:8px;color:#8a6d0b;margin-left:2px}</style></head><body><h2>Số tiết dạy – Tháng ${+mn}/${y}</h2>${t.outerHTML}</body></html>`);
+    w.document.close();w.focus();setTimeout(()=>w.print(),400)});
+}
+
+// ---------- Lịch học bù ----------
+// Đợt lịch bù = { id, name, ok, days: { 'yyyy-mm-dd': { c: [8 lớp], b: [8 cờ bù] } } }. Đợt đã duyệt thay thế thời khóa biểu ở đúng các ngày có trong đợt.
+const addD=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const monOf=d=>addD(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
+const dmyF=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+const todayS=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const tkbBase=(TK,day)=>{const v=TK.filter(x=>x.from<=day).pop(),a=(v&&v.cells[new Date(day+'T00:00:00Z').getUTCDay()])||[];return{c:TIET_ORDER.map((_,i)=>a[i]||''),b:TIET_ORDER.map(()=>0)}};
+const lhbEff=(TK,PL,day)=>{for(let i=PL.length-1;i>=0;i--)if(PL[i].ok&&PL[i].days[day])return PL[i].days[day];return tkbBase(TK,day)};
+const sameBuoi=(i,j)=>TIET_ORDER[i][0]===TIET_ORDER[j][0];
+const blockAt=(c,b,i)=>{let s=i;if(i>0&&sameBuoi(i-1,i)&&c[i-1]===c[i]&&b[i-1]===b[i])s=i-1;
+  return{s,so:(s+1<8&&sameBuoi(s,s+1)&&c[s+1]===c[s]&&b[s+1]===b[s])?2:1}};
+// Các thao tác sửa một ngày. W(ngày) trả về bản nháp {c,b} của ngày đó; trả về chuỗi lỗi hoặc ''.
+const lhbPut=(e,s,so,lop)=>{for(let k=0;k<so;k++){const j=s+k;if(j>=8||!sameBuoi(s,j)||e.c[j])return'Không đủ ô trống liền nhau trong cùng buổi'}
+  for(let k=0;k<so;k++){e.c[s+k]=lop;e.b[s+k]=1}return''};
+const lhbClr=(e,s,so)=>{for(let k=0;k<so;k++){e.c[s+k]='';e.b[s+k]=0}};
+const lhbAdd=(W,d,i,lop,so)=>lhbPut(W(d),i,so,lop);
+const lhbDel=(W,d,i)=>{const e=W(d),k=blockAt(e.c,e.b,i);if(!e.b[k.s])return'Chỉ xóa được tiết bù';lhbClr(e,k.s,k.so);return''};
+const lhbMove=(W,A,B)=>{const x=W(A.d),k=blockAt(x.c,x.b,A.i),lop=x.c[k.s];lhbClr(x,k.s,k.so);return lhbPut(W(B.d),B.i,k.so,lop)};
+const lhbSwap=(W,A,B)=>{const x=W(A.d),y=W(B.d),ka=blockAt(x.c,x.b,A.i),kb=blockAt(y.c,y.b,B.i);
+  if(x===y&&ka.s===kb.s)return'Hãy chọn một lớp khác';
+  const la=x.c[ka.s],lb=y.c[kb.s];lhbClr(x,ka.s,ka.so);lhbClr(y,kb.s,kb.so);
+  return lhbPut(y,kb.s,ka.so,la)||lhbPut(x,ka.s,kb.so,lb)};
+const wkTbl=(mon,cellFn,thx,cls)=>{const days=[0,1,2,3,4].map(k=>addD(mon,k));
+  return`<table class="stb lh ${cls||''}"><thead><tr><th class="stl">Tiết</th>${days.map(d=>`<th>${VN_DOW[1+days.indexOf(d)]}<br><span class="fw-normal">${dmyF(d)}</span>${thx?thx(d):''}</th>`).join('')}</tr></thead><tbody>${TIET_ORDER.map((t,i)=>`<tr><td class="stl">${TIET_LABEL[t]}</td>${days.map(d=>cellFn(d,i)).join('')}</tr>`).join('')}</tbody></table>`};
+async function lhbV(){
+  const B=$('#box');B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+  let TK,PL;try{TK=JSON.parse(JSON.stringify(await call('tkbGet')));PL=JSON.parse(JSON.stringify(await call('lhbGet')))}catch(e){B.html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>');return}
+  if(S.tab!=='lhb')return;
+  const today=todayS(),MY=[...new Set(TK.flatMap(v=>Object.values(v.cells).flat()))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+  let cur=PL.length-1,wk=monOf(today),show=true,PK=null,dirty=false;
+  const P=()=>PL[cur];
+  const msg=(t,k)=>$('#lhm').attr('class','small ms-2 text-'+(k||'secondary')).text(t||'');
+  const edit=fn=>{const w={},W=d=>w[d]||(w[d]=JSON.parse(JSON.stringify(P().days[d]||tkbBase(TK,d))));const er=fn(W);if(er)return er;Object.assign(P().days,w);dirty=true;return''};
+  const dlg=(h,ok,run)=>{const d=$(`<div class="ov"><div class="md">${h}<p class="text-danger mt-2 mb-0" id="der" style="min-height:22px"></p><div class="d-flex gap-2 justify-content-end mt-2"><button class="btn btn-outline-secondary" id="dcx">Hủy</button>${ok?`<button class="btn btn-red" id="dok">${ok}</button>`:''}</div></div></div>`).appendTo('body');
+    d.find('#dcx').on('click',()=>d.remove());d.find('#dok').on('click',()=>{const e=run(d);if(e)d.find('#der').text(e);else d.remove()});return d};
+  const cell=(d,i)=>{const p=P(),e=p.days[d]||tkbBase(TK,d),c=e.c[i],b=e.b[i],lk=d<today?' lk':'',at=`data-d="${d}" data-i="${i}"`;
+    if(!c)return`<td class="em${lk}" ${at}></td>`;
+    if(b)return`<td class="bu${lk}" ${at}>${esc(c)}<span class="stbu">Bù</span></td>`;
+    return`<td class="tk${lk}${show?'':' hid'}" ${at}>${show?esc(c):''}</td>`};
+  const draw=()=>{const p=P();
+    if(!p){B.html(`<p class="text-secondary">Chưa có đợt lịch bù nào.</p><button class="btn btn-red" id="lpa">+ Đợt bù mới</button>`);$('#lpa').on('click',add);return}
+    B.html(`<div class="d-flex flex-wrap align-items-end gap-2 mb-3"><div><label class="form-label fw-semibold mb-1">Đợt lịch bù</label><select id="lps" class="form-select" style="min-width:230px">${PL.map((x,i)=>`<option value="${i}"${i==cur?' selected':''}>${esc(x.name||'(chưa đặt tên)')} · ${x.ok?'Đã duyệt':'Chờ duyệt'}</option>`).join('')}</select></div>
+    <div><label class="form-label fw-semibold mb-1">Tên</label><input id="lpn" class="form-control" maxlength="40" style="width:190px" value="${esc(p.name)}"></div>
+    <button class="btn btn-outline-primary" id="lpa">+ Đợt bù mới</button><button class="btn btn-outline-danger" id="lpd">Xóa đợt</button></div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><button class="btn btn-outline-secondary btn-sm" id="lpp">◀</button><span class="fw-semibold">Tuần ${dmyF(wk)} – ${dmyF(addD(wk,4))}</span><button class="btn btn-outline-secondary btn-sm" id="lpx">▶</button><button class="btn btn-outline-secondary btn-sm" id="lpt">Tuần này</button>
+    <label class="form-check mb-0 d-flex align-items-center gap-2 ms-2"><input type="checkbox" class="form-check-input mt-0" id="lpk"${show?' checked':''}><span>Tích hợp thời khóa biểu</span></label>
+    <span class="badge ${p.ok?'text-bg-success':'text-bg-secondary'}">${p.ok?'Đã duyệt':'Chờ duyệt'}</span>
+    <span class="ms-auto d-flex gap-2"><button class="btn btn-red" id="lpv">Lưu</button><button class="btn ${p.ok?'btn-outline-secondary':'btn-success'}" id="lpo">${p.ok?'Bỏ duyệt':'Duyệt'}</button></span></div>
+    ${PK?`<div class="alert alert-warning py-2 small d-flex align-items-center gap-2">${PK.mode=='mv'?'Chọn <b>ô trống</b> để chuyển lớp <b>'+esc(PK.lop)+'</b> ('+PK.so+' tiết) đến (có thể ở tuần/ngày khác).':'Chọn <b>lớp</b> để hoán đổi với lớp <b>'+esc(PK.lop)+'</b> (có thể ở tuần/ngày khác).'}<button class="btn btn-sm btn-outline-secondary ms-auto" id="lpc">Hủy</button></div>`:''}
+    <div class="stow">${wkTbl(wk,cell,d=>p.days[d]&&d>=today?` <a href="#" class="lhr" data-d="${d}" title="Đặt lại ngày này theo thời khóa biểu">↺</a>`:'',PK?'pk'+PK.mode:'')}</div>
+    <p class="small text-secondary mt-2 mb-0"><span id="lhm"></span>${dirty?'<span class="text-danger"> Có thay đổi chưa lưu.</span>':''}<br>Ô tiết đã có lớp theo thời khóa biểu không thêm lịch bù vào được; bấm lớp đó để chuyển sang ô trống khác hoặc hoán đổi với lớp khác. Đợt đã duyệt thay thế thời khóa biểu ở đúng các ngày trong đợt; ngày không có trong đợt vẫn theo thời khóa biểu. Ngày đã qua không sửa được.</p>`);};
+  const add=()=>{PL.push({id:Date.now().toString(36),name:'Đợt bù '+(PL.length+1),ok:false,days:{}});cur=PL.length-1;dirty=true;PK=null;draw()};
+  const save=async()=>{msg('Đang lưu...');try{const id=P().id;PL=await call('lhbSave',PL);cur=Math.max(0,PL.findIndex(x=>x.id==id));dirty=false;draw();msg('Đã lưu.','success');return true}catch(e){msg('Lưu không được: '+errT(e),'danger');return false}};
+  const cellOf=el=>({d:el.attr('data-d'),i:+el.attr('data-i')});
+  B.on('input','#lpn',function(){P().name=this.value;dirty=true});
+  B.on('change','#lpn',draw);
+  B.on('change','#lps',function(){cur=+this.value;PK=null;draw()});
+  B.on('click','#lpa',add);
+  B.on('click','#lpd',async()=>{if(!await ask(`Xóa đợt <b>${esc(P().name)}</b>? (Chỉ có hiệu lực sau khi bấm Lưu.)`,'XÓA','HỦY',true))return;PL.splice(cur,1);cur=Math.min(cur,PL.length-1);dirty=true;PK=null;draw()});
+  B.on('click','#lpp',()=>{wk=addD(wk,-7);draw()});B.on('click','#lpx',()=>{wk=addD(wk,7);draw()});B.on('click','#lpt',()=>{wk=monOf(today);draw()});
+  B.on('change','#lpk',function(){show=this.checked;draw()});
+  B.on('click','#lpc',()=>{PK=null;draw()});
+  B.on('click','#lpv',save);
+  B.on('click','#lpo',async()=>{const p=P();p.ok=!p.ok;if(!await save())p.ok=!p.ok,draw()});
+  B.on('click','.lhr',function(e){e.preventDefault();delete P().days[$(this).attr('data-d')];dirty=true;draw()});
+  B.on('click','td.em,td.tk,td.bu',function(){const t=$(this);if(t.hasClass('lk'))return;const A=cellOf(t),p=P(),e=p.days[A.d]||tkbBase(TK,A.d);
+    if(PK){const er=edit(W=>PK.mode=='mv'?(t.hasClass('em')?lhbMove(W,PK.src,A):'Hãy chọn một ô trống'):(t.hasClass('em')?'Hãy chọn ô có lớp':lhbSwap(W,PK.src,A)));
+      if(er){msg(er,'danger');return}PK=null;draw();return}
+    if(t.hasClass('em')){
+      dlg(`<h5 class="fw-bold mb-3">Thêm lịch bù · ${VN_DOW[1+(new Date(A.d+'T00:00:00Z').getUTCDay()+6)%7]} ${dmyF(A.d)} · ${TIET_LABEL[TIET_ORDER[A.i]]}</h5><label class="form-label fw-semibold">Lớp</label><select id="dl" class="form-select mb-2">${MY.map(l=>`<option>${l}</option>`).join('')}</select><label class="form-label fw-semibold">Số tiết</label><select id="dso" class="form-select"><option>1</option><option>2</option></select>`,'Thêm',d=>{
+        const er=edit(W=>lhbAdd(W,A.d,A.i,d.find('#dl').val(),+d.find('#dso').val()));if(er)return er;draw()});return}
+    const k=blockAt(e.c,e.b,A.i),lop=e.c[k.s],isB=e.b[k.s];
+    const d=dlg(`<h5 class="fw-bold mb-3">Lớp ${esc(lop)}${isB?' <span class="stbu">Bù</span>':''} · ${dmyF(A.d)} · ${TIET_LABEL[TIET_ORDER[k.s]]}${k.so>1?' (2 tiết)':''}</h5><div class="d-grid gap-2"><button class="btn btn-outline-primary" id="am">Chuyển sang ô trống khác</button><button class="btn btn-outline-primary" id="as2">Hoán đổi với lớp khác</button>${isB?'<button class="btn btn-outline-danger" id="ad2">Xóa tiết bù này</button>':''}</div>`,'',null);
+    d.find('#am').on('click',()=>{PK={mode:'mv',src:{d:A.d,i:k.s},lop,so:k.so};d.remove();draw()});
+    d.find('#as2').on('click',()=>{PK={mode:'sw',src:{d:A.d,i:k.s},lop,so:k.so};d.remove();draw()});
+    d.find('#ad2').on('click',()=>{const er=edit(W=>lhbDel(W,A.d,k.s));if(er)return d.find('#der').text(er);d.remove();draw()})});
+  draw();
+}
+
+// ---------- Thời gian ra vào lớp (giờ từng tiết) ----------
+async function tgrV(){
+  const B=$('#box');B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+  let T;try{T=(await call('tgrGet')).t}catch(e){B.html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>');return}
+  B.html(`<div class="table-responsive"><table class="table align-middle mb-3" style="max-width:420px"><thead><tr><th>Tiết</th><th>Giờ vào – ra</th></tr></thead><tbody>${TIET_ORDER.map((t,i)=>`<tr><td>${TIET_LABEL[t]} <span class="text-secondary small">(${t})</span></td><td><input class="form-control form-control-sm tg" maxlength="20" value="${esc(T[i])}"></td></tr>`).join('')}</tbody></table></div><button class="btn btn-red" id="tgs">Lưu</button> <span class="small ms-2" id="tgm"></span>`);
+  $('#tgs').on('click',async function(){const b=$(this).prop('disabled',true);$('#tgm').text('Đang lưu...');
+    try{await call('tgrSave',$('.tg').map((_,e)=>$(e).val()).get());$('#tgm').text('Đã lưu.')}catch(e){$('#tgm').text('Lưu không được: '+errT(e))}b.prop('disabled',false)});
+}
+
+// ---------- Thời khóa biểu (lịch tuần, nhiều phiên bản theo ngày áp dụng) ----------
+// Ô lớp của thời khóa biểu: chọn từ danh sách lớp (không còn gõ tay nên không bị cắt tên dài); giá trị cũ không còn trong danh sách vẫn giữ để không mất dữ liệu
+const tkSel=(d,i,v)=>`<select class="form-select form-select-sm text-center tkc" data-d="${d}" data-i="${i}" style="min-width:96px"><option value=""></option>${(v&&!LOPS.includes(v)?[v]:[]).concat(LOPS).map(l=>`<option${l===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+async function tkbV(){
+  if(!LOPS.length)await loadLops();
+  const B=$('#box');B.html('<p class="text-secondary mb-0">Đang tải...</p>');
+  let L;try{L=await call('tkbGet')}catch(e){B.html('<p class="text-danger mb-0">Không tải được: '+errT(e)+'</p>');return}
+  const DW=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu'],today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const dmyy=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+  let cur=L.length-1,PL=[];try{PL=await call('lhbGet')}catch(e){}
+  const lhbBlock=()=>{const m0=monOf(today),ws=[...new Set(PL.filter(p=>p.ok).flatMap(p=>Object.keys(p.days)).filter(d=>d>=m0).map(monOf))].sort().slice(0,4);
+    return ws.length?'<hr><h6 class="fw-bold">Lịch học bù đang áp dụng</h6>'+ws.map(m=>`<div class="small fw-semibold mt-2">Tuần ${dmyF(m)} – ${dmyF(addD(m,4))}</div><div class="stow mb-2">${wkTbl(m,(d,i)=>{const e=lhbEff(L,PL,d),c=e.c[i];return`<td class="${!c?'':e.b[i]?'bu':'tk'}">${esc(c)}${c&&e.b[i]?'<span class="stbu">Bù</span>':''}</td>`},null,'ro')}</div>`).join(''):''};
+  const sync=()=>{const v=L[cur];if(!v||!$('#tkn').length)return;v.name=$('#tkn').val();v.from=$('#tkf').val();
+    for(let d=1;d<=5;d++)v.cells[d]=TIET_ORDER.map((_,i)=>$(`.tkc[data-d="${d}"][data-i="${i}"]`).val().trim())};
+  const draw=()=>{const v=L[cur];
+    B.html(`<div class="d-flex flex-wrap align-items-end gap-2 mb-3"><div><label class="form-label fw-semibold mb-1">Phiên bản</label><select id="tks" class="form-select" style="min-width:210px">${L.map((x,i)=>`<option value="${i}"${i==cur?' selected':''}>${esc(x.name||'(chưa đặt tên)')} · từ ${x.from?dmyy(x.from):'?'}</option>`).join('')}</select></div>
+    <div><label class="form-label fw-semibold mb-1">Tên</label><input id="tkn" class="form-control" maxlength="30" style="width:120px" value="${esc(v.name||'')}"></div>
+    <div><label class="form-label fw-semibold mb-1">Áp dụng từ ngày</label><input type="date" id="tkf" class="form-control" value="${v.from}"></div>
+    <button class="btn btn-outline-primary" id="tka">+ Phiên bản mới (sao chép)</button><button class="btn btn-outline-danger" id="tkd">Xóa phiên bản</button></div>
+    <div class="table-responsive"><table class="table table-bordered align-middle text-center mb-3" style="max-width:900px"><thead><tr><th>Tiết</th>${DW.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${TIET_ORDER.map((t,i)=>`<tr><td class="fw-semibold">${t}</td>${[1,2,3,4,5].map(d=>`<td class="p-1">${tkSel(d,i,(v.cells[d]||[])[i]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="small text-secondary">Hai tiết liền nhau trong cùng buổi ghi cùng một lớp được tính là một buổi 2 tiết. "Giả định cho cả tháng" (Số tiết dạy) dùng phiên bản có ngày áp dụng mới nhất không sau ngày được điền.</p>
+    <button class="btn btn-red" id="tkv">Lưu</button> <span class="small ms-2" id="tkm"></span>${lhbBlock()}`);
+    $('#tks').on('change',function(){sync();cur=+this.value;draw()});
+    $('#tka').on('click',()=>{sync();L.push({from:today,name:'Mới',cells:JSON.parse(JSON.stringify(L[cur].cells))});cur=L.length-1;draw()});
+    $('#tkd').on('click',async()=>{if(L.length<2)return ask('Phải còn ít nhất một thời khóa biểu.','ĐÓNG');
+      if(!await ask(`Xóa phiên bản <b>${esc(L[cur].name)}</b>? (Chỉ có hiệu lực sau khi bấm Lưu.)`,'XÓA','HỦY',true))return;L.splice(cur,1);cur=Math.min(cur,L.length-1);draw()});
+    $('#tkv').on('click',async function(){sync();const f=L[cur].from,b=$(this).prop('disabled',true);$('#tkm').text('Đang lưu...');
+      try{L=await call('tkbSave',L);cur=Math.max(0,L.findIndex(x=>x.from==f));draw();$('#tkm').text('Đã lưu.')}catch(e){$('#tkm').text('Lưu không được: '+errT(e));b.prop('disabled',false)}});
+  };
+  draw();
+}
+
+// ---------- Số lượng học sinh ----------
+
+// Lưu ghi chú "Lý do chuyển trường" vào Firestore: stat/slhs_note_{lớp}_{yyyy-mm}
+async function slhsV(){
+  const now=new Date(),defM=now.getFullYear()+'-'+(now.getMonth()+1).toString().padStart(2,'0');
+  $('#box').html(`<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><label class="fw-semibold">Tháng</label><select id="slhsm" class="form-select" style="width:160px">${stdMonthOpts()}</select><button class="btn btn-primary" id="slhsgo">Xem</button><button class="btn btn-outline-secondary" id="slhspdf" style="display:none">↓ Xuất PDF</button></div><div id="slhsr"><p class="text-secondary mb-0">Chọn tháng rồi bấm Xem.</p></div>`);
+  let lastData=null;
+  const renderTable=D=>{
+    lastData=D;
+    const m=D.month,[mY,mN]=m.split('-');
+    const dc=d=>d>0?'sgu':d<0?'sgd':'sgz';   // tăng / giảm / không đổi
+    // Sắp xếp lớp theo khối rồi theo số
+    const lops=D.classes.sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+    if(!lops.length){$('#slhsr').html('<p class="text-secondary mb-0">Không có dữ liệu lớp.</p>');$('#slhspdf').hide();return}
+    const head=`<thead><tr><th class="stl">Lớp</th><th class="text-center">Ban đầu</th><th class="text-center">Hiện tại</th><th class="text-center">Tăng/Giảm</th><th>Lý do</th></tr></thead>`;
+    const rows=lops.map(lop=>{
+      const r=D.rows[lop]||{bd:0,ht:0,ly_do:'',ct_truong:''};
+      const diff=r.ht-r.bd,dTxt=diff>0?`+${diff}`:String(diff);
+      const lyDo=[r.ly_do,r.ct_truong?`chuyển trường: ${r.ct_truong}`:null].filter(Boolean).join(' / ');
+      // Ô lý do chuyển trường: input nhỏ để giáo viên tự nhập
+      const ctInput=`<input type="text" class="form-control form-control-sm slhs-ct" data-lop="${esc(lop)}" placeholder="Ghi chú..." value="${esc(r.ct_truong||'')}" style="width:100%;min-width:170px;font-size:12px">`;
+      return`<tr><td class="stl">${esc(lop)}</td><td class="text-center">${r.bd}</td><td class="text-center">${r.ht}</td><td class="text-center fw-bold ${dc(diff)}">${dTxt}</td><td><div class="slhs-lr">${esc(r.ly_do||'')||'<span class="slhs-ni">–</span>'}</div>${ctInput}</td></tr>`;
+    });
+    const totBd=lops.reduce((a,l)=>a+(D.rows[l]||{bd:0}).bd,0);
+    const totHt=lops.reduce((a,l)=>a+(D.rows[l]||{ht:0}).ht,0);
+    const totDiff=totHt-totBd,totTxt=totDiff>0?`+${totDiff}`:String(totDiff);
+    const foot=`<tfoot><tr class="stft"><td class="stl">TỔNG</td><td class="text-center">${totBd}</td><td class="text-center">${totHt}</td><td class="text-center fw-bold ${dc(totDiff)}">${totTxt}</td><td></td></tr></tfoot>`;
+    $('#slhsr').html(`<div class="text-center mb-2"><span class="fw-bold">Tháng ${+mN}/${mY}</span></div><div class="stow"><table class="stb stn">${head}<tbody>${rows.join('')}</tbody>${foot}</table></div>`);
+    $('#slhspdf').show();
+    // Lưu ghi chú chuyển trường khi blur/Enter
+    let saveTimer=null;
+    $('#slhsr').on('blur','.slhs-ct',async function(){
+      const lop=$(this).attr('data-lop'),val=$(this).val().trim();
+      try{await call('slhsNote',D.month,lop,val)}catch(e){console.error(e)}
+    }).on('keydown','.slhs-ct',function(e){if(e.key==='Enter')$(this).blur()});
+  };
+  const load=async()=>{
+    const m=$('#slhsm').val();
+    $('#slhsr').html('<p class="text-secondary mb-0">Đang tải...</p>');$('#slhspdf').hide();
+    let D;try{D=await call('slhsRaw',m)}catch(e){$('#slhsr').html('<p class="text-danger mb-0">Không tải được: '+esc((e&&e.message)||e)+'</p>');return}
+    renderTable(D);
+  };
+  $('#slhsgo').on('click',load);
+  // Xuất PDF: in phần bảng
+  $('#slhspdf').on('click',()=>{
+    const m=$('#slhsm').val(),[mY,mN]=m.split('-');
+    const src=$('#slhsr .stow')[0];if(!src)return;const tbl=src.cloneNode(true);
+    $(tbl).find('input').each((_,e)=>$(e).replaceWith($('<div>').text(e.value)));
+    const w=window.open('','_blank');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Số lượng học sinh tháng ${+mN}/${mY}</title>
+    <style>body{font-family:Arial,sans-serif;font-size:12px;padding:16px}h2{font-size:14px;margin-bottom:8px;text-align:center}
+    table{border-collapse:collapse;margin:0 auto}th,td{border:1px solid #aaa;padding:5px 8px;vertical-align:top}
+    thead th{background:#e8eef8;font-weight:bold;text-align:center}.stl{text-align:left;font-weight:600}
+    .stft td{font-weight:bold;background:#dce8fc}.pos{color:green}.neg{color:red}
+    .sgu{background:#dff3e8}.sgd{background:#fde8e8}.sgz{background:#e3ecf9}td,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}.slhs-lr{white-space:pre-line}</style></head><body>
+    <h2>Số lượng học sinh – Tháng ${+mN}/${mY}</h2>${tbl.outerHTML}</body></html>`);
+    w.document.close();w.focus();setTimeout(()=>w.print(),400);
+  });
+}
+loginV();
+</script></body></html>

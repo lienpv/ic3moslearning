@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><base target="_top"><meta charset="utf-8">
+<style>
+body{font:16px/1.5 sans-serif;margin:0;padding:20px;background:#f4f7fb;color:#1c2b45}
+h1{font-size:22px;margin:0 0 6px} .sub{color:#5b6b86;margin-bottom:14px}
+table{border-collapse:collapse;width:100%;background:#fff} td,th{border:1px solid #d5dde9;padding:6px 10px;text-align:left}
+th{background:#eaf0f8} button{padding:5px 12px;border:1px solid #0d6efd;background:#fff;color:#0d6efd;border-radius:6px;cursor:pointer}
+button.p{background:#0d6efd;color:#fff} button:disabled{opacity:.5;cursor:wait}
+#pg{position:sticky;top:0;z-index:5;background:#f4f7fb;padding:8px 0;display:none}#pg .bar{height:22px;background:#dbe4f0;border-radius:11px;overflow:hidden}#pg .bar i{display:block;height:100%;width:0;background:#198754;transition:width .4s}#pg .tx{margin-top:4px;font-weight:700}
+#log{margin-top:14px;padding:10px;background:#fff;border:1px solid #d5dde9;min-height:40px;white-space:pre-wrap}
+</style></head><body>
+<h1>Chuẩn bị lời giải AI</h1>
+<div class="sub">Bấm "Kiểm tra" để xem bài đã có bao nhiêu lời giải, "Tạo lời giải" để tạo các câu còn thiếu (mất vài phút; giữ trang mở đến khi xong). Đổi đề thì cần tạo lại phần thay đổi.</div>
+<label><input type="checkbox" id="redo"> Tạo lại cả những câu đã có</label>
+<div id="pg"><div class="bar"><i id="pgb"></i></div><div class="tx" id="pgt"></div></div>
+<table><thead><tr><th>Khối</th><th>Chủ đề</th><th>Bài</th><th>Đã có / Tổng</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+<div id="log"></div>
+<script>
+const K='<?= k ?>', $=s=>document.querySelector(s);
+const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e)).withUserObject(null)[fn](K,...a));
+const log=t=>$('#log').textContent=t, sleep=s=>new Promise(r=>setTimeout(r,s*1000));
+let busy=false;
+function lock(b){busy=b;document.querySelectorAll('button').forEach(x=>x.disabled=b)}
+async function check(id){const r=await run('aiPrepStatus',id);$('#st'+id).textContent=r.have+' / '+r.total+(r.skip?' (bỏ qua '+r.skip+' câu bấm vào hình)':'');return r}
+async function make(id){
+  if(busy)return;lock(true);const redo=$('#redo').checked,done=[];let made=0,t,spin='|/-\\',n=0;
+  $('#pg').style.display='block';
+  try{
+    t=await check(id);let have=redo?0:t.have;
+    const show=(msg)=>{const p=t.total?Math.round(have/t.total*100):100;$('#pgb').style.width=p+'%';$('#pgt').textContent='Bài '+id+': '+have+' / '+t.total+' câu ('+p+'%) '+spin[n++%4]+(msg?' - '+msg:'');$('#st'+id).textContent=have+' / '+t.total};
+    show('đang chạy...');
+    for(;;){
+      const r=await run('aiPrepStep',id,redo,done);made+=r.made;have+=r.made;done.push(...r.ids);
+      show(r.wait?'Gemini bận, đợi '+r.wait+' giây rồi tự làm tiếp':'');log('Đã tạo '+made+' câu, còn '+r.left+' câu'+(r.err?'\n'+r.err:''));
+      if(r.left<=0)break;
+      if(r.wait){await sleep(r.wait);continue}
+      if(r.made==0){log('Không tạo thêm được (còn '+r.left+' câu). Mở Executions của Apps Script để xem lỗi, rồi bấm lại.\n'+r.err);break}
+    }
+    await check(id);$('#pgt').textContent='Bài '+id+': xong, đã tạo '+made+' câu.';
+  }catch(e){log('Lỗi: '+(e&&e.message||e))}
+  lock(false)
+}
+(async()=>{
+  try{
+    const L=await run('aiPrepList');
+    $('#tb').innerHTML=L.map(t=>`<tr><td>${t.khoi}</td><td>${t.chude}</td><td>${t.test}</td><td id="st${t.id}">-</td><td><button data-c="${t.id}">Kiểm tra</button> <button class="p" data-m="${t.id}">Tạo lời giải</button></td></tr>`).join('');
+    $('#tb').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.dataset.c){lock(true);check(b.dataset.c).catch(x=>log('Lỗi: '+x.message)).then(()=>lock(false))}else make(b.dataset.m)}
+  }catch(e){log('Lỗi: '+(e&&e.message||e))}
+})();
+</script></body></html>

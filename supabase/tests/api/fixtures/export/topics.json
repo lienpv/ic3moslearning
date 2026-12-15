@@ -1,0 +1,5 @@
+[
+ {"id":"DEMO4INTRO","khoi":"4","cd":"Làm quen máy tính","t":"Khám phá đầu tiên","fid":"synthetic-form-intro","type":0},
+ {"id":"DEMO4HOT","khoi":"4","cd":"Thao tác với hình","t":"Chọn đúng vị trí","fid":"synthetic-form-hot","type":1},
+ {"id":"DEMO4BROKEN","khoi":"4","cd":"Đề chưa hoàn thiện","t":"Thiếu đáp án","fid":"synthetic-form-broken","type":1}
+]

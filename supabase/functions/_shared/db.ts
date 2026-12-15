@@ -1,0 +1,18 @@
+export interface ApiDb { rpc<T>(name: string, args: Record<string, unknown>): Promise<T> }
+export interface ApiConfig { supabaseUrl: string; serviceRoleKey: string; appOrigin: string; secretPepper: string }
+
+export function createRpcDb(url: string, serviceRoleKey: string, fetchFn: typeof fetch = fetch): ApiDb {
+  const base = new URL(url);
+  if (!['http:', 'https:'].includes(base.protocol) || !serviceRoleKey) throw Error('Missing API database configuration');
+  return { async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) throw Error('Invalid RPC name');
+    const target = new URL(`/rest/v1/rpc/${name}`, base);
+    const response = await fetchFn(target, { method: 'POST', headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    if (!response.ok) {
+      const error=await response.json().catch(()=>({})) as {message?:string};
+      const known=['UNAUTHENTICATED','FORBIDDEN','CONFLICT','RATE_LIMITED','INVALID_INPUT'];
+      throw Error(known.includes(error.message||'')?error.message:'Database request failed');
+    }
+    return await response.json() as T;
+  } };
+}

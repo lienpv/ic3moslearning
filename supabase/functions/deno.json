@@ -1,0 +1,1 @@
+{"imports":{"hono":"npm:hono@5.0.3","@ic3/shared":"../../packages/shared/src/index.ts"},"compilerOptions":{"strict":true}}

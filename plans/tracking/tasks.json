@@ -1,0 +1,1197 @@
+{
+  "created": "2026-12-15",
+  "phases": [
+    [
+      "CB",
+      "Chuẩn bị"
+    ],
+    [
+      "NT",
+      "Nền tảng"
+    ],
+    [
+      "HS",
+      "Học sinh làm bài"
+    ],
+    [
+      "DD",
+      "Điểm danh và thời khóa biểu"
+    ],
+    [
+      "GV",
+      "Quản lý của giáo viên"
+    ],
+    [
+      "AI",
+      "Bấm hình và AI"
+    ],
+    [
+      "THI",
+      "Chế độ thi"
+    ],
+    [
+      "VH",
+      "Triển khai và nghiệm thu"
+    ]
+  ],
+  "tasks": [
+    {
+      "id": "CB-01",
+      "phase": "Chuẩn bị",
+      "code": "CB",
+      "title": "Đối chiếu mã nguồn và dữ liệu cũ",
+      "deps": [],
+      "check": "Xác nhận JSON, điểm gốc, ngày, vùng bấm và lời giải; ghi rõ dữ liệu thiếu.",
+      "source": "P1/6;P1/7;P3/2;P5/1;P5/7;P6/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "CB-02",
+      "phase": "Chuẩn bị",
+      "code": "CB",
+      "title": "Chuẩn bị Cloudflare, Supabase và kho mã",
+      "deps": [],
+      "check": "Có project, môi trường local/staging/production và nơi giữ secrets riêng.",
+      "source": "P0/0.1;P0/0.6;P1/1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "CB-03",
+      "phase": "Chuẩn bị",
+      "code": "CB",
+      "title": "Chuẩn bị bộ dữ liệu thử đã ẩn danh",
+      "deps": [
+        "CB-01"
+      ],
+      "check": "Có tên trùng A/B, câu bắt buộc/tùy chọn, đề lỗi và dữ liệu nghỉ/học lại.",
+      "source": "P1/7;P2/1;P3/1;P4/1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "CB-04",
+      "phase": "Chuẩn bị",
+      "code": "CB",
+      "title": "Lập danh mục RPC, migration và quyền",
+      "deps": [
+        "CB-01"
+      ],
+      "check": "Có hợp đồng API/RPC, thứ tự migration và ma trận quyền; theo Plan 0.",
+      "source": "P0/0.3;P1/2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-01",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Dựng React, Edge API và proxy cùng origin",
+      "deps": [
+        "CB-02",
+        "CB-04"
+      ],
+      "check": "Health hoạt động; proxy đúng cookie/body; frontend không có secret.",
+      "source": "P1/1;P0/0.1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-02",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Tạo CSDL, phiên và revision tài nguyên",
+      "deps": [
+        "NT-01"
+      ],
+      "check": "Migration local chạy được; có ràng buộc, RLS và reset không trỏ production.",
+      "source": "P1/2;P0/0.1;P0/0.3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-03",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Đăng nhập và đổi mật khẩu giáo viên",
+      "deps": [
+        "NT-02",
+        "CB-03"
+      ],
+      "check": "Đăng nhập/đăng xuất đúng; buộc đổi mật khẩu tạm; thu hồi phiên.",
+      "source": "P1/3;P0/0.1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-04",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Đăng nhập PIN và giới hạn thử sai",
+      "deps": [
+        "NT-02",
+        "CB-03"
+      ],
+      "check": "PIN 4 số giữ số 0 đầu; giới hạn sai trên DB; không lộ PIN/ghi chú.",
+      "source": "P1/4;P0/0.1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-05",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Làm giao diện đăng nhập và đổi mật khẩu",
+      "deps": [
+        "NT-03",
+        "NT-04"
+      ],
+      "check": "Đi đúng trang theo vai trò; hiện lỗi tiếng Việt; đổi mật khẩu hoàn chỉnh.",
+      "source": "P1/5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-06",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Xuất dữ liệu thật từ Apps Script",
+      "deps": [
+        "CB-01",
+        "CB-03"
+      ],
+      "check": "Xuất tiếp được; có số lượng đối chiếu; không commit dữ liệu học sinh.",
+      "source": "P1/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-07",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Lưu và đọc ảnh bằng Supabase Storage",
+      "deps": [
+        "NT-02"
+      ],
+      "check": "Ảnh trùng dùng chung object; ảnh riêng không bị đọc chéo; không lưu ổ đĩa Edge.",
+      "source": "P0/0.4;P4/3;P1/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-08",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Nhập lớp, học sinh, đề và bài nộp cũ",
+      "deps": [
+        "NT-04",
+        "NT-06",
+        "NT-07"
+      ],
+      "check": "Nhập lại không trùng/đổi PIN; tên A/B đúng; đề thiếu đáp án được giữ và khóa giao.",
+      "source": "P1/7;P0/0.4",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "NT-09",
+      "phase": "Nền tảng",
+      "code": "NT",
+      "title": "Tạo trang tổng quan đối chiếu dữ liệu",
+      "deps": [
+        "NT-05",
+        "NT-08"
+      ],
+      "check": "Giáo viên thấy đúng lớp/sĩ số/số đề/bài nộp; không thấy lớp người khác.",
+      "source": "P1/8",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-01",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Viết bộ chấm điểm và kiểm tra câu bắt buộc",
+      "deps": [
+        "NT-02",
+        "CB-03"
+      ],
+      "check": "Đúng thang 1000; bỏ câu tùy chọn nhận 0; câu bảng chấm từng dòng.",
+      "source": "P2/1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-02",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Tạo phiên bản đề, lượt làm và API start",
+      "deps": [
+        "HS-01",
+        "NT-04",
+        "NT-08"
+      ],
+      "check": "Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án.",
+      "source": "P2/2;P0/0.3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-03",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Cache đề, ảnh và dữ liệu theo tài khoản",
+      "deps": [
+        "HS-02",
+        "NT-05",
+        "NT-07"
+      ],
+      "check": "Mở lại dùng cache; đổi tài khoản không lộ dữ liệu; cập nhật không reload giữa bài.",
+      "source": "P2/7;P0/0.2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-04",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Lưu nháp tức thời và đồng bộ theo thay đổi",
+      "deps": [
+        "HS-02",
+        "HS-03"
+      ],
+      "check": "Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè.",
+      "source": "P2/2;P2/7;P0/0.2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-05",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Nộp bài nguyên tử và kiểm tra hạn trong ngày",
+      "deps": [
+        "HS-01",
+        "HS-02"
+      ],
+      "check": "Gửi trùng chỉ một bài; chỉ báo sau commit; đúng 00:00 bị từ chối.",
+      "source": "P2/3;P0/0.3;P6/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-06",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Làm hàng đợi offline theo chủ bài",
+      "deps": [
+        "HS-04",
+        "HS-05"
+      ],
+      "check": "Mất mạng không mất bài; 401 giữ chờ; 410 dừng gửi; không nộp bằng tài khoản khác.",
+      "source": "P2/7;P0/0.2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-07",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Nhập nhiệm vụ và API lịch sử hôm nay",
+      "deps": [
+        "HS-05",
+        "NT-08"
+      ],
+      "check": "Ngưỡng điểm cũ quy đổi đúng; đếm đạt đúng nhiệm vụ; không chuyển ngày.",
+      "source": "P2/5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-08",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Làm màn chọn bài, nhiệm vụ và lịch sử",
+      "deps": [
+        "HS-03",
+        "HS-07"
+      ],
+      "check": "Hiện tiến độ và báo hoàn thành đúng; có trạng thái chưa giao bài.",
+      "source": "P2/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-09",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Làm màn bài thi và các dạng MC/CB/Grid",
+      "deps": [
+        "HS-04",
+        "HS-06",
+        "HS-08"
+      ],
+      "check": "Xáo theo seed; gửi chỉ số gốc; chỉ câu bắt buộc chặn nộp; dùng được trên điện thoại.",
+      "source": "P2/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "HS-10",
+      "phase": "Học sinh làm bài",
+      "code": "HS",
+      "title": "Làm màn kết quả và xem lại",
+      "deps": [
+        "HS-05",
+        "HS-09"
+      ],
+      "check": "Hiện đúng điểm; xem đúng phiên bản và chủ bài trong ngày; không xem bài người khác.",
+      "source": "P2/4;P2/8",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-01",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Viết quy tắc giai đoạn học và thời khóa biểu",
+      "deps": [
+        "NT-02",
+        "CB-03"
+      ],
+      "check": "Đúng ngày nghỉ/học lại, buổi bù, tiết chồng và lịch áp dụng theo ngày.",
+      "source": "P3/1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-02",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Nhập điểm danh, giai đoạn học và lịch cũ",
+      "deps": [
+        "DD-01",
+        "NT-08"
+      ],
+      "check": "Nhập lại không trùng; tên không khớp/mơ hồ được báo; giữ khóa lớp.",
+      "source": "P3/2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-03",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Lọc và kiểm tra đăng nhập theo điểm danh",
+      "deps": [
+        "DD-02",
+        "NT-04",
+        "NT-05"
+      ],
+      "check": "Lớp khóa chưa điểm danh không vào; gọi trực tiếp login cũng bị chặn.",
+      "source": "P3/3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-04",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Tạo RPC điểm danh và nghỉ/học lại/bổ sung",
+      "deps": [
+        "DD-01",
+        "DD-02",
+        "NT-03"
+      ],
+      "check": "Ghi nhiều thay đổi nguyên tử; buổi bù/tiết trùng bị kiểm tra; không sửa lớp khác.",
+      "source": "P3/4",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-05",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Tạo API thời khóa biểu và giờ ra vào",
+      "deps": [
+        "DD-01",
+        "DD-02",
+        "NT-03"
+      ],
+      "check": "Phiên bản theo giáo viên, giờ theo trường; lưu lỗi không mất bản cũ.",
+      "source": "P3/5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-06",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Làm khung giáo viên và màn điểm danh",
+      "deps": [
+        "DD-03",
+        "DD-04",
+        "NT-09"
+      ],
+      "check": "Bảng đúng lịch sử; chọn lớp/khóa lớp/sửa buổi hoạt động; lỗi không mất thao tác.",
+      "source": "P3/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-07",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Làm màn lịch và giờ ra vào lớp",
+      "deps": [
+        "DD-05",
+        "DD-06"
+      ],
+      "check": "Tên lớp dài không bị cắt; tự chọn lớp theo giờ; chỉnh lịch chỉ lưu khi bấm Lưu.",
+      "source": "P3/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "DD-08",
+      "phase": "Điểm danh và thời khóa biểu",
+      "code": "DD",
+      "title": "Nghiệm thu luồng điểm danh và đăng nhập",
+      "deps": [
+        "DD-06",
+        "DD-07"
+      ],
+      "check": "Kiểm lớp 2 buổi, buổi bù, nghỉ/học lại nhiều lần và thao tác đăng nhập trực tiếp.",
+      "source": "P3/1;P3/3;P3/4;P3/6;P3/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-01",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Quản lý lớp, học sinh, chuyển lớp và PIN",
+      "deps": [
+        "DD-02",
+        "NT-04"
+      ],
+      "check": "Tên trùng A/B ổn định; giữ lịch sử khi chuyển lớp; reset PIN đúng một em.",
+      "source": "P4/1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-02",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Làm màn lớp, học sinh và in PIN",
+      "deps": [
+        "GV-01",
+        "DD-06"
+      ],
+      "check": "Dán danh sách có xem trước; in PIN một lần; lỗi xóa/chuyển lớp rõ ràng.",
+      "source": "P4/2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-03",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Tạo API chủ đề, câu hỏi riêng và sao chép",
+      "deps": [
+        "GV-01",
+        "NT-07",
+        "HS-02"
+      ],
+      "check": "Kho chung chỉ đọc/sao chép; required mặc định; thiếu đáp án không lưu.",
+      "source": "P4/3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-04",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Làm màn soạn câu hỏi và cờ Bắt buộc",
+      "deps": [
+        "GV-02",
+        "GV-03"
+      ],
+      "check": "Soạn MC/CB/Grid có ảnh; giữ lựa chọn khi lỗi; xem kho chung không sửa được.",
+      "source": "P4/4",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-05",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Tạo RPC giao/sửa/sao chép nhiệm vụ",
+      "deps": [
+        "GV-03",
+        "HS-07"
+      ],
+      "check": "Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm.",
+      "source": "P4/5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-06",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Làm màn giao bài cho nhiều lớp",
+      "deps": [
+        "GV-04",
+        "GV-05"
+      ],
+      "check": "Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp.",
+      "source": "P4/5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-07",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Cấp nguồn kết quả và tính dashboard ở client",
+      "deps": [
+        "GV-05",
+        "HS-05",
+        "DD-06"
+      ],
+      "check": "Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê.",
+      "source": "P4/6;P0/0.2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-08",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Làm màn theo dõi kết quả và dashboard",
+      "deps": [
+        "GV-02",
+        "GV-07"
+      ],
+      "check": "Bộ lọc/chip điểm/tải lại riêng đúng; xóa bài phải xác nhận và đếm đúng.",
+      "source": "P4/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-09",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Cấp nguồn và tính số tiết/sĩ số ở client",
+      "deps": [
+        "GV-01",
+        "DD-04",
+        "DD-05"
+      ],
+      "check": "Đúng buổi bù/ngày nghỉ/cuối tháng; đổi giả định dùng nguồn đã cache.",
+      "source": "P4/8;P0/0.2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "GV-10",
+      "phase": "Quản lý của giáo viên",
+      "code": "GV",
+      "title": "Làm màn thống kê và xuất PDF",
+      "deps": [
+        "GV-08",
+        "GV-09"
+      ],
+      "check": "Tổng ngày/tuần/tháng khớp; ghi chú lưu được; bản in không cắt tên/số.",
+      "source": "P4/9",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-01",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Nhập vùng bấm cũ và chấm câu bấm hình",
+      "deps": [
+        "CB-01",
+        "GV-03",
+        "HS-01"
+      ],
+      "check": "Vùng đúng được nhập/đối chiếu; mọi chấm trong vùng mới có điểm; không lộ vùng khi làm.",
+      "source": "P5/1;P0/0.4",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-02",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Làm màn trả lời và xem lại câu bấm hình",
+      "deps": [
+        "AI-01",
+        "HS-09",
+        "HS-10"
+      ],
+      "check": "Tọa độ không lệch khi co ảnh; xóa chấm đúng; câu tùy chọn được bỏ qua.",
+      "source": "P5/2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-03",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Làm công cụ giáo viên vẽ vùng đúng",
+      "deps": [
+        "AI-01",
+        "GV-04"
+      ],
+      "check": "Vẽ lại thay vùng; kéo ngược/ra biên đúng; thiếu vùng không cho lưu.",
+      "source": "P5/3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-04",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Tạo bảng lời giải và máy khách Gemini",
+      "deps": [
+        "GV-03",
+        "NT-07"
+      ],
+      "check": "Giữ key trên server; prompt có ảnh; parse lỗi rõ; lời giải gắn đúng contentHash.",
+      "source": "P5/4",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-05",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Làm hàng đợi AI, lease và worker ngắn",
+      "deps": [
+        "AI-04"
+      ],
+      "check": "Một run cùng lúc; lưu tiến độ; retry/quota không mất kết quả; không sleep dài.",
+      "source": "P5/5;P0/0.5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-06",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Làm gợi ý ngắn và dialog chi tiết cho học sinh",
+      "deps": [
+        "AI-04",
+        "HS-09"
+      ],
+      "check": "Được xem gợi ý/chi tiết khi luyện tập; đúng phiên bản; AI tắt thì API cũng chặn.",
+      "source": "P5/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-07",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Làm màn điều khiển AI của giáo viên",
+      "deps": [
+        "AI-05",
+        "GV-08"
+      ],
+      "check": "Bấm chạy/dừng/tiếp tục đúng; hiện hạn mức; đúng quyền kho chung/riêng.",
+      "source": "P5/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-08",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Nhập lời giải AI cũ",
+      "deps": [
+        "CB-01",
+        "AI-04",
+        "NT-08"
+      ],
+      "check": "Ghép đúng câu/nội dung; báo phần không khớp; nhập lại không trùng.",
+      "source": "P5/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "AI-09",
+      "phase": "Bấm hình và AI",
+      "code": "AI",
+      "title": "Nghiệm thu bấm hình và chất lượng AI",
+      "deps": [
+        "AI-02",
+        "AI-03",
+        "AI-06",
+        "AI-07",
+        "AI-08"
+      ],
+      "check": "Thử dữ liệu thật; sửa câu không dùng lời giải cũ; dừng/quota/tiếp tục đúng.",
+      "source": "P5/1;P5/2;P5/3;P5/4;P5/5;P5/6;P5/7",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-01",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Tạo cấu hình, trạng thái và nhật ký thi",
+      "deps": [
+        "AI-04",
+        "GV-08"
+      ],
+      "check": "Có migration thi; quy tắc ngưỡng, khóa, hủy và giờ máy chủ đúng.",
+      "source": "P6/1",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-02",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Tạo RPC vi phạm và hủy bài nguyên tử",
+      "deps": [
+        "THI-01",
+        "HS-05"
+      ],
+      "check": "Event gửi lại không đếm đôi; nộp/hủy cùng lúc chỉ một trạng thái cuối.",
+      "source": "P6/2;P0/0.3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-03",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Tạo API làm lại, mở khóa và lượt mới",
+      "deps": [
+        "THI-02"
+      ],
+      "check": "Đúng redo/lock/close; mở khóa không hồi sinh bài hủy; lượt mới trống đáp án.",
+      "source": "P6/2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-04",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Làm guard trình duyệt và lớp phủ cảnh báo",
+      "deps": [
+        "THI-02",
+        "THI-03",
+        "HS-09"
+      ],
+      "check": "Đếm ngược chỉ khi tab hiện; full-screen đúng cấu hình; queue vi phạm đúng lượt.",
+      "source": "P6/3",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-05",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Che nội dung khi rời mép trên/mất focus",
+      "deps": [
+        "THI-04"
+      ],
+      "check": "Lớp che hoạt động trên Chrome; overlay vẫn nhìn thấy; ghi rõ giới hạn Lens.",
+      "source": "P6/4",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-06",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Làm cấu hình thi và tự tắt/khôi phục AI",
+      "deps": [
+        "THI-01",
+        "AI-07"
+      ],
+      "check": "Bật thi tắt AI cả UI/API; tắt thi phục hồi đúng trạng thái cũ, không luôn bật.",
+      "source": "P6/5;P0/0.2",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-07",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Hiện nhật ký, bài hủy và nút mở khóa",
+      "deps": [
+        "THI-02",
+        "THI-03",
+        "GV-08"
+      ],
+      "check": "Bài hủy không có điểm/không tính đạt; giữ log; đúng quyền giáo viên.",
+      "source": "P6/5",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-08",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Làm sức khỏe dữ liệu và log lỗi nộp bài",
+      "deps": [
+        "NT-08",
+        "GV-03",
+        "THI-07"
+      ],
+      "check": "Ghi DB lỗi không báo đã nộp; nhánh bỏ qua có lý do; cảnh báo đề chưa sẵn sàng.",
+      "source": "P6/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "THI-09",
+      "phase": "Chế độ thi",
+      "code": "THI",
+      "title": "Nghiệm thu toàn bộ chế độ thi",
+      "deps": [
+        "THI-05",
+        "THI-06",
+        "THI-07",
+        "THI-08",
+        "AI-09"
+      ],
+      "check": "Thử hai tab, nộp/hủy cùng lúc, tắt thi, mở khóa, AI và hạn 00:00.",
+      "source": "P6/2;P6/3;P6/5;P6/6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "VH-01",
+      "phase": "Triển khai và nghiệm thu",
+      "code": "VH",
+      "title": "Triển khai môi trường chạy thử",
+      "deps": [
+        "CB-02",
+        "THI-09",
+        "GV-06",
+        "GV-10",
+        "DD-08"
+      ],
+      "check": "Có pages.dev và Supabase đúng secrets, cookie, cache, cron; preview tách production.",
+      "source": "P0/0.6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "VH-02",
+      "phase": "Triển khai và nghiệm thu",
+      "code": "VH",
+      "title": "Thiết lập sao lưu và thử phục hồi",
+      "deps": [
+        "VH-01"
+      ],
+      "check": "Có bản sao DB/danh mục ảnh; thử khôi phục ở môi trường riêng thành công.",
+      "source": "P0/0.6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "VH-03",
+      "phase": "Triển khai và nghiệm thu",
+      "code": "VH",
+      "title": "Đo tải 130 học sinh và hạn mức miễn phí",
+      "deps": [
+        "VH-01",
+        "HS-06",
+        "DD-08",
+        "AI-09",
+        "THI-09"
+      ],
+      "check": "Đo cache lạnh/ấm, login/nộp đồng thời, p95, lỗi, request và băng thông.",
+      "source": "P0/0.6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "VH-04",
+      "phase": "Triển khai và nghiệm thu",
+      "code": "VH",
+      "title": "Chạy thử 3 lớp và nghiệm thu phát hành",
+      "deps": [
+        "VH-02",
+        "VH-03"
+      ],
+      "check": "Đối chiếu bài/điểm/danh sách; xử lý lỗi còn lại; có xác nhận của chủ dự án.",
+      "source": "P0/0.6",
+      "status": "Chưa làm",
+      "owner": "",
+      "start": "",
+      "finish": "",
+      "evidence": "",
+      "notes": ""
+    }
+  ],
+  "files": {
+    "P0": "2026-12-15-plan-0-cloudflare-supabase-client.md",
+    "P1": "2026-12-09-plan-1-nen-tang.md",
+    "P2": "2026-12-09-plan-2-lam-bai-tu-cham.md",
+    "P3": "2026-12-09-plan-3-diem-danh-thoi-khoa-bieu.md",
+    "P4": "2026-12-10-plan-4-giao-vien-lop-ket-qua-cau-hoi.md",
+    "P5": "2026-12-10-plan-5-cau-bam-hinh-va-ai.md",
+    "P6": "2026-12-15-plan-6-che-do-thi-va-quy-tac-bo-sung.md"
+  }
+}

@@ -1,0 +1,173 @@
+# Bảng theo dõi triển khai IC3
+
+Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đồng thời; Cloudflare Pages + Supabase, ưu tiên client.
+
+## Cách dùng
+
+- [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).
+- File Excel đi kèm là nơi cập nhật tiến độ hằng ngày: trạng thái, người phụ trách, ngày bắt đầu/kết thúc, bằng chứng và ghi chú. Tài liệu Markdown này là danh mục task và tiêu chí nghiệm thu, không tự đồng bộ với Excel.
+- Ban đầu toàn bộ 63 task là **Chưa làm**; chưa có mã triển khai được xác nhận hoàn tất. Không tính việc đã viết kế hoạch thành tiến độ phần mềm.
+- Trạng thái: Chưa làm → Đang làm → Chờ nghiệm thu → Hoàn tất; dùng Chờ xử lý khi vướng dữ liệu/tài khoản hoặc lỗi cần gỡ.
+- Chỉ đánh Hoàn tất khi đạt tiêu chí, các phụ thuộc đã hoàn tất, có ngày kết thúc và đường dẫn bằng chứng. Task chờ chủ dự án kiểm tra giữ Chờ nghiệm thu.
+- Chủ dự án cho phép làm cuốn chiếu ngày 15/12/2026: tự kiểm tra và chuyển task khi đủ tiêu chí; không chờ xác nhận giữa các task. Ưu tiên bản local chạy thử theo luồng. Phần cloud còn chờ tài khoản được ghi riêng, không tính hoàn tất nhầm; có thể làm phần local độc lập với phụ thuộc cloud và phải ghi rõ ngoại lệ trong nhật ký.
+- Chưa ấn định người thực hiện hoặc lịch hoàn thành. Ghi chú lý do cụ thể khi chờ xử lý; không dùng phần trăm ước lượng để thay kiểm tra.
+- Các mục Plan 0 được phân bổ vào task tương ứng của Plan 1–6 và triển khai; không thực hiện Plan 0 thành một dự án riêng rồi làm lại các phần đó.
+
+## Tổng hợp tiến độ
+
+Tiến độ thực tế hiện xem tại Excel và [nhật ký triển khai cuốn chiếu](reviews/IMPLEMENTATION_LOG.md). CB-01/CB-03/CB-04 đã có hồ sơ đủ tiêu chí; CB-02 đã có tài khoản, project Singapore và Supabase CLI, còn Cloudflare CLI và cấu hình cloud. Bản local đăng nhập chạy được; chưa có luồng làm/nộp bài hoặc dữ liệu thật.
+
+Cập nhật 15/12/2026: Supabase CLI đã đăng nhập/link Singapore; đọc từ xa thấy chưa có bảng public hoặc Edge Function, dry-run core chưa áp dụng. Wrangler chưa đăng nhập, Pages/môi trường thử riêng chưa có. NT-01–NT-05 có phần local, 24/24 tests qua; xem [bằng chứng và giới hạn](reviews/LOCAL_PREVIEW_VERIFICATION.md). **Tạm dừng theo yêu cầu chủ dự án sau checkpoint GitHub**, tiếp tục tại máy nhà theo [bàn giao](HANDOFF.md); không tự triển khai task tiếp trong thời gian tạm dừng.
+
+## Hạng mục Pending ngoài 63 task hiện tại
+
+| Mã | Hạng mục | Trạng thái | Khi xem xét lại | Xử lý hiện tại |
+|---|---|---|---|---|
+| PEND-01 | Lập và duyệt lịch học bù theo ngày (`meta/lhb`) | Pending — chủ dự án chốt 15/12/2026 | Hệ thống ổn định và chủ dự án cập nhật rule | Giữ dữ liệu nguồn để đối chiếu; chưa triển khai UI/tính toán hoặc nhập thành lịch có hiệu lực. Chia task sau khi chốt rule; không chặn CB-01. |
+
+PEND-01 chưa được tính vào số task hoặc phần trăm hoàn thành trong Excel. Ghi chú CB-01 trong Excel dẫn tới quyết định này.
+
+| Giai đoạn | Số task | Đã hoàn tất |
+|---|---:|---:|
+| CB — Chuẩn bị | 4 | 3 |
+| NT — Nền tảng | 9 | 0 |
+| HS — Học sinh làm bài | 10 | 0 |
+| DD — Điểm danh và thời khóa biểu | 8 | 0 |
+| GV — Quản lý của giáo viên | 10 | 0 |
+| AI — Bấm hình và AI | 9 | 0 |
+| THI — Chế độ thi | 9 | 0 |
+| VH — Triển khai và nghiệm thu | 4 | 0 |
+| **Tổng** | **63** | **3** |
+
+## Trình tự và các mốc kiểm tra
+
+1. Bắt đầu CB-01 và CB-02; các task khác theo cột phụ thuộc.
+2. Sau NT-09: kiểm tra đăng nhập và dữ liệu cũ đã nhập.
+3. Sau HS-10: thử làm bài, mất mạng, nộp và xem lại; dùng fixture nhiệm vụ trong lúc UI giao bài chưa có.
+4. Sau DD-08: kiểm tra điểm danh và danh sách học sinh được vào bài.
+5. Sau GV-06/GV-10: giáo viên tự quản lý, giao bài và kiểm tra báo cáo.
+6. Sau AI-09: kiểm tra bấm hình và lời giải AI thật.
+7. Sau THI-09: kiểm tra vi phạm, bài hủy, lượt mới và công tắc AI.
+8. Chỉ phát hành sau VH-04. Môi trường demo từng giai đoạn có thể dùng fixture; không coi demo là nghiệm thu tải thực tế.
+
+## CB — Chuẩn bị
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| CB-01 | Đối chiếu mã nguồn và dữ liệu cũ | Không | Xác nhận JSON, điểm gốc, ngày, vùng bấm và lời giải; ghi rõ dữ liệu thiếu. | P1/6;P1/7;P3/2;P5/1;P5/7;P6/6 |
+| CB-02 | Chuẩn bị Cloudflare, Supabase và kho mã | Không | Có project, môi trường local/staging/production và nơi giữ secrets riêng. | P0/0.1;P0/0.6;P1/1 |
+| CB-03 | Chuẩn bị bộ dữ liệu thử đã ẩn danh | CB-01 | Có tên trùng A/B, câu bắt buộc/tùy chọn, đề lỗi và dữ liệu nghỉ/học lại. | P1/7;P2/1;P3/1;P4/1 |
+| CB-04 | Lập danh mục RPC, migration và quyền | CB-01 | Có hợp đồng API/RPC, thứ tự migration và ma trận quyền; theo Plan 0. | P0/0.3;P1/2 |
+
+## NT — Nền tảng
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| NT-01 | Dựng React, Edge API và proxy cùng origin | CB-02, CB-04 | Health hoạt động; proxy đúng cookie/body; frontend không có secret. | P1/1;P0/0.1 |
+| NT-02 | Tạo CSDL, phiên và revision tài nguyên | NT-01 | Migration local chạy được; có ràng buộc, RLS và reset không trỏ production. | P1/2;P0/0.1;P0/0.3 |
+| NT-03 | Đăng nhập và đổi mật khẩu giáo viên | NT-02, CB-03 | Đăng nhập/đăng xuất đúng; buộc đổi mật khẩu tạm; thu hồi phiên. | P1/3;P0/0.1 |
+| NT-04 | Đăng nhập PIN và giới hạn thử sai | NT-02, CB-03 | PIN 4 số giữ số 0 đầu; giới hạn sai trên DB; không lộ PIN/ghi chú. | P1/4;P0/0.1 |
+| NT-05 | Làm giao diện đăng nhập và đổi mật khẩu | NT-03, NT-04 | Đi đúng trang theo vai trò; hiện lỗi tiếng Việt; đổi mật khẩu hoàn chỉnh. | P1/5 |
+| NT-06 | Xuất dữ liệu thật từ Apps Script | CB-01, CB-03 | Xuất tiếp được; có số lượng đối chiếu; không commit dữ liệu học sinh. | P1/6 |
+| NT-07 | Lưu và đọc ảnh bằng Supabase Storage | NT-02 | Ảnh trùng dùng chung object; ảnh riêng không bị đọc chéo; không lưu ổ đĩa Edge. | P0/0.4;P4/3;P1/7 |
+| NT-08 | Nhập lớp, học sinh, đề và bài nộp cũ | NT-04, NT-06, NT-07 | Nhập lại không trùng/đổi PIN; tên A/B đúng; đề thiếu đáp án được giữ và khóa giao. | P1/7;P0/0.4 |
+| NT-09 | Tạo trang tổng quan đối chiếu dữ liệu | NT-05, NT-08 | Giáo viên thấy đúng lớp/sĩ số/số đề/bài nộp; không thấy lớp người khác. | P1/8 |
+
+## HS — Học sinh làm bài
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| HS-01 | Viết bộ chấm điểm và kiểm tra câu bắt buộc | NT-02, CB-03 | Đúng thang 1000; bỏ câu tùy chọn nhận 0; câu bảng chấm từng dòng. | P2/1 |
+| HS-02 | Tạo phiên bản đề, lượt làm và API start | HS-01, NT-04, NT-08 | Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án. | P2/2;P0/0.3 |
+| HS-03 | Cache đề, ảnh và dữ liệu theo tài khoản | HS-02, NT-05, NT-07 | Mở lại dùng cache; đổi tài khoản không lộ dữ liệu; cập nhật không reload giữa bài. | P2/7;P0/0.2 |
+| HS-04 | Lưu nháp tức thời và đồng bộ theo thay đổi | HS-02, HS-03 | Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè. | P2/2;P2/7;P0/0.2 |
+| HS-05 | Nộp bài nguyên tử và kiểm tra hạn trong ngày | HS-01, HS-02 | Gửi trùng chỉ một bài; chỉ báo sau commit; đúng 00:00 bị từ chối. | P2/3;P0/0.3;P6/6 |
+| HS-06 | Làm hàng đợi offline theo chủ bài | HS-04, HS-05 | Mất mạng không mất bài; 401 giữ chờ; 410 dừng gửi; không nộp bằng tài khoản khác. | P2/7;P0/0.2 |
+| HS-07 | Nhập nhiệm vụ và API lịch sử hôm nay | HS-05, NT-08 | Ngưỡng điểm cũ quy đổi đúng; đếm đạt đúng nhiệm vụ; không chuyển ngày. | P2/5 |
+| HS-08 | Làm màn chọn bài, nhiệm vụ và lịch sử | HS-03, HS-07 | Hiện tiến độ và báo hoàn thành đúng; có trạng thái chưa giao bài. | P2/6 |
+| HS-09 | Làm màn bài thi và các dạng MC/CB/Grid | HS-04, HS-06, HS-08 | Xáo theo seed; gửi chỉ số gốc; chỉ câu bắt buộc chặn nộp; dùng được trên điện thoại. | P2/7 |
+| HS-10 | Làm màn kết quả và xem lại | HS-05, HS-09 | Hiện đúng điểm; xem đúng phiên bản và chủ bài trong ngày; không xem bài người khác. | P2/4;P2/8 |
+
+## DD — Điểm danh và thời khóa biểu
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| DD-01 | Viết quy tắc giai đoạn học và thời khóa biểu | NT-02, CB-03 | Đúng ngày nghỉ/học lại, buổi bù, tiết chồng và lịch áp dụng theo ngày. | P3/1 |
+| DD-02 | Nhập điểm danh, giai đoạn học và lịch cũ | DD-01, NT-08 | Nhập lại không trùng; tên không khớp/mơ hồ được báo; giữ khóa lớp. | P3/2 |
+| DD-03 | Lọc và kiểm tra đăng nhập theo điểm danh | DD-02, NT-04, NT-05 | Lớp khóa chưa điểm danh không vào; gọi trực tiếp login cũng bị chặn. | P3/3 |
+| DD-04 | Tạo RPC điểm danh và nghỉ/học lại/bổ sung | DD-01, DD-02, NT-03 | Ghi nhiều thay đổi nguyên tử; buổi bù/tiết trùng bị kiểm tra; không sửa lớp khác. | P3/4 |
+| DD-05 | Tạo API thời khóa biểu và giờ ra vào | DD-01, DD-02, NT-03 | Phiên bản theo giáo viên, giờ theo trường; lưu lỗi không mất bản cũ. | P3/5 |
+| DD-06 | Làm khung giáo viên và màn điểm danh | DD-03, DD-04, NT-09 | Bảng đúng lịch sử; chọn lớp/khóa lớp/sửa buổi hoạt động; lỗi không mất thao tác. | P3/6 |
+| DD-07 | Làm màn lịch và giờ ra vào lớp | DD-05, DD-06 | Tên lớp dài không bị cắt; tự chọn lớp theo giờ; chỉnh lịch chỉ lưu khi bấm Lưu. | P3/7 |
+| DD-08 | Nghiệm thu luồng điểm danh và đăng nhập | DD-06, DD-07 | Kiểm lớp 2 buổi, buổi bù, nghỉ/học lại nhiều lần và thao tác đăng nhập trực tiếp. | P3/1;P3/3;P3/4;P3/6;P3/7 |
+
+## GV — Quản lý của giáo viên
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| GV-01 | Quản lý lớp, học sinh, chuyển lớp và PIN | DD-02, NT-04 | Tên trùng A/B ổn định; giữ lịch sử khi chuyển lớp; reset PIN đúng một em. | P4/1 |
+| GV-02 | Làm màn lớp, học sinh và in PIN | GV-01, DD-06 | Dán danh sách có xem trước; in PIN một lần; lỗi xóa/chuyển lớp rõ ràng. | P4/2 |
+| GV-03 | Tạo API chủ đề, câu hỏi riêng và sao chép | GV-01, NT-07, HS-02 | Kho chung chỉ đọc/sao chép; required mặc định; thiếu đáp án không lưu. | P4/3 |
+| GV-04 | Làm màn soạn câu hỏi và cờ Bắt buộc | GV-02, GV-03 | Soạn MC/CB/Grid có ảnh; giữ lựa chọn khi lỗi; xem kho chung không sửa được. | P4/4 |
+| GV-05 | Tạo RPC giao/sửa/sao chép nhiệm vụ | GV-03, HS-07 | Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm. | P4/5 |
+| GV-06 | Làm màn giao bài cho nhiều lớp | GV-04, GV-05 | Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp. | P4/5 |
+| GV-07 | Cấp nguồn kết quả và tính dashboard ở client | GV-05, HS-05, DD-06 | Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê. | P4/6;P0/0.2 |
+| GV-08 | Làm màn theo dõi kết quả và dashboard | GV-02, GV-07 | Bộ lọc/chip điểm/tải lại riêng đúng; xóa bài phải xác nhận và đếm đúng. | P4/7 |
+| GV-09 | Cấp nguồn và tính số tiết/sĩ số ở client | GV-01, DD-04, DD-05 | Đúng buổi bù/ngày nghỉ/cuối tháng; đổi giả định dùng nguồn đã cache. | P4/8;P0/0.2 |
+| GV-10 | Làm màn thống kê và xuất PDF | GV-08, GV-09 | Tổng ngày/tuần/tháng khớp; ghi chú lưu được; bản in không cắt tên/số. | P4/9 |
+
+## AI — Bấm hình và AI
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| AI-01 | Nhập vùng bấm cũ và chấm câu bấm hình | CB-01, GV-03, HS-01 | Vùng đúng được nhập/đối chiếu; mọi chấm trong vùng mới có điểm; không lộ vùng khi làm. | P5/1;P0/0.4 |
+| AI-02 | Làm màn trả lời và xem lại câu bấm hình | AI-01, HS-09, HS-10 | Tọa độ không lệch khi co ảnh; xóa chấm đúng; câu tùy chọn được bỏ qua. | P5/2 |
+| AI-03 | Làm công cụ giáo viên vẽ vùng đúng | AI-01, GV-04 | Vẽ lại thay vùng; kéo ngược/ra biên đúng; thiếu vùng không cho lưu. | P5/3 |
+| AI-04 | Tạo bảng lời giải và máy khách Gemini | GV-03, NT-07 | Giữ key trên server; prompt có ảnh; parse lỗi rõ; lời giải gắn đúng contentHash. | P5/4 |
+| AI-05 | Làm hàng đợi AI, lease và worker ngắn | AI-04 | Một run cùng lúc; lưu tiến độ; retry/quota không mất kết quả; không sleep dài. | P5/5;P0/0.5 |
+| AI-06 | Làm gợi ý ngắn và dialog chi tiết cho học sinh | AI-04, HS-09 | Được xem gợi ý/chi tiết khi luyện tập; đúng phiên bản; AI tắt thì API cũng chặn. | P5/6 |
+| AI-07 | Làm màn điều khiển AI của giáo viên | AI-05, GV-08 | Bấm chạy/dừng/tiếp tục đúng; hiện hạn mức; đúng quyền kho chung/riêng. | P5/7 |
+| AI-08 | Nhập lời giải AI cũ | CB-01, AI-04, NT-08 | Ghép đúng câu/nội dung; báo phần không khớp; nhập lại không trùng. | P5/7 |
+| AI-09 | Nghiệm thu bấm hình và chất lượng AI | AI-02, AI-03, AI-06, AI-07, AI-08 | Thử dữ liệu thật; sửa câu không dùng lời giải cũ; dừng/quota/tiếp tục đúng. | P5/1;P5/2;P5/3;P5/4;P5/5;P5/6;P5/7 |
+
+## THI — Chế độ thi
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| THI-01 | Tạo cấu hình, trạng thái và nhật ký thi | AI-04, GV-08 | Có migration thi; quy tắc ngưỡng, khóa, hủy và giờ máy chủ đúng. | P6/1 |
+| THI-02 | Tạo RPC vi phạm và hủy bài nguyên tử | THI-01, HS-05 | Event gửi lại không đếm đôi; nộp/hủy cùng lúc chỉ một trạng thái cuối. | P6/2;P0/0.3 |
+| THI-03 | Tạo API làm lại, mở khóa và lượt mới | THI-02 | Đúng redo/lock/close; mở khóa không hồi sinh bài hủy; lượt mới trống đáp án. | P6/2 |
+| THI-04 | Làm guard trình duyệt và lớp phủ cảnh báo | THI-02, THI-03, HS-09 | Đếm ngược chỉ khi tab hiện; full-screen đúng cấu hình; queue vi phạm đúng lượt. | P6/3 |
+| THI-05 | Che nội dung khi rời mép trên/mất focus | THI-04 | Lớp che hoạt động trên Chrome; overlay vẫn nhìn thấy; ghi rõ giới hạn Lens. | P6/4 |
+| THI-06 | Làm cấu hình thi và tự tắt/khôi phục AI | THI-01, AI-07 | Bật thi tắt AI cả UI/API; tắt thi phục hồi đúng trạng thái cũ, không luôn bật. | P6/5;P0/0.2 |
+| THI-07 | Hiện nhật ký, bài hủy và nút mở khóa | THI-02, THI-03, GV-08 | Bài hủy không có điểm/không tính đạt; giữ log; đúng quyền giáo viên. | P6/5 |
+| THI-08 | Làm sức khỏe dữ liệu và log lỗi nộp bài | NT-08, GV-03, THI-07 | Ghi DB lỗi không báo đã nộp; nhánh bỏ qua có lý do; cảnh báo đề chưa sẵn sàng. | P6/6 |
+| THI-09 | Nghiệm thu toàn bộ chế độ thi | THI-05, THI-06, THI-07, THI-08, AI-09 | Thử hai tab, nộp/hủy cùng lúc, tắt thi, mở khóa, AI và hạn 00:00. | P6/2;P6/3;P6/5;P6/6 |
+
+## VH — Triển khai và nghiệm thu
+
+| Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
+|---|---|---|---|---|
+| VH-01 | Triển khai môi trường chạy thử | CB-02, THI-09, GV-06, GV-10, DD-08 | Có pages.dev và Supabase đúng secrets, cookie, cache, cron; preview tách production. | P0/0.6 |
+| VH-02 | Thiết lập sao lưu và thử phục hồi | VH-01 | Có bản sao DB/danh mục ảnh; thử khôi phục ở môi trường riêng thành công. | P0/0.6 |
+| VH-03 | Đo tải 130 học sinh và hạn mức miễn phí | VH-01, HS-06, DD-08, AI-09, THI-09 | Đo cache lạnh/ấm, login/nộp đồng thời, p95, lỗi, request và băng thông. | P0/0.6 |
+| VH-04 | Chạy thử 3 lớp và nghiệm thu phát hành | VH-02, VH-03 | Đối chiếu bài/điểm/danh sách; xử lý lỗi còn lại; có xác nhận của chủ dự án. | P0/0.6 |
+
+## Nguồn kế hoạch
+
+Ký hiệu Pn/Tm trong bảng được viết ngắn thành Pn/m; ví dụ P2/7 là Task 7 của Plan 2. P0/0.2 là Task 0.2 của Plan 0.
+
+- [P0 — plan-0-cloudflare-supabase-client](2026-12-15-plan-0-cloudflare-supabase-client.md)
+- [P1 — plan-1-nen-tang](2026-12-09-plan-1-nen-tang.md)
+- [P2 — plan-2-lam-bai-tu-cham](2026-12-09-plan-2-lam-bai-tu-cham.md)
+- [P3 — plan-3-diem-danh-thoi-khoa-bieu](2026-12-09-plan-3-diem-danh-thoi-khoa-bieu.md)
+- [P4 — plan-4-giao-vien-lop-ket-qua-cau-hoi](2026-12-10-plan-4-giao-vien-lop-ket-qua-cau-hoi.md)
+- [P5 — plan-5-cau-bam-hinh-va-ai](2026-12-10-plan-5-cau-bam-hinh-va-ai.md)
+- [P6 — plan-6-che-do-thi-va-quy-tac-bo-sung](2026-12-15-plan-6-che-do-thi-va-quy-tac-bo-sung.md)
+
+## Lưu ý khi thực hiện
+
+- CB-01 xác minh các điểm dữ liệu nguồn còn mở: điểm gốc, thời gian, vùng bấm hình và lời giải cũ; không đoán để báo nhập thành công.
+- Đề thiếu đáp án vẫn giữ dữ liệu nhưng chưa cho giao/start. Câu bắt buộc, PIN, AI và bài hủy theo tài liệu quyết định đã chốt.
+- Chỉ client xử lý các thao tác phù hợp; quyền, điểm, ngày nộp và trạng thái bài vẫn do máy chủ quyết định.
+- Bộ kiểm thử nêu trong bảng là yêu cầu tương lai, chưa phải kết quả đã chạy.

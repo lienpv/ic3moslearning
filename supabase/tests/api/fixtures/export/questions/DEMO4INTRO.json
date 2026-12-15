@@ -1,0 +1,5 @@
+{"id":"DEMO4INTRO","items":[
+ {"id":"101","q":"Thiết bị nào dùng để gõ chữ?","t":"mc","o":["Bàn phím","Màn hình","Loa"],"key":"Bàn phím","points":30,"required":true},
+ {"id":"102","q":"Chọn các việc giúp bảo vệ máy tính.","t":"cb","o":["Giữ tay sạch","Để nước cạnh bàn phím","Tắt máy đúng cách"],"key":["Giữ tay sạch","Tắt máy đúng cách"],"points":20,"required":false},
+ {"id":"103","q":"Ghép thiết bị với công việc.","t":"grid","r":["Màn hình","Loa"],"c":["Hiển thị hình ảnh","Phát âm thanh"],"key":{"rows":[{"q":"grid-a","t":"Màn hình","p":25,"c":"Hiển thị hình ảnh"},{"q":"grid-b","t":"Loa","p":25,"c":"Phát âm thanh"}]},"points":50,"required":true}
+]}

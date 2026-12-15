@@ -1,0 +1,4 @@
+[
+ {"lop":"4.G1","khoi":"4","students":["Học Sinh Mẫu Một","Học Sinh Trùng","Học Sinh Trùng"],"ghichu":"Lớp ghép giả lập","khoa":false,"days":["2026-12-15"],"per":[{"n":"Học Sinh Mẫu Một","s":"w","g":"4.1 ghi chú giả lập","p":[{"f":"2026-09-01","o":"2026-12-10"},{"f":"2026-12-14","o":""}]}]},
+ {"lop":"4.2","khoi":"4","students":["Học Sinh Mẫu Hai"],"per":[{"n":"Học Sinh Mẫu Hai","s":"a","p":[{"f":"2026-12-20","o":""}]}]}
+]
