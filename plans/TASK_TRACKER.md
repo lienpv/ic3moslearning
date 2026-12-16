@@ -15,6 +15,8 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 ## Tổng hợp tiến độ
 
+**Hiện hành 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **8/63 task hoàn tất:** CB-01–04, NT-01/02/04 và HS-01. NT-03/05 chờ chủ dự án đổi mật khẩu đầu tiên. Suite cuối **41/41 tests**, typecheck/build qua; [bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
+
 Tiến độ thực tế hiện xem tại Excel và [nhật ký triển khai cuốn chiếu](reviews/IMPLEMENTATION_LOG.md). CB-01/CB-03/CB-04 đã có hồ sơ đủ tiêu chí; CB-02 đã có tài khoản, project Singapore và Supabase CLI, còn Cloudflare CLI và cấu hình cloud. Bản local đăng nhập chạy được; chưa có luồng làm/nộp bài hoặc dữ liệu thật.
 
 Cập nhật 15/12/2026: Supabase CLI đã đăng nhập/link Singapore; đọc từ xa thấy chưa có bảng public hoặc Edge Function, dry-run core chưa áp dụng. Wrangler chưa đăng nhập, Pages/môi trường thử riêng chưa có. NT-01–NT-05 có phần local, 24/24 tests qua; xem [bằng chứng và giới hạn](reviews/LOCAL_PREVIEW_VERIFICATION.md). **Tạm dừng theo yêu cầu chủ dự án sau checkpoint GitHub**, tiếp tục tại máy nhà theo [bàn giao](HANDOFF.md); không tự triển khai task tiếp trong thời gian tạm dừng.
@@ -35,15 +37,15 @@ PEND-01 chưa được tính vào số task hoặc phần trăm hoàn thành tro
 
 | Giai đoạn | Số task | Đã hoàn tất |
 |---|---:|---:|
-| CB — Chuẩn bị | 4 | 3 |
-| NT — Nền tảng | 9 | 0 |
-| HS — Học sinh làm bài | 10 | 0 |
+| CB — Chuẩn bị | 4 | 4 |
+| NT — Nền tảng | 9 | 3 |
+| HS — Học sinh làm bài | 10 | 1 |
 | DD — Điểm danh và thời khóa biểu | 8 | 0 |
 | GV — Quản lý của giáo viên | 10 | 0 |
 | AI — Bấm hình và AI | 9 | 0 |
 | THI — Chế độ thi | 9 | 0 |
 | VH — Triển khai và nghiệm thu | 4 | 0 |
-| **Tổng** | **63** | **3** |
+| **Tổng** | **63** | **8** |
 
 ## Trình tự và các mốc kiểm tra
 

@@ -2,6 +2,8 @@
 
 Web học Tin học cho học sinh. Nền tảng đã chốt: React/Vite + Cloudflare Pages, Hono/Supabase Edge Functions + PostgreSQL RPC + Supabase Storage. [Theo dõi task](plans/TASK_TRACKER.md) · [Nhật ký](plans/reviews/IMPLEMENTATION_LOG.md) · [Tiếp tục ở máy nhà](plans/HANDOFF.md).
 
+Bản khung online: [ic3moslearning.pages.dev](https://ic3moslearning.pages.dev), [góc giáo viên](https://ic3moslearning.pages.dev/giao-vien). Đã kết nối CSDL Singapore hiện tại theo lựa chọn chủ dự án; [bằng chứng và phạm vi](plans/reviews/CLOUD_PREVIEW_VERIFICATION.md). Chưa có luồng làm/nộp bài hoặc dữ liệu lớp/học sinh thật.
+
 ## Bản cục bộ hiện tại
 
 Chạy được chọn lớp/tên/PIN, đăng nhập giáo viên, bắt buộc đổi mật khẩu tạm, đăng xuất và tổng quan lớp từ DB. **Chưa có luồng làm/nộp bài hoặc dữ liệu học sinh thật**. Lịch học bù Pending, chờ rule mới.
@@ -56,4 +58,6 @@ Test DB kết nối PostgreSQL local thực, tạo dữ liệu riêng và dọn 
 
 ## Cloud
 
-Project Supabase mới đã được xác nhận ở Singapore, chưa deploy app hoặc nạp dữ liệu. [Môi trường và phần còn làm](plans/contracts/LOCAL_AND_CLOUD.md). Tài khoản cloud không thay thế tách môi trường/secret/kiểm tra quyền. Quyền CLI và Cloudflare Pages/remote cần chuẩn bị trước phát hành bản online.
+Pages/Edge API đã deploy vào project Singapore hiện tại; core có 11 bảng bật RLS. Staging riêng tạm hoãn theo quyết định ngày 16/12. [Môi trường và phần còn làm](plans/contracts/LOCAL_AND_CLOUD.md). Kiểm thử/reset/seed demo chỉ dùng local; bản online chưa phải nghiệm thu toàn hệ thống.
+
+Sau khi operator khởi tạo tài khoản đầu tiên, chủ máy tự xem mật khẩu tạm trong terminal riêng (không gửi lên chat): `npm run bootstrap:teacher -- --username lienpv --show-temporary-password`. Công cụ cần Supabase CLI đã login và keyring của máy khởi tạo; không phục hồi mật khẩu đã đổi hoặc đặt lại tài khoản. Đăng nhập online sẽ yêu cầu đổi mật khẩu lần đầu.

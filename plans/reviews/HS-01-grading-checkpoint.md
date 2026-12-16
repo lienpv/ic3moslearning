@@ -1,6 +1,6 @@
 # HS-01 — Bộ chấm thang 1000 và câu bắt buộc
 
-Ngày 16/12/2026. Phần thư viện đã triển khai và kiểm tra; task chờ nghiệm thu cùng phụ thuộc NT-02. Chưa có màn làm bài hoặc API nộp bài để học sinh dùng thư viện này.
+Ngày 16/12/2026. Phần thư viện đã triển khai, kiểm tra và hoàn tất cùng phụ thuộc NT-02 đã có hồ sơ local/cloud. Chưa có màn làm bài hoặc API nộp bài để học sinh dùng thư viện này.
 
 ## Hành vi hiện có
 
