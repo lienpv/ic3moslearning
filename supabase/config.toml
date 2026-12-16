@@ -37,3 +37,4 @@ inspector_port = 8083
 enabled = false
 [functions.api]
 verify_jwt = false
+import_map = "./functions/deno.json"

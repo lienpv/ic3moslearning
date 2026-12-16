@@ -30,6 +30,7 @@ if(!before[index][8])sheet.getRange('I'+row).values=[[new Date()]];
 if(status==='Hoàn tất')sheet.getRange('J'+row).values=[[new Date()]];
 sheet.getRange('K'+row).values=[[evidence]];
 sheet.getRange('L'+row).values=[[notes]];
+sheet.getRange(`A${row}:N${row}`).format.rowHeight=Math.max(90,Math.ceil(notes.length/42)*15+16,Math.ceil(evidence.length/36)*15+16);
 wb.recalculate();
 const after=sheet.getRange('A7:N69').values;
 const afterFormulas=sheet.getRange('A7:N69').formulas;

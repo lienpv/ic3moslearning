@@ -1,1 +1,35 @@
 export const APP_NAME = 'IC3 Learning';
+export interface AnswerQuestion {
+ id:string; qtype:'mc'|'cb'|'grid'; required?:boolean;
+ options:readonly {text:string}[]; rows:readonly {text:string}[]|null;
+}
+export type AnswerState='blank'|'partial'|'complete'|'invalid';
+
+// This validator uses only the public question shape; it never needs grading keys.
+export function inspectStudentAnswer(question:AnswerQuestion,answer:unknown):AnswerState {
+ if(answer===undefined||answer===null)return 'blank';
+ if(!Array.isArray(answer))return 'invalid';
+ if(answer.length===0)return 'blank';
+ const values=Array.from(answer) as unknown[];
+ if(!values.every(value=>typeof value==='number'&&Number.isInteger(value)))return 'invalid';
+ const indices=values as number[];
+ if(question.qtype==='grid'){
+  if(!question.rows?.length||indices.length!==question.rows.length||indices.some(value=>value < -1||value>=question.options.length))return 'invalid';
+  return indices.every(value=>value===-1)?'blank':indices.some(value=>value===-1)?'partial':'complete';
+ }
+ if(question.qtype!=='mc'&&question.qtype!=='cb')return 'invalid';
+ if(indices.some(value=>value<0||value>=question.options.length)||new Set(indices).size!==indices.length)return 'invalid';
+ if(question.qtype==='mc'&&indices.length!==1)return 'invalid';
+ return 'complete';
+}
+
+export function validateStudentAnswers(questions:readonly AnswerQuestion[],answers:Record<string,unknown>):{complete:boolean;missingQuestionIds:string[];invalidQuestionIds:string[]} {
+ const missingQuestionIds:string[]=[],invalidQuestionIds:string[]=[];
+ for(const question of questions){
+  const value=Object.hasOwn(answers,question.id)?answers[question.id]:undefined;
+  const state=inspectStudentAnswer(question,value);
+  if(state==='invalid')invalidQuestionIds.push(question.id);
+  else if(question.required!==false&&state!=='complete')missingQuestionIds.push(question.id);
+ }
+ return {complete:missingQuestionIds.length===0&&invalidQuestionIds.length===0,missingQuestionIds,invalidQuestionIds};
+}

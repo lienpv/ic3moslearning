@@ -1,5 +1,7 @@
 # Bàn giao để tiếp tục ở máy nhà — 15/12/2026
 
+**Đã tiếp tục ngày 16/12/2026 theo yêu cầu chủ dự án.** Trạng thái mới nhất ở [nhật ký](reviews/IMPLEMENTATION_LOG.md), [HS-01](reviews/HS-01-grading-checkpoint.md) và bảng tiến độ. Các ghi chú tạm dừng/CLI chưa kết nối trong tài liệu này giữ để đối chiếu mốc 15/12.
+
 Tạm dừng theo yêu cầu chủ dự án sau checkpoint này. Chưa triển khai bản online, chưa nhập dữ liệu học sinh thật. Kho: https://github.com/lienpv/ic3moslearning, nhánh `feat/first-playable`. Nhánh kế thừa commit khởi tạo của `main`; không đổi nhánh `main`.
 
 ## Lấy mã và chạy thử

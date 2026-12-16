@@ -21,6 +21,12 @@ Cập nhật 15/12/2026: Supabase CLI đã đăng nhập/link Singapore; đọc 
 
 ## Hạng mục Pending ngoài 63 task hiện tại
 
+Ngày 16/12/2026, chủ dự án yêu cầu tiếp tục. Đã phục hồi local và kiểm tra lại 24/24 tests; CB-02 tiếp tục phần kết nối cloud, HS-01 bắt đầu phần bộ chấm thuần trong lúc chờ quyền Cloudflare. Ghi chú tạm dừng ngày 15/12 ở trên là mốc bàn giao, không còn là trạng thái hiện hành.
+
+Cùng ngày: bộ chấm/required đã qua RED→GREEN và rà soát riêng; **35/35 tests**, typecheck/build và Pages Function compile qua. Đã kiểm tra Chrome desktop/mobile + login/logout thực. HS-01 chờ nghiệm thu cùng phụ thuộc NT-02; [chi tiết](reviews/HS-01-grading-checkpoint.md). Wrangler đã kết nối; CB-02 chờ phê duyệt tạo project staging riêng.
+
+Cập nhật mới nhất 16/12: chủ dự án chọn dùng trực tiếp CSDL Singapore và dừng staging. Core đã áp cloud, 11/11 bảng bật RLS và secret API đã cấu hình; Pages/Edge chưa deploy, đang chờ phê duyệt tạo Pages + đưa bản khung lên online. Các ghi chú chờ tạo staging ở trên là lịch sử và đã được thay bởi quyết định này.
+
 | Mã | Hạng mục | Trạng thái | Khi xem xét lại | Xử lý hiện tại |
 |---|---|---|---|---|
 | PEND-01 | Lập và duyệt lịch học bù theo ngày (`meta/lhb`) | Pending — chủ dự án chốt 15/12/2026 | Hệ thống ổn định và chủ dự án cập nhật rule | Giữ dữ liệu nguồn để đối chiếu; chưa triển khai UI/tính toán hoặc nhập thành lịch có hiệu lực. Chia task sau khi chốt rule; không chặn CB-01. |

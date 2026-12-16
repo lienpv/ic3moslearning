@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "ic3moslearning",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-16",
+  "vars": {
+    "API_ORIGIN": "http://127.0.0.1:65421",
+    "APP_ORIGIN": "http://localhost:8788"
+  },
+  "env": {
+    "production": {
+      "vars": {
+        "API_ORIGIN": "https://rugtzfigswpodskbqflr.supabase.co",
+        "APP_ORIGIN": "https://ic3moslearning.pages.dev"
+      }
+    },
+    "preview": {
+      "vars": { "API_ORIGIN": "", "APP_ORIGIN": "" }
+    }
+  }
+}

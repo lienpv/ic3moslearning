@@ -4,6 +4,8 @@ Tài liệu bổ sung cho thiết kế và Kế hoạch 1–6. Chỉ cập nhậ
 
 ## Quyết định của chủ dự án
 
+- Ngày 16/12/2026: dùng trực tiếp project Supabase Singapore hiện tại `rugtzfigswpodskbqflr`; dừng tạo project staging riêng. Đây là ngoại lệ môi trường do chủ dự án quyết định, thay yêu cầu ba môi trường cloud ở các kế hoạch cũ. Kiểm thử tự động, reset và fixture demo tiếp tục chỉ dùng DB local. Pages preview chưa có đích API riêng nên được cấu hình tắt; bản online dùng origin ổn định.
+
 - Học sinh trùng tên trong một lớp: thêm hậu tố A, B, C… theo thứ tự danh sách nguồn từ trên xuống. Giữ ánh xạ tên nguồn và định danh của từng em; không đánh lại hậu tố khi sắp xếp giao diện. Bài nộp cũ chỉ có tên và khớp nhiều em được giữ riêng để đối chiếu, không tự gán cho A hoặc B. Điểm danh và báo hoàn thành nhập theo tên cũng phải báo trường hợp khớp nhiều em.
 - Nhập dữ liệu lần nữa giữ PIN đã cấp; không tự đổi PIN của học sinh đã có. Mã băm không khôi phục được PIN rõ: giữ tệp PIN đã xuất và không ghi đè bằng PIN mới không khớp CSDL.
 - Khi mất bản in/tệp PIN, giáo viên chỉ đặt lại cho từng học sinh cần cấp lại. Không đọc lại PIN cũ từ mã băm, không tự đặt lại cả lớp và không đổi PIN khi nhập dữ liệu lần nữa. PIN mới chỉ hiện một lần để in/cấp lại; các em còn lại dùng PIN cũ.

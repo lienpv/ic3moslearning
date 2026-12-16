@@ -1,5 +1,5 @@
 {
  "local":{"projectId":"ic3moslearning","apiOrigin":"http://127.0.0.1:65421","databasePort":65422,"studioOrigin":"http://127.0.0.1:65423"},
  "production":{"projectName":"ic3moslearning","projectRef":"rugtzfigswpodskbqflr","apiOrigin":"https://rugtzfigswpodskbqflr.supabase.co","region":"ap-southeast-1","observedStatus":"Healthy","verifiedAt":"2026-12-15","configured":false},
- "staging":{"configured":false,"policy":"Synthetic data only; never share production secrets or database"}
+ "staging":{"configured":false,"policy":"Deferred by project owner on 2026-12-16; use existing Singapore project directly. Automated tests and demo seeds remain local-only."}
 }

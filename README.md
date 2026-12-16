@@ -50,6 +50,8 @@ npm test
 npm run build
 ```
 
+Khi hai dev server đang chạy và fixture demo còn dùng PIN mẫu, chạy `npm run verify:preview` để kiểm tra Chrome headless desktop/mobile, student login/logout thực và form giáo viên. Cần Chrome đã cài; ảnh kiểm tra ở thư mục scratch bị Git ignore. Bộ chấm thang 1000 và kiểm tra câu bắt buộc đã có thư viện/kiểm thử, chưa được nối thành luồng làm/nộp bài; [bằng chứng HS-01](plans/reviews/HS-01-grading-checkpoint.md).
+
 Test DB kết nối PostgreSQL local thực, tạo dữ liệu riêng và dọn sau kiểm tra; không dùng DB production. Trạng thái kiểm tra được ghi theo từng task, không coi test mock là đã nghiệm thu SQL.
 
 ## Cloud
