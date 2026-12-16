@@ -5,7 +5,8 @@ import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import read from 'read-excel-file/browser';
 import write from 'write-excel-file/browser';
 import ExcelImportPanel from './ExcelImportPanel';
-import {Overview} from './Overview';
+import {TeacherWorkspace} from './TeacherWorkspace';
+import {MemoryRouter} from 'react-router-dom';
 vi.mock('read-excel-file/browser',()=>({default:vi.fn()}));
 vi.mock('write-excel-file/browser',()=>({default:vi.fn()}));
 const book=(count=7)=>[
@@ -47,12 +48,13 @@ it('retries lost responses with identical receipt/PIN input and warns after a pa
 });
 it('retains the dialog and new PINs when refreshing the overview fails after the final commit',async()=>{
  prepare(1);let overviewCalls=0;
+ vi.mocked(read).mockResolvedValue(book(1).filter(s=>s.sheet==='HocSinh'));
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
-  if(url.endsWith('/overview')){if(++overviewCalls===1)return Response.json({classes:[],topics:0,questions:0,submissions:0});throw Error('Synthetic refresh failure');}
+  if(url.endsWith('/catalog')){if(++overviewCalls===1)return Response.json({classes:[{id:'c1',name:'4.1',grade:4,note:'',locked:true,students:0}],students:[],topics:[]});throw Error('Synthetic refresh failure');}
   if(url.endsWith('/preview'))return Response.json(preview(1));return Response.json({students:rows(0,1)});
  }));
- render(<Overview user={{kind:'teacher',id:'test',displayName:'Synthetic',schoolId:'test'}}/>);
- fireEvent.click(await screen.findByRole('button',{name:'Nhập dữ liệu từ Excel'}));await screen.findByLabelText('Chọn file Excel');await choose();
+ render(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={{kind:'teacher',id:'test',displayName:'Synthetic',schoolId:'test'}}/></MemoryRouter>);
+ const open=await screen.findByRole('button',{name:'Import học sinh'});await waitFor(()=>expect(open.hasAttribute('disabled')).toBe(false));fireEvent.click(open);await screen.findByLabelText('Chọn file Excel');await choose();
  fireEvent.click(screen.getByRole('button',{name:'Xác nhận nhập dữ liệu'}));await waitFor(()=>expect(overviewCalls).toBe(2));
  expect(await screen.findByRole('button',{name:'Tải file PIN mới'})).toBeTruthy();expect(screen.getByRole('dialog')).toBeTruthy();
 });

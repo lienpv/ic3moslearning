@@ -20,13 +20,18 @@ try{
  const template=await read(fileURLToPath(new URL('../../apps/web/public/templates/IC3_Import_v1.xlsx',import.meta.url)));
  assert.deepEqual(template.map(s=>s.sheet),['HuongDan','LopHoc','HocSinh','BoDe']);
  const fixture=[{sheet:'LopHoc',data:[['Mã lớp','Khối','Ghi chú'],['4.XLB',4,'']]},{sheet:'HocSinh',data:[['Mã lớp','Mã học sinh','Họ và tên','Ghi chú'],...Array.from({length:7},(_,i)=>['4.XLB',String(i+1).padStart(3,'0'),i<2?'Tên trùng':'Học sinh thử '+i,''])]},{sheet:'BoDe',data:[['Mã đề','Khối','Chủ đề','Tên bộ đề','Link chỉnh sửa Google Forms'],['DE1',4,'Thiết bị','Bàn phím','https://docs.google.com/forms/d/FORM_ID_12345/edit']]}];
- const fixturePath=fileURLToPath(new URL('fixture.xlsx',output));await write(fixture.map(s=>({...s,data:s.data.map(row=>row.map(value=>({type:typeof value==='number'?Number:String,value})))}))).toFile(fixturePath);
+ const saveSheet=async(sheet,name)=>{const file=fileURLToPath(new URL(name,output));await write([{...sheet,data:sheet.data.map(row=>row.map(value=>({type:typeof value==='number'?Number:String,value})))}]).toFile(file);return file;};
+ const classFile=await saveSheet(fixture[0],'classes.xlsx'),fixturePath=await saveSheet(fixture[1],'students.xlsx');
  const context=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true});await context.addCookies([{name:'ic3_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
  const page=await context.newPage(),errors=[];debugPage=page;page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin+'/giao-vien');await page.getByRole('button',{name:'Nhập dữ liệu từ Excel'}).click();
+ const first=await page.goto(origin+'/giao-vien/lop-hoc');if((await first.text()).includes('ApprovedWebList'))throw Error('Localhost is restricted by the computer management software; allow it manually before running browser smoke.');
+ await page.getByRole('button',{name:'Import lớp học'}).click();await page.getByLabel('Chọn file Excel').setInputFiles(classFile);await page.getByRole('button',{name:'Xác nhận nhập dữ liệu'}).waitFor();
+ assert.equal((await pool.query('select count(*)::int n from public.classes where school_id=$1',[school])).rows[0].n,0,'Selecting a class file must not write');
+ await page.getByRole('button',{name:'Xác nhận nhập dữ liệu'}).click();await page.getByText('Nhập dữ liệu thành công.',{exact:false}).waitFor();await page.getByRole('button',{name:'Đóng nhập Excel'}).click();
+ await page.getByRole('link',{name:'Học sinh',exact:true}).click();await page.getByRole('button',{name:'Import học sinh'}).click();
  await page.getByLabel('Chọn file Excel').setInputFiles(fixturePath);
  await page.getByRole('button',{name:'Xác nhận nhập dữ liệu'}).waitFor();
- assert.equal((await pool.query('select count(*)::int n from public.classes where school_id=$1',[school])).rows[0].n,0,'Selecting a file must not write');
+ assert.equal((await pool.query('select count(*)::int n from public.students s join public.classes c on c.id=s.class_id where c.school_id=$1',[school])).rows[0].n,0,'Selecting a student file must not write');
  await page.getByText('Xem danh sách 7 học sinh').click();await page.getByRole('cell',{name:'Tên trùng A',exact:true}).waitFor();
  await page.screenshot({path:fileURLToPath(new URL('desktop-preview.png',output)),fullPage:true});
  let drop=true;await page.route('**/api/teacher/import/commit',async route=>{if(drop){drop=false;const response=await route.fetch();assert.equal(response.status(),200);await route.abort('failed');}else await route.continue();});
@@ -39,7 +44,7 @@ try{
  assert.ok(!JSON.stringify(await page.evaluate(()=>({...localStorage}))).includes('pin'));
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.ok(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth));await page.screenshot({path:fileURLToPath(new URL('mobile-result.png',output)),fullPage:true});
- await page.getByRole('button',{name:'Đóng nhập Excel'}).click();await page.getByRole('button',{name:'Nhập dữ liệu từ Excel'}).click();await page.getByLabel('Chọn file Excel').setInputFiles(fixturePath);await page.getByRole('button',{name:'Xác nhận nhập dữ liệu'}).waitFor();
+ await page.getByRole('button',{name:'Đóng nhập Excel'}).click();await page.getByRole('button',{name:'Import học sinh'}).click();await page.getByLabel('Chọn file Excel').setInputFiles(fixturePath);await page.getByRole('button',{name:'Xác nhận nhập dữ liệu'}).waitFor();
  await page.getByRole('button',{name:'Xác nhận nhập dữ liệu'}).click();await page.getByText('Nhập dữ liệu thành công.',{exact:false}).waitFor();assert.equal(await page.getByRole('button',{name:'Tải file PIN mới',exact:true}).count(),0,'Reimport must not reveal/reset existing PINs');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,syntheticStudents:7,selectFileWrites:false,lostResponseRetry:true,pinsText:true,reimportKeepsPins:true,desktop:'1280x900',mobile:'390x844',pageErrors:0}));
 }catch(error){if(debugPage){await debugPage.screenshot({path:fileURLToPath(new URL('failure.png',output)),fullPage:true});console.error((await debugPage.locator('dialog').innerText().catch(()=>'')));}throw error;}finally{

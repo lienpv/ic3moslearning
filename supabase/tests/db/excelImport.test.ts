@@ -73,3 +73,15 @@ it('blocks another teacher and invalid direct payloads, with no writes or secret
  const preview=await send('/api/teacher/import/preview',{sheets:workbook()});expect(await preview.text()).not.toMatch(/pin_hash|password|ic3-pbkdf2/);
  const permissions=(await pool.query("select has_function_privilege('anon','public.teacher_import_context(text)','execute') as context,has_function_privilege('authenticated','public.teacher_import_workbook(text,text,text,jsonb,jsonb,jsonb)','execute') as write")).rows[0];expect(permissions).toEqual({context:false,write:false});
 });
+it('provides a private catalog and restricts imports to the feature selected on the server',async()=>{
+ expect((await app.request('/api/teacher/catalog')).status).toBe(401);
+ expect((await app.request('/api/teacher/catalog',{headers:{Cookie:forcedCookie}})).status).toBe(403);
+ const response=await app.request('/api/teacher/catalog',{headers:{Cookie:cookie}});expect(response.status).toBe(200);const catalog=await response.json();
+ expect(catalog.classes).toHaveLength(1);expect(catalog.students).toHaveLength(2);expect(JSON.stringify(catalog)).not.toMatch(/pin_hash|password|ic3-pbkdf2/);
+ const other=await app.request('/api/teacher/catalog',{headers:{Cookie:foreignCookie}});expect(await other.json()).toEqual({classes:[],students:[],topics:[]});
+ const input=payload();expect((await send('/api/teacher/import/commit',{...input,scope:'students'})).status).toBe(400);
+ const studentsOnly=input.sheets.filter(s=>s.sheet==='HocSinh');const okay=await send('/api/teacher/import/preview',{scope:'students',sheets:studentsOnly});expect((await okay.json()).issues).toEqual([]);
+ const wrongOwner=await send('/api/teacher/import/preview',{scope:'students',sheets:studentsOnly},foreignCookie);expect((await wrongOwner.json()).issues.length).toBeGreaterThan(0);
+ expect((await send('/api/teacher/import/commit',{...input,scope:'students',sheets:studentsOnly,requestId:crypto.randomUUID()})).status).toBe(200);
+ expect((await pool.query('select note from public.classes where school_id=$1',[school])).rows[0].note).toBe('Lớp thử');
+});

@@ -21,6 +21,8 @@ Tiến độ thực tế hiện xem tại Excel và [nhật ký triển khai cu�
 
 Cập nhật Excel import 16/12: NT-08 **Đang làm**, đã có mẫu, UI xem trước, API/RPC nhập lô giữ PIN/receipt retry; **59/59 tests**, typecheck và Pages build qua, dependency runtime 0 lỗ hổng. [Bằng chứng](reviews/EXCEL_IMPORT_CHECKPOINT.md). BoDe chỉ nhận metadata/link chỉnh sửa Forms, còn cần NT-06/07 và dữ liệu thật để nhập câu/đáp án/ảnh, đối chiếu rồi đóng NT-08. Chrome local đang bị phần mềm quản lý máy chuyển sang danh sách website được phép nên chưa nghiệm thu trực quan luồng Excel trên trình duyệt.
 
+**Bổ sung mới nhất:** Import đã chuyển vào từng chức năng Lớp học/Học sinh/Bộ đề, mẫu riêng và server kiểm tra scope; **73/73 tests trong 18 tệp**, typecheck/Pages build qua. [Checkpoint](reviews/FEATURE_IMPORT_CHECKPOINT.md). NT-06, NT-08 và GV-02 Đang làm, **tổng hoàn tất vẫn 10/63**. Đã chuẩn bị [bộ xuất nguồn Forms](../legacy/GOOGLE_FORMS_EXPORT.md), chưa chạy Google thật; CRUD thêm/sửa/xóa tiếp tục trong các màn này theo GV-01–04, chưa đánh hoàn tất. Rule lịch học bù không đổi.
+
 Cập nhật 15/12/2026: Supabase CLI đã đăng nhập/link Singapore; đọc từ xa thấy chưa có bảng public hoặc Edge Function, dry-run core chưa áp dụng. Wrangler chưa đăng nhập, Pages/môi trường thử riêng chưa có. NT-01–NT-05 có phần local, 24/24 tests qua; xem [bằng chứng và giới hạn](reviews/LOCAL_PREVIEW_VERIFICATION.md). **Tạm dừng theo yêu cầu chủ dự án sau checkpoint GitHub**, tiếp tục tại máy nhà theo [bàn giao](HANDOFF.md); không tự triển khai task tiếp trong thời gian tạm dừng.
 
 ## Hạng mục Pending ngoài 63 task hiện tại

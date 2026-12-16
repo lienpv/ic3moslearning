@@ -2,6 +2,8 @@
 
 Phạm vi chủ dự án chọn: lớp, học sinh, danh mục bộ đề; câu hỏi đang ở Google Forms. Không yêu cầu nhập lại câu hỏi/đáp án trong Excel.
 
+**Bổ sung hiện hành:** chủ dự án yêu cầu Import nằm trong từng chức năng Lớp học/Học sinh/Bộ đề, cùng nơi quản lý thêm/sửa/xóa. Đã tách menu/trang danh sách và mẫu riêng; server kiểm tra scope, học sinh dùng lớp đã có mà không ghi thông tin lớp. CRUD vẫn tại GV-01–04, chưa nghiệm thu trong checkpoint này. Mô tả nút nhập tổng ở dưới là mốc triển khai đầu tiên trước điều chỉnh.
+
 ## Hành vi
 
 - Góc giáo viên có nút **Nhập dữ liệu từ Excel**, tải mẫu trống, đọc .xlsx tại client, kiểm tra từng sheet/dòng/cột và xem trước trước khi xác nhận.

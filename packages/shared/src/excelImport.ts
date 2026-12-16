@@ -4,6 +4,8 @@ export interface ImportStudent {className:string;externalId:string;sourceName:st
 export interface ImportTopic {externalId:string;grade:number;subject:string;title:string;formId:string;row:number}
 export interface ImportData {classes:ImportClass[];students:ImportStudent[];topics:ImportTopic[]}
 export interface ImportIssue {sheet:string;row:number;column:string;message:string}
+export type ImportScope='all'|'classes'|'students'|'topics';
+export interface ImportOptions {scope?:ImportScope;existingClasses?:{name:string;grade:number}[]}
 export interface ImportContext {
  classes:{name:string;grade:number;owned:boolean;students:{externalId:string|null;sourceName:string|null;fullName:string}[]}[];
  topics:{externalId:string}[];
@@ -18,6 +20,7 @@ export function planWorkbookImport(data:ImportData,context:ImportContext){
  }
  for(const student of resolved.students){
   const cls=context.classes.find(c=>c.name===student.className),old=cls?.students.find(s=>s.externalId===student.externalId);
+  if(cls&&!cls.owned)issues.push({sheet:'HocSinh',row:student.row,column:'Mã lớp',message:'Lớp không thuộc quyền quản lý của bạn.'});
   if(old){
    counts.existingStudents++;student.fullName=old.fullName;
    if(!old.sourceName||normalizeImportName(old.sourceName)!==normalizeImportName(student.sourceName))issues.push({sheet:'HocSinh',row:student.row,column:'Mã học sinh',message:'Mã đã thuộc một học sinh khác. Giữ mã và tên gốc khi nhập lại.'});
@@ -44,7 +47,7 @@ export function formIdFromEditLink(value:string):string {
 const headerKey=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
 const clean=(value:unknown)=>typeof value==='string'?value.normalize('NFC').trim().replace(/\s+/g,' '):typeof value==='number'&&Number.isInteger(value)?String(value):'';
 const suffix=(value:number):string=>value>=26?suffix(Math.floor(value/26)-1)+String.fromCharCode(65+value%26):String.fromCharCode(65+value);
-export function parseImportWorkbook(value:unknown):{data:ImportData;issues:ImportIssue[]} {
+export function parseImportWorkbook(value:unknown,options:ImportOptions={}):{data:ImportData;issues:ImportIssue[]} {
  const data:ImportData={classes:[],students:[],topics:[]},issues:ImportIssue[]=[];
  const issue=(sheet:string,row:number,column:string,message:string)=>issues.push({sheet,row,column,message});
  if(!Array.isArray(value)||!value.length){issue('Tệp',1,'','Chọn file mẫu có dữ liệu để nhập.');return {data,issues};}
@@ -56,11 +59,16 @@ export function parseImportWorkbook(value:unknown):{data:ImportData;issues:Impor
   total+=raw.data.length;
  }
  if(total>2000){issue('Tệp',1,'','Mỗi lần nhập tối đa 2000 dòng.');return {data,issues};}
- const classIds=new Set<string>(),studentIds=new Set<string>(),topicIds=new Set<string>(),seenSheets=new Set<string>();
+ const scope=options.scope||'all',target={all:null,classes:'LopHoc',students:'HocSinh',topics:'BoDe'}[scope];
+ const classIds=new Set<string>(scope==='students'?(options.existingClasses||[]).map(c=>c.name):[]),studentIds=new Set<string>(),topicIds=new Set<string>(),seenSheets=new Set<string>();
  for(const sheetName of ['LopHoc','HocSinh','BoDe'] as const){
   const matches=(value as WorkbookSheet[]).filter(sheet=>headerKey(sheet.sheet)===headerKey(sheetName));
   if(matches.length>1){issue(sheetName,1,'','Tên sheet bị trùng.');continue;}
   const sheet=matches[0];if(!sheet)continue;seenSheets.add(sheetName);
+  if(target&&sheetName!==target){
+   if(sheet.data.slice(1).some(row=>row.some(cell=>cell!==null&&cell!==undefined&&cell!=='')))issue(sheetName,2,'','Sheet có dữ liệu thuộc chức năng khác. Dùng file mẫu của chức năng đang mở.');
+   continue;
+  }
   const headers=(sheet.data[0]||[]).map(cell=>headerKey(clean(cell))),positions=IMPORT_HEADERS[sheetName].map(header=>headers.indexOf(headerKey(header)));
   positions.forEach((position,index)=>{if(position<0)issue(sheetName,1,IMPORT_HEADERS[sheetName][index],'Thiếu cột trong file mẫu.');});
   if(positions.includes(-1))continue;
@@ -79,7 +87,7 @@ export function parseImportWorkbook(value:unknown):{data:ImportData;issues:Impor
    }else if(sheetName==='HocSinh'){
     const [className,externalId,sourceName,note]=cells;
     required(0,20);required(1,64);required(2,120);
-    if(!classIds.has(className))issue(sheetName,row,'Mã lớp','Thêm lớp tương ứng vào sheet LopHoc.');
+    if(!classIds.has(className))issue(sheetName,row,'Mã lớp',scope==='students'?'Lớp chưa có. Tạo hoặc nhập lớp ở mục Lớp học trước.':'Thêm lớp tương ứng vào sheet LopHoc.');
     const key=className+'\0'+externalId;
     if(studentIds.has(key))issue(sheetName,row,'Mã học sinh','Mã học sinh trùng trong cùng lớp.');studentIds.add(key);
     if(note.length>1000)issue(sheetName,row,'Ghi chú','Ghi chú tối đa 1000 ký tự.');

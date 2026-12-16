@@ -47,3 +47,20 @@ it('reports duplicate topic codes and never turns a Form link into ready questio
  expect(result.issues.some(issue=>issue.sheet==='BoDe'&&issue.row===3&&issue.column==='Mã đề')).toBe(true);
  expect(Object.hasOwn(result.data.topics[0]||{},'questions')).toBe(false);
 });
+it('imports students against existing classes without requiring or modifying a LopHoc sheet',()=>{
+ const students=book().filter(s=>s.sheet==='HocSinh');
+ const result=parseImportWorkbook(students,{scope:'students',existingClasses:[{name:'4.G1',grade:4}]});
+ expect(result.issues).toEqual([]);expect(result.data.classes).toEqual([]);expect(result.data.students).toHaveLength(2);
+});
+it('rejects populated sheets belonging to another feature instead of silently importing them',()=>{
+ for(const scope of ['classes','students','topics'] as const){
+  const result=parseImportWorkbook(book(),{scope,existingClasses:[{name:'4.G1',grade:4}]});
+  expect(result.issues.some(i=>i.message.includes('chức năng'))).toBe(true);
+ }
+});
+it('allows independent class/topic templates and still rejects unknown student class references',()=>{
+ expect(parseImportWorkbook(book().filter(s=>s.sheet==='LopHoc'),{scope:'classes'}).issues).toEqual([]);
+ expect(parseImportWorkbook(book().filter(s=>s.sheet==='BoDe'),{scope:'topics'}).issues).toEqual([]);
+ const bad=parseImportWorkbook(book().filter(s=>s.sheet==='HocSinh'),{scope:'students',existingClasses:[]});
+ expect(bad.issues.some(i=>i.column==='Mã lớp')).toBe(true);
+});

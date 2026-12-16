@@ -36,6 +36,12 @@
 
 ---
 
+### Bổ sung vị trí Import — chủ dự án chốt 16/12/2026
+
+Import đặt **trong từng chức năng quản lý**: Lớp học có thêm/sửa/xóa/Import lớp; Học sinh có thêm/sửa/xóa/Import học sinh; Bộ đề có quản lý/soạn câu/Import bộ đề. Các chức năng khác có Import về sau theo cùng quy tắc. Không dùng một trang nhập tổng hợp làm lối chính.
+
+Task 2 có mẫu riêng LopHoc/HocSinh, học sinh chỉ tham chiếu lớp đã có. Task 4 có mẫu BoDe để nhập danh mục/link chỉnh sửa Google Forms; câu hỏi/đáp án/điểm/required lấy từ bộ xuất nguồn Forms. Dùng chung parser/preview/receipt nhưng server kiểm tra scope, không ghi dữ liệu khác chức năng từ sheet ngoài phạm vi. Chi tiết tại [EXCEL_IMPORT.md](EXCEL_IMPORT.md). Việc có danh sách/Import không được tính là đã hoàn thành toàn bộ CRUD Task 1–4.
+
 ### Task 1: Quy tắc danh sách học sinh và API lớp, học sinh
 
 **Files:**

@@ -1,6 +1,18 @@
 # Import Excel — bổ sung ngày 16/12/2026
 
-Mục tiêu: giáo viên dùng file .xlsx để đưa dữ liệu vào hệ thống, có mẫu, kiểm tra và xem trước trước khi ghi. Chủ dự án chọn lớp/học sinh và bộ đề, đồng thời xác nhận câu hỏi đang ở Google Forms. V1 có ba sheet LopHoc/HocSinh/BoDe; BoDe chỉ nhập danh mục + link chỉnh sửa Forms. Nội dung/đáp án/điểm/required lấy từ bộ xuất Apps Script của giáo viên, không yêu cầu gõ lại câu trong Excel.
+Mục tiêu: giáo viên dùng file .xlsx để đưa dữ liệu vào hệ thống, có mẫu, kiểm tra và xem trước trước khi ghi. Chủ dự án chọn lớp/học sinh và bộ đề, đồng thời xác nhận câu hỏi đang ở Google Forms. Theo bổ sung mới nhất, **Import đặt trong từng chức năng quản lý**, cùng nơi với các thao tác thêm/sửa/xóa, không dùng một màn nhập tổng hợp làm luồng chính. BoDe chỉ nhập danh mục + link chỉnh sửa Forms. Nội dung/đáp án/điểm/required lấy từ bộ xuất Apps Script của giáo viên, không yêu cầu gõ lại câu trong Excel.
+
+## Vị trí chức năng
+
+| Màn hình | Thao tác quản lý theo kế hoạch | Import và file mẫu |
+|---|---|---|
+| Lớp học | Danh sách, thêm, sửa, xóa lớp theo GV-01/02 | Import lớp học → IC3_LopHoc.xlsx, chỉ sheet LopHoc |
+| Học sinh | Chọn lớp, danh sách, thêm, sửa, xóa, PIN theo GV-01/02 | Import học sinh → IC3_HocSinh.xlsx, chỉ sheet HocSinh; dùng lớp đã có |
+| Bộ đề | Danh sách, thêm, sửa, xóa, soạn câu theo GV-03/04; kho chung chỉ đọc/sao chép | Import bộ đề → IC3_BoDe.xlsx, chỉ sheet BoDe; câu/đáp án từ Forms |
+
+Các chức năng có import về sau theo cùng quy tắc vị trí này. API/parser có thể dùng chung nhưng bắt buộc kiểm tra scope trên server, không chỉ ẩn sheet ở client. File có dữ liệu thuộc chức năng khác bị báo lỗi, không tự ghi hoặc bỏ qua. Mẫu tổng cũ giữ tương thích với phiên nhập đã mở, không còn là nút chính ở Tổng quan.
+
+Hiện đã có danh sách/tìm kiếm/lọc và Import theo chức năng. **CRUD chưa hoàn thành** trong mốc này, tiếp tục tại GV-01–04; không hiển thị nút giả hoặc đánh hoàn tất các task đó.
 
 ## Cấu trúc V1
 
@@ -16,7 +28,7 @@ Chỉ nhận link chỉnh sửa docs.google.com/forms/d/.../edit; link rút gọ
 
 ## Luồng thao tác
 
-1. Tải file mẫu có hướng dẫn/cột bắt buộc/ví dụ. Ví dụ chỉ ở HuongDan; các sheet dữ liệu để trống để tránh nhập nhầm.
+1. Mở chức năng cần nhập, tải file mẫu riêng có hướng dẫn/cột bắt buộc/ví dụ. Ví dụ chỉ ở HuongDan; sheet dữ liệu để trống để tránh nhập nhầm. Khi nhập học sinh, lớp phải được tạo/nhập ở Lớp học trước.
 2. Chọn file .xlsx. Client đọc và kiểm tra định dạng, dòng trống, trường bắt buộc, mã tham chiếu, dữ liệu trùng và kiểu ngày/số. Hiển thị lỗi theo sheet + số dòng + cột, cho sửa file rồi chọn lại.
 3. Xem trước các mục sẽ thêm, giữ nguyên, cập nhật hoặc không thể ghép. Không ghi DB khi vừa chọn file. Chỉ mở nút xác nhận khi không còn lỗi chặn.
 4. Xác nhận nhập. Client gửi các lô nhỏ có khóa idempotency, hiển thị tiến độ theo dữ liệu đã commit, giữ dữ liệu chưa gửi khi mạng lỗi và cho thử lại.
@@ -43,4 +55,4 @@ File mẫu nhập được; lỗi chỉ đúng sheet/dòng/cột; chọn file ch
 
 ## Trạng thái triển khai
 
-Đã có giao diện + API/RPC và [mẫu Excel](../apps/web/public/templates/IC3_Import_v1.xlsx). Xem [bằng chứng và giới hạn](reviews/EXCEL_IMPORT_CHECKPOINT.md). Nhập danh mục BoDe chưa lấy nội dung từ Forms; NT-06/08 còn tiếp tục, không coi link là bộ câu hỏi đã phát được.
+Đã có giao diện + API/RPC, [mẫu lớp](../apps/web/public/templates/IC3_LopHoc.xlsx), [mẫu học sinh](../apps/web/public/templates/IC3_HocSinh.xlsx), [mẫu bộ đề](../apps/web/public/templates/IC3_BoDe.xlsx). Xem [bằng chứng và giới hạn](reviews/EXCEL_IMPORT_CHECKPOINT.md). Nhập danh mục BoDe chưa lấy nội dung từ Forms; [bộ xuất nguồn Forms](../legacy/GOOGLE_FORMS_EXPORT.md) đã chuẩn bị, cần chủ dự án chạy trong Google. NT-06/08 còn tiếp tục, không coi link là bộ câu hỏi đã phát được.

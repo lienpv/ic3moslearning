@@ -3,6 +3,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Workbook,SpreadsheetFile} from '@oai/artifact-tool';
 const root=fileURLToPath(new URL('../../',import.meta.url));
+const scope=process.argv[2]||'all';
+const sheetFor={all:null,classes:'LopHoc',students:'HocSinh',topics:'BoDe'};
+if(!(scope in sheetFor))throw Error('Unknown template scope');
 const wb=Workbook.create();
 const guide=wb.worksheets.add('HuongDan');
 const instructions=[
@@ -26,9 +29,14 @@ const instructions=[
  ['Ví dụ BoDe: DE1 | 4 | Thiết bị | Bàn phím | link chỉnh sửa Forms'],
 ];
 guide.getRange('A1:A18').values=instructions;
+if(scope!=='all'){
+ guide.getRange('A1').values=[['IC3 — MẪU IMPORT '+sheetFor[scope].toUpperCase()]];
+ guide.getRange('A2').values=[['Chỉ điền dữ liệu từ dòng 2 ở sheet '+sheetFor[scope]+'. Các chức năng khác có file mẫu riêng.']];
+ guide.getRange('A3').values=[[scope==='students'?'Lớp phải được tạo/nhập trước ở chức năng Lớp học; không cần thêm sheet LopHoc vào file này.':'Chọn đúng nút Import trong chức năng '+(scope==='classes'?'Lớp học':'Bộ đề')+' để nhập file này.']];
+}
 guide.getRange('A1:A18').format.columnWidth=110;guide.getRange('A1:A18').format.wrapText=true;guide.getRange('A1:A18').format.rowHeight=32;
 const definitions=[['LopHoc',['Mã lớp','Khối','Ghi chú'],[20,12,52]],['HocSinh',['Mã lớp','Mã học sinh','Họ và tên','Ghi chú'],[20,20,40,52]],['BoDe',['Mã đề','Khối','Chủ đề','Tên bộ đề','Link chỉnh sửa Google Forms'],[22,12,32,38,80]]];
-for(const [name,headers,widths]of definitions){
+for(const [name,headers,widths]of definitions.filter(d=>!sheetFor[scope]||d[0]===sheetFor[scope])){
  const s=wb.worksheets.add(name),end=String.fromCharCode(64+headers.length);
  s.getRange(`A1:${end}1`).values=[headers];s.freezePanes.freezeRows(1);s.showGridLines=false;
  s.getRange(`A1:${end}101`).format.font={name:'Arial',size:11,color:'#183C3B'};
@@ -38,9 +46,10 @@ for(const [name,headers,widths]of definitions){
  if(name!=='HocSinh')s.getRange('B2:B101').dataValidation={rule:{type:'list',values:['3','4','5']}};
 }
 guide.showGridLines=false;guide.getRange('A1:A18').format.font={name:'Arial',size:11,color:'#183C3B'};guide.getRange('A1').format.fill='#176D67';guide.getRange('A1').format.font={name:'Arial',size:15,bold:true,color:'#FFFFFF'};
-const target=path.join(root,'apps/web/public/templates/IC3_Import_v1.xlsx');await fs.mkdir(path.dirname(target),{recursive:true});
+const filename={all:'IC3_Import_v1.xlsx',classes:'IC3_LopHoc.xlsx',students:'IC3_HocSinh.xlsx',topics:'IC3_BoDe.xlsx'}[scope];
+const target=path.join(root,'apps/web/public/templates/'+filename);await fs.mkdir(path.dirname(target),{recursive:true});
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save(target);
 await fs.rm(target+'.inspect.ndjson',{force:true});
-const out=path.join(root,'outputs/01a258a2-5e28-7743-983f-e14e5d7a3a10');await fs.mkdir(out,{recursive:true});await fs.copyFile(target,path.join(out,'IC3_Import_v1.xlsx'));
+const out=path.join(root,'outputs/01a258a2-5e28-7743-983f-e14e5d7a3a10');await fs.mkdir(out,{recursive:true});await fs.copyFile(target,path.join(out,filename));
 const png=await wb.render({sheetName:'HuongDan',range:'A1:A10',scale:1,format:'png'});await fs.writeFile(path.join(out,'import_template.png'),new Uint8Array(await png.arrayBuffer()));
 console.log('Created blank IC3 import template (4 sheets).');
