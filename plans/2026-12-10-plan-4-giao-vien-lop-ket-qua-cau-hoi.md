@@ -44,6 +44,8 @@ Task 2 có mẫu riêng LopHoc/HocSinh, học sinh chỉ tham chiếu lớp đã
 
 ### Task 1: Quy tắc danh sách học sinh và API lớp, học sinh
 
+**Ưu tiên cập nhật 16/12:** chủ dự án hoãn chuyển lớp/chuyển trường (PEND-02). Phạm vi hiện hành là CRUD lớp/học sinh, Import, khóa lớp và cấp/in PIN. Các mô tả chuyển lớp phía dưới giữ làm đặc tả để sau, không thuộc nghiệm thu đợt này. Nền enrollment/attendance tối thiểu được đưa sớm vào migration 00117 để gán ngày bắt đầu học và chặn xóa lịch sử; migration 004 tái sử dụng, không tạo trùng. API cơ bản không còn chờ toàn bộ import điểm danh DD-02. Giao diện riêng không chờ DD-06; nút thêm học sinh trong trang điểm danh được thực hiện khi làm DD-06.
+
 **Files:**
 - Create: `packages/shared/src/students.ts`, `supabase/functions/api/routes/classes.ts`, `supabase/functions/api/routes/students.ts`
 - Modify: `packages/shared/src/index.ts`, `supabase/functions/api/app.ts`
@@ -60,7 +62,7 @@ Task 2 có mẫu riêng LopHoc/HocSinh, học sinh chỉ tham chiếu lớp đã
   - `POST /api/teacher/classes/:id/students {text: string}` → 201 `{ added: { id, fullName, note, pin: string }[]; skipped: string[] }` (mỗi dòng `Họ tên ; Ghi chú`; nhóm tên trùng dùng `Tên A`, `Tên B`, `Tên C`… theo thứ tự thêm, đồng bộ `name_key` nhưng giữ nguyên id của em cũ; mỗi em mới có giai đoạn học từ hôm nay và PIN mới, PIN rõ chỉ trả lần này). Bổ sung test tên trùng A/B/C, nhập thêm lần sau không đánh lại hậu tố em đã có.
   - `PUT /api/teacher/students/:id {fullName?, note?}` → 204 (đổi tên giữ nguyên lịch sử vì lịch sử gắn với `id`).
   - `DELETE /api/teacher/students/:id` → 204, hoặc 409 khi em có bài nộp (thông báo hướng dẫn dùng "Nghỉ học" ở điểm danh).
-  - `POST /api/teacher/students/:id/move {classId}` → `{ id: string; pin: string }` (tạo em mới ở lớp đích với giai đoạn từ hôm nay và PIN mới; kết thúc giai đoạn học ở lớp cũ vào hôm nay; lớp đích phải cùng giáo viên).
+  - **PEND-02 — phát triển sau:** `POST /api/teacher/students/:id/move {classId}` → `{ id: string; pin: string }` (tạo em mới ở lớp đích với giai đoạn từ hôm nay và PIN mới; kết thúc giai đoạn học ở lớp cũ vào hôm nay; lớp đích phải cùng giáo viên). Hiện không có endpoint/nút chuyển lớp hoặc chuyển trường.
   - `POST /api/teacher/students/:id/pin/reset` → `{ pin: string }`.
   - Đây là cách cấp lại khi mất bản in/tệp PIN: chỉ đổi PIN của đúng học sinh được chọn; PIN mới phải khác PIN cũ, PIN cũ hết hiệu lực. Không đọc lại PIN rõ từ CSDL và không tự chuyển thao tác thành đặt lại cả lớp. Giữ nguyên id, lớp, bài nộp và điểm danh của em.
 
@@ -68,6 +70,8 @@ Task 2 có mẫu riêng LopHoc/HocSinh, học sinh chỉ tham chiếu lớp đã
 - [ ] **Step 2: Chạy** npm run test:shared và npm run test:api → FAIL.
 - [ ] **Step 3: Cài đặt** như chữ ký trên; mọi ghi nhiều dòng chạy trong một giao dịch.
 - [ ] **Bổ sung test cấp lại PIN:** giáo viên reset một em → PIN mới đăng nhập được, PIN cũ không được; pin_hash/PIN của em khác không đổi, lịch sử của em được reset còn nguyên; giáo viên lớp khác không reset được. Không có endpoint đọc lại PIN cũ.
+- Bổ sung triển khai Edge: dán danh sách theo lô tối đa 5 em, client giữ tiến độ và requestId để retry; mỗi lô là một transaction. Không băm hàng trăm PIN trong một request. PIN thủ công được suy ra bằng HMAC có domain/actor/request/index/counter, lưu DB chỉ hash và metadata receipt; retry trả lại cùng kết quả thao tác, không có thao tác tra PIN cũ theo studentId. Khi đặt lại, kiểm tra PIN mới khác PIN hiện có.
+- Bảo toàn điểm danh gồm cả **có mặt suy ra**: chặn xóa nếu có buổi của lớp trong giai đoạn đang học, kể cả không có dòng absent/unknown trong attendance_marks.
 - [ ] **Step 4: Chạy** → PASS.
 - [ ] **Step 5: Commit** `feat: quản lý lớp và học sinh`.
 

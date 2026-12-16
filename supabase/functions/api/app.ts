@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { ApiDb, ApiConfig } from '../_shared/db.ts';
 import {registerAuth,ApiError} from './routes/auth.ts';
 import {registerExcelImport} from './routes/excelImport.ts';
+import {registerRoster} from './routes/roster.ts';
 export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
   const app = new Hono();
   app.use('/api/*', async (c, next) => {
@@ -21,9 +22,12 @@ export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
   });
   registerAuth(app,{db,config});
   registerExcelImport(app,{db,config});
+  registerRoster(app,{db,config});
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
   app.onError((error, c) => {
     if(error instanceof ApiError)return c.json({error:error.message},error.status);
+    const rosterErrors:Record<string,string>={CLASS_EXISTS:'Tên lớp đã có',NAME_CONFLICT:'Tên hiển thị bị trùng. Hãy đối chiếu hoặc sửa tên trước khi tiếp tục.',CLASS_HAS_HISTORY:'Lớp đã có bài nộp hoặc điểm danh, không xóa được',STUDENT_HAS_HISTORY:'Học sinh đã có bài nộp hoặc điểm danh, không xóa được. Hãy dùng Nghỉ học ở phần điểm danh.'};
+    if(error.message in rosterErrors)return c.json({error:rosterErrors[error.message]},409);
     const codes:Record<string,400|401|403|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
     if(error.message in codes)return c.json({error:'Yêu cầu chưa hợp lệ. Hãy tải lại và thử lại.'},codes[error.message]);
     return c.json({error:'Chưa xử lý được yêu cầu. Vui lòng thử lại.'},500);

@@ -595,12 +595,12 @@
       "id": "GV-01",
       "phase": "Quản lý của giáo viên",
       "code": "GV",
-      "title": "Quản lý lớp, học sinh, chuyển lớp và PIN",
+      "title": "Quản lý lớp, học sinh và PIN",
       "deps": [
-        "DD-02",
+        "NT-02",
         "NT-04"
       ],
-      "check": "Tên trùng A/B ổn định; giữ lịch sử khi chuyển lớp; reset PIN đúng một em.",
+      "check": "Thêm/sửa/xóa có kiểm tra lịch sử; tên trùng A/B ổn định; reset PIN đúng một em. Chuyển lớp/trường PEND-02.",
       "source": "P4/1",
       "status": "Chưa làm",
       "owner": "",
@@ -615,10 +615,9 @@
       "code": "GV",
       "title": "Làm màn lớp, học sinh và in PIN",
       "deps": [
-        "GV-01",
-        "DD-06"
+        "GV-01"
       ],
-      "check": "Dán danh sách có xem trước; in PIN một lần; lỗi xóa/chuyển lớp rõ ràng.",
+      "check": "Dán danh sách có xem trước, retry không trùng; in/tải PIN; lỗi xóa rõ ràng. Nhúng nút trong điểm danh làm cùng DD-06.",
       "source": "P4/2",
       "status": "Chưa làm",
       "owner": "",

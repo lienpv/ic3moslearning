@@ -36,8 +36,9 @@ Cập nhật mới nhất 16/12: chủ dự án chọn dùng trực tiếp CSDL 
 | Mã | Hạng mục | Trạng thái | Khi xem xét lại | Xử lý hiện tại |
 |---|---|---|---|---|
 | PEND-01 | Lập và duyệt lịch học bù theo ngày (`meta/lhb`) | Pending — chủ dự án chốt 15/12/2026 | Hệ thống ổn định và chủ dự án cập nhật rule | Giữ dữ liệu nguồn để đối chiếu; chưa triển khai UI/tính toán hoặc nhập thành lịch có hiệu lực. Chia task sau khi chốt rule; không chặn CB-01. |
+| PEND-02 | Chuyển lớp, chuyển trường | Để sau — chủ dự án chốt 16/12/2026 | Các chức năng chính đã đưa vào hoạt động ổn định | Bỏ khỏi phạm vi GV-01/GV-02 hiện hành; không có endpoint/nút chuyển lớp/trường. Giữ đặc tả chuyển hồ sơ và lịch sử để quay lại sau. |
 
-PEND-01 chưa được tính vào số task hoặc phần trăm hoàn thành trong Excel. Ghi chú CB-01 trong Excel dẫn tới quyết định này.
+PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành. GV-01/GV-02 đã điều chỉnh tên/phạm vi/phụ thuộc trong JSON và workbook, giữ nguyên mã task và tiến độ đã ghi. GV-01 dùng NT-02/04 và nền bảng bảo vệ lịch sử; GV-02 dùng GV-01. Nút thêm học sinh trên màn điểm danh làm cùng DD-06, đối chiếu dữ liệu cũ thật vẫn thuộc NT-08/VH-04.
 
 | Giai đoạn | Số task | Đã hoàn tất |
 |---|---:|---:|
