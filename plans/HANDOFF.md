@@ -2,7 +2,7 @@
 
 **Đã tiếp tục ngày 16/12/2026 theo yêu cầu chủ dự án.** Trạng thái mới nhất ở [nhật ký](reviews/IMPLEMENTATION_LOG.md), [HS-01](reviews/HS-01-grading-checkpoint.md) và bảng tiến độ. Các ghi chú tạm dừng/CLI chưa kết nối trong tài liệu này giữ để đối chiếu mốc 15/12.
 
-Bản khung hiện đã online tại https://ic3moslearning.pages.dev ; [bằng chứng và phạm vi](reviews/CLOUD_PREVIEW_VERIFICATION.md). **Chủ dự án đã đăng nhập và đổi mật khẩu thành công ngày 16/12**; dùng mật khẩu cá nhân, không chạy lại lệnh xem mật khẩu tạm. Import đã chuyển vào từng chức năng, xem [checkpoint mới](reviews/FEATURE_IMPORT_CHECKPOINT.md); bộ xuất nguồn Forms và các task NT-06/08/GV-02 đang làm. Code/CLI tokens/pepper không được dùng thay mật khẩu cá nhân để đăng nhập ứng dụng. Phần dưới là mốc bàn giao 15/12, các trạng thái cũ không thay thế nhật ký hiện hành.
+Bản hiện đã online tại https://ic3moslearning.pages.dev ; [bằng chứng và phạm vi](reviews/CLOUD_PREVIEW_VERIFICATION.md). **Chủ dự án đã đăng nhập và đổi mật khẩu thành công ngày 16/12**; dùng mật khẩu cá nhân, không chạy lại lệnh xem mật khẩu tạm. Import đã chuyển vào từng chức năng; CRUD lớp/học sinh, khóa lớp và cấp/in PIN đã hoàn thiện tại [checkpoint quản lý](reviews/ROSTER_MANAGEMENT_CHECKPOINT.md). Tổng 12/63 task xong; NT-06/08 tiếp tục, chuyển lớp/trường PEND-02. Code/CLI tokens/pepper không được dùng thay mật khẩu cá nhân để đăng nhập ứng dụng. Phần dưới là mốc bàn giao 15/12, các trạng thái cũ không thay thế nhật ký hiện hành.
 
 Tạm dừng theo yêu cầu chủ dự án sau checkpoint này. Chưa triển khai bản online, chưa nhập dữ liệu học sinh thật. Kho: https://github.com/lienpv/ic3moslearning, nhánh `feat/first-playable`. Nhánh kế thừa commit khởi tạo của `main`; không đổi nhánh `main`.
 

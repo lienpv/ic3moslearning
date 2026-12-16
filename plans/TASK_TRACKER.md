@@ -15,7 +15,9 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 ## Tổng hợp tiến độ
 
-**Hiện hành 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **10/63 task hoàn tất:** CB-01–04, NT-01–05 và HS-01. Chủ dự án đã đăng nhập/đổi mật khẩu thành công, metadata cloud xác nhận must_change_password=false. Suite nền **46/46 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Bổ sung [import Excel](EXCEL_IMPORT.md) để đưa dữ liệu vào nhanh hơn. Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
+**Hiện hành:** quản lý lớp/học sinh thiết yếu đã online: thêm/sửa/xóa, khóa lớp, dán danh sách, Import, cấp lại một PIN và in/tải PIN. **12/63 task hoàn tất**, thêm GV-01/GV-02 theo phạm vi ưu tiên đã bỏ chuyển lớp/trường; NT-06/08 tiếp tục vì chưa có nguồn thật. **86/86 tests**, typecheck/Pages build và Chrome/PDF thật qua. [Bằng chứng](reviews/ROSTER_MANAGEMENT_CHECKPOINT.md). Tiếp theo ưu tiên luồng làm/nộp bài và dữ liệu Forms; các mục chậm sử dụng ở PEND-02.
+
+**Mốc khung online đầu ngày 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **10/63 task hoàn tất:** CB-01–04, NT-01–05 và HS-01. Chủ dự án đã đăng nhập/đổi mật khẩu thành công, metadata cloud xác nhận must_change_password=false. Suite nền **46/46 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Bổ sung [import Excel](EXCEL_IMPORT.md) để đưa dữ liệu vào nhanh hơn. Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
 
 Tiến độ thực tế hiện xem tại Excel và [nhật ký triển khai cuốn chiếu](reviews/IMPLEMENTATION_LOG.md). CB-01/CB-03/CB-04 đã có hồ sơ đủ tiêu chí; CB-02 đã có tài khoản, project Singapore và Supabase CLI, còn Cloudflare CLI và cấu hình cloud. Bản local đăng nhập chạy được; chưa có luồng làm/nộp bài hoặc dữ liệu thật.
 
@@ -46,11 +48,11 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 | NT — Nền tảng | 9 | 5 |
 | HS — Học sinh làm bài | 10 | 1 |
 | DD — Điểm danh và thời khóa biểu | 8 | 0 |
-| GV — Quản lý của giáo viên | 10 | 0 |
+| GV — Quản lý của giáo viên | 10 | 2 |
 | AI — Bấm hình và AI | 9 | 0 |
 | THI — Chế độ thi | 9 | 0 |
 | VH — Triển khai và nghiệm thu | 4 | 0 |
-| **Tổng** | **63** | **10** |
+| **Tổng** | **63** | **12** |
 
 ## Trình tự và các mốc kiểm tra
 
@@ -118,8 +120,8 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 
 | Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
 |---|---|---|---|---|
-| GV-01 | Quản lý lớp, học sinh, chuyển lớp và PIN | DD-02, NT-04 | Tên trùng A/B ổn định; giữ lịch sử khi chuyển lớp; reset PIN đúng một em. | P4/1 |
-| GV-02 | Làm màn lớp, học sinh và in PIN | GV-01, DD-06 | Dán danh sách có xem trước; in PIN một lần; lỗi xóa/chuyển lớp rõ ràng. | P4/2 |
+| GV-01 | Quản lý lớp, học sinh và PIN | NT-02, NT-04 | CRUD bảo vệ lịch sử; tên trùng A/B ổn định; reset PIN đúng một em. Chuyển lớp/trường PEND-02. | P4/1 |
+| GV-02 | Làm màn lớp, học sinh và in PIN | GV-01 | Dán danh sách có xem trước/retry; tải/in PIN; lỗi xóa rõ ràng. Nút nhúng điểm danh làm cùng DD-06. | P4/2 |
 | GV-03 | Tạo API chủ đề, câu hỏi riêng và sao chép | GV-01, NT-07, HS-02 | Kho chung chỉ đọc/sao chép; required mặc định; thiếu đáp án không lưu. | P4/3 |
 | GV-04 | Làm màn soạn câu hỏi và cờ Bắt buộc | GV-02, GV-03 | Soạn MC/CB/Grid có ảnh; giữ lựa chọn khi lỗi; xem kho chung không sửa được. | P4/4 |
 | GV-05 | Tạo RPC giao/sửa/sao chép nhiệm vụ | GV-03, HS-07 | Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm. | P4/5 |

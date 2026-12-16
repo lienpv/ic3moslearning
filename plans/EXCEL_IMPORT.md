@@ -10,9 +10,9 @@ Mục tiêu: giáo viên dùng file .xlsx để đưa dữ liệu vào hệ th�
 | Học sinh | Chọn lớp, danh sách, thêm, sửa, xóa, PIN theo GV-01/02 | Import học sinh → IC3_HocSinh.xlsx, chỉ sheet HocSinh; dùng lớp đã có |
 | Bộ đề | Danh sách, thêm, sửa, xóa, soạn câu theo GV-03/04; kho chung chỉ đọc/sao chép | Import bộ đề → IC3_BoDe.xlsx, chỉ sheet BoDe; câu/đáp án từ Forms |
 
-Các chức năng có import về sau theo cùng quy tắc vị trí này. API/parser có thể dùng chung nhưng bắt buộc kiểm tra scope trên server, không chỉ ẩn sheet ở client. File có dữ liệu thuộc chức năng khác bị báo lỗi, không tự ghi hoặc bỏ qua. Mẫu tổng cũ giữ tương thích với phiên nhập đã mở, không còn là nút chính ở Tổng quan.
+Các chức năng có import về sau theo cùng quy tắc vị trí này. API/parser có thể dùng chung nhưng bắt buộc kiểm tra scope trên server, không chỉ ẩn sheet ở client. File có dữ liệu thuộc chức năng khác bị báo lỗi, không tự ghi hoặc bỏ qua. Mẫu tổng cũ giữ tương thích với phiên nhập đã mở, không còn là nút chính ở Tổng quan. Cập nhật sau mốc này: CRUD lớp/học sinh và cấp/in PIN đã xong tại [checkpoint quản lý](reviews/ROSTER_MANAGEMENT_CHECKPOINT.md); chuyển lớp/trường PEND-02 theo quyết định mới, CRUD bộ đề còn ở GV-03/04.
 
-Hiện đã có danh sách/tìm kiếm/lọc và Import theo chức năng. **CRUD chưa hoàn thành** trong mốc này, tiếp tục tại GV-01–04; không hiển thị nút giả hoặc đánh hoàn tất các task đó.
+Hiện đã có danh sách/tìm kiếm/lọc, Import theo chức năng và CRUD lớp/học sinh/cấp-in PIN tại GV-01/02. CRUD bộ đề tiếp tục tại GV-03/04; chuyển lớp/trường PEND-02. Không hiển thị nút giả cho phần chưa làm.
 
 ## Cấu trúc V1
 

@@ -28,3 +28,5 @@ Chủ dự án yêu cầu ưu tiên chạy sớm và hoãn chuyển lớp/chuy�
 - Local full stack đã phục hồi bằng container có sẵn, localhost hiện không còn bị chuyển sang ApprovedWebList. Không chỉnh/bỏ qua bộ lọc máy. Test cleanup được sửa thứ tự xóa buổi trước lớp; đã dọn đúng một trường fixture còn sót trên local, không tác động cloud.
 
 Triển khai cloud và checkpoint Git ghi trong IMPLEMENTATION_LOG.md sau khi kiểm tra thật. Chưa nghiệm thu tải 130 em, làm/nộp bài, dữ liệu Forms/legacy thật; các việc đó tiếp tục theo ưu tiên chạy sớm.
+
+Đã deploy migration/Edge và Pages `f4afa442` từ checkpoint `dd9970a`. HTTPS địa chỉ ổn định xác nhận health 200/DB true, frontend mới, API lớp/PIN chưa đăng nhập 401, chuyển lớp 404. Đọc cloud chỉ metadata xác nhận RPC riêng và RLS=true; không tạo dữ liệu giả hoặc đăng nhập tài khoản cá nhân. GV-01/GV-02 được đánh hoàn tất trong workbook theo phạm vi ưu tiên hiện hành; công thức phụ thuộc và các dòng kế thừa đã tái tính, tổng 12/63, không chỉ sửa nhãn phụ thuộc ở cột F.
