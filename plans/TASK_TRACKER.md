@@ -15,7 +15,7 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 ## Tổng hợp tiến độ
 
-**Hiện hành 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **8/63 task hoàn tất:** CB-01–04, NT-01/02/04 và HS-01. NT-03/05 chờ chủ dự án đổi mật khẩu đầu tiên. Suite cuối **41/41 tests**, typecheck/build qua; [bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
+**Hiện hành 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **8/63 task hoàn tất:** CB-01–04, NT-01/02/04 và HS-01. NT-03/05 chờ chủ dự án đổi mật khẩu đầu tiên. Suite cuối **44/44 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
 
 Tiến độ thực tế hiện xem tại Excel và [nhật ký triển khai cuốn chiếu](reviews/IMPLEMENTATION_LOG.md). CB-01/CB-03/CB-04 đã có hồ sơ đủ tiêu chí; CB-02 đã có tài khoản, project Singapore và Supabase CLI, còn Cloudflare CLI và cấu hình cloud. Bản local đăng nhập chạy được; chưa có luồng làm/nộp bài hoặc dữ liệu thật.
 

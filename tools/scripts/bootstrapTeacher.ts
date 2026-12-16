@@ -7,6 +7,7 @@ import {parseArgs} from 'node:util';
 import {hashSecret} from '../../supabase/functions/_shared/password.ts';
 import {firstTeacherSql} from './firstTeacherSql.ts';
 import {withOperatorLock} from './operatorLock.ts';
+import {readBootstrapUsers,requireInitialPassword} from './bootstrapAccount.ts';
 
 const {values}=parseArgs({options:{username:{type:'string'},school:{type:'string'},'show-temporary-password':{type:'boolean',default:false}}});
 const username=values.username?.trim();
@@ -24,7 +25,7 @@ const credential=new Entry(service,'teacher-temp:'+username);
 const cli=path.resolve('node_modules/supabase/dist/supabase.js');
 const scratch=path.resolve('.superpowers/sdd/first-playable');
 mkdirSync(scratch,{recursive:true});
-function query(sql:string,readOnly=true):{rows?:{username:string;must_change_password:boolean}[]} {
+function query(sql:string,readOnly=true):unknown {
  const file=path.join(scratch,'operator-'+randomUUID()+'.sql');
  writeFileSync(file,sql,{mode:0o600,flag:'wx'});
  try {
@@ -34,10 +35,10 @@ function query(sql:string,readOnly=true):{rows?:{username:string;must_change_pas
  finally{unlinkSync(file);}
 }
 await withOperatorLock(project,async()=>{
-const users=query('select username,must_change_password from public.users order by username').rows||[];
+const users=readBootstrapUsers(query('select username,must_change_password from public.users order by username'));
 const existing=users.find(user=>user.username===username);
 if(values['show-temporary-password']){
- if(!existing?.must_change_password)throw Error('No initial password to display; existing passwords are never reset.');
+ requireInitialPassword(users,username);
  const password=credential.getPassword();
  if(!password)throw Error('Temporary password is not in this computer’s credential store.');
  // This opt-in mode is for the owner to run in their private terminal, never an agent log.

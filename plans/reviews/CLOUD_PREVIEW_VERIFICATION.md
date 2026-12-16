@@ -30,3 +30,5 @@ Tài khoản giáo viên đầu tiên đã được tạo theo thông tin chủ 
 Công cụ operator bootstrap chỉ thêm teacher đầu tiên nếu chưa có user, bắt buộc đổi mật khẩu và không reset tài khoản đã có. Rà soát phát hiện race giữa hai tiến trình ghi keyring; đã bổ sung khóa độc quyền theo project trong temp của cùng tài khoản máy, bao quanh đọc trạng thái/credential/ghi DB. Regression RED 2 fail/1 pass → GREEN 3/3; SQL bootstrap 3/3; **suite cuối 41/41 trong 12 tệp**, typecheck qua. Nếu process bị cưỡng bức dừng, lock còn lại phải được operator kiểm tra trước khi dọn, không tự hết hạn giữa một thao tác thật.
 
 Mật khẩu tạm không ghi Git hoặc log mặc định; chủ máy tự xem trong terminal riêng qua chế độ opt-in. Không tự tạo lớp/đề hoặc giả dữ liệu thật để làm đầy màn hình.
+
+Cập nhật công cụ xem mật khẩu 16/12: sau báo lỗi, DB vẫn cho biết tài khoản chờ đổi mật khẩu. Chưa tái hiện lỗi ban đầu; lệnh thực đã exit 0 ở cả thư mục chính và junction, đầu ra mật khẩu được hủy trong kiểm tra. Công cụ nay phân biệt lỗi thiếu tài khoản/đã đổi mật khẩu và từ chối JSON CLI không đúng định dạng; regression RED→GREEN, suite **44/44**, typecheck qua. NT-03/05 vẫn chờ người dùng đổi mật khẩu.
