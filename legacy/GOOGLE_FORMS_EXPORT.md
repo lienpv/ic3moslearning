@@ -6,7 +6,7 @@
 
 1. Mở dự án giáo viên cũ trong Apps Script bằng tài khoản đang có quyền chỉnh sửa Forms.
 2. Tạo file script mới tên `GoogleFormsExport`, dán nội dung file đi kèm. Giữ nguyên các file cũ: công cụ dùng hai helper đọc `apiGet` và `fbGetDoc` đã có.
-3. Nếu muốn xuất thử một bộ đề trước, điền mã đề trong `IC3_EXPORT_ONLY_IDS = ['MA_DE'];`; để `[]` sẽ lấy tất cả danh mục cũ. Với Form chưa có trong danh mục cũ, khai báo ở `IC3_EXPORT_EXTRA_FORMS` theo ví dụ trong file.
+3. Với Sheet Topic/Students chủ dự án đã cung cấp, điền ID vào `IC3_EXPORT_SOURCE_SHEET_ID`: công cụ đọc danh mục và danh sách trực tiếp từ Sheet, không dùng danh mục Firestore. Bản riêng đã điền sẵn ở `data/export/GoogleFormsExport-ready.gs` (Git bỏ qua). Để trống ID thì dùng danh mục cũ. Nếu muốn xuất thử một bộ đề trước, điền mã đề trong `IC3_EXPORT_ONLY_IDS = ['MA_DE'];`; để `[]` sẽ lấy tất cả mục nguồn đã chọn. Với Form chưa có trong danh mục, khai báo ở `IC3_EXPORT_EXTRA_FORMS` theo ví dụ trong file.
 4. Chọn hàm **IC3ExportFormsStart** và bấm Run. Không cần deploy lại webapp cũ. Google có thể yêu cầu xác nhận quyền tài khoản để đọc Forms và tạo thư mục xuất trên Drive; manifest cũ đã có Forms/Drive scope.
 5. Chạy **IC3ExportFormsContinue** nhiều lần đến khi log có `status: DONE` hoặc `DONE_WITH_WARNINGS`. Mỗi lần tối đa 12 bước/90 giây trước khi bắt đầu bước mới; một lời gọi Google có thể lâu hơn. Không chạy đồng thời nhiều cửa sổ.
 6. Mở `folderUrl` trong log, tải thư mục xuất về `data/export/`. Giữ riêng dữ liệu thật; thư mục này bị Git bỏ qua. Không gửi token, FB_KEY, mật khẩu hoặc Script Properties qua chat.
@@ -15,7 +15,7 @@ Chạy **IC3ExportFormsStatus** để xem tiến độ/link thư mục. Nếu g�
 
 ## Dữ liệu xuất
 
-- `source-meta.json`: danh mục đề/phiên bản nguồn tại lúc bắt đầu.
+- `source-meta.json`: danh mục đề/phiên bản nguồn tại lúc bắt đầu; khi dùng Sheet có thêm danh sách học sinh nguồn. Hash kiểm tra nguồn bao gồm danh sách này.
 - `form-0001.json`, …: topic, nguyên tài liệu Forms API (cả đáp án/điểm/cờ required, kể cả câu chưa hỗ trợ), thứ tự/ID/loại mục của FormApp và liên kết ảnh.
 - `assets/{sha256}.json`: MIME + ảnh dạng data URI, dùng lại file khi nội dung giống nhau. Mục ảnh lỗi có trạng thái failed; câu hỏi gốc vẫn được giữ.
 - `manifest.json`: run ID, thời điểm, timezone, số mục/ảnh, checksum từng file, danh sách cảnh báo, phiên bản và phạm vi fingerprint. Không coi hash các helper đọc là hash toàn dự án đang deploy.
@@ -25,7 +25,7 @@ Không tự chia sẻ thư mục hoặc gọi API ghi Forms/Firebase. Ảnh URL 
 
 ## Phạm vi nghiệm thu
 
-7 kiểm thử mô phỏng Apps Script đã kiểm tra bảo toàn nguồn/câu chưa hỗ trợ, không xuất secret, resume không trùng file, khóa chạy đồng thời, đổi metadata/Forms revision, ảnh đọc lỗi và phục hồi manifest khi lần ghi cuối bị lỗi. **Chưa chạy với tài khoản Google hoặc dữ liệu thật.**
+8 kiểm thử mô phỏng Apps Script đã kiểm tra bảo toàn nguồn/câu chưa hỗ trợ, không xuất secret, resume không trùng file, khóa chạy đồng thời, đổi metadata/Forms revision, ảnh đọc lỗi, phục hồi manifest khi lần ghi cuối bị lỗi và chế độ Sheet không gọi Firestore. **Chưa chạy bộ xuất này với tài khoản Google hoặc Forms thật.** Danh sách học sinh/danh mục trong Sheet đã được nhập bằng công cụ riêng; xem [checkpoint nguồn](../plans/reviews/QUIZ_SOURCE_CHECKPOINT.md).
 
 Đây là **kho nguồn Forms**, chưa phải JSON đã chuẩn hóa của importer, chưa nhập câu hỏi lên web và chưa xuất lịch sử bài nộp/Sheets/các collection Firestore. NT-06 vẫn đang làm; cần nguồn thật và phần đối chiếu lịch sử để hoàn tất. Bộ xuất toàn bộ trong kế hoạch vẫn là công việc tiếp theo; không thay thế bằng việc đánh dấu NT-06 hoàn tất.
 

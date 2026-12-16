@@ -11,6 +11,7 @@ function harness(options:{assets?:number;imageFailure?:boolean}={}){
  const blob={getContentType:()=> 'image/png',getBytes:()=>[1,2,3]};
  const item=(id:number,type:string)=>({getId:()=>id,getTitle:()=>type==='IMAGE'?'Hình minh họa':'Câu hỏi',getType:()=>type,asImageItem:()=>({getImage:()=>blob})});
  const api={PropertiesService:{getScriptProperties:()=>({getProperty:(key:string)=>props.get(key)||null,setProperty:(key:string,value:string)=>props.set(key,value)})},LockService:{getScriptLock:()=>({tryLock:()=>!busy,releaseLock:()=>{}})},DriveApp:{createFolder:(name:string)=>{const id='d'+next++;folders.set(id,{name,parent:''});return folder(id);},getFolderById:folder,getFileById:file},Utilities:{getUuid:()=> 'run-'+next++,DigestAlgorithm:{SHA_256:'SHA_256'},Charset:{UTF_8:'UTF_8'},computeDigest:(_:unknown,text:string)=>[...createHash('sha256').update(text).digest()],base64Encode:(bytes:number[])=>Buffer.from(bytes).toString('base64')},FormApp:{ItemType:{IMAGE:'IMAGE'},openById:()=>({getItems:()=>[item(99,'IMAGE'),item(101,'MULTIPLE_CHOICE'),item(102,'TEXT')],getItemById:(id:number)=>item(id,'IMAGE')})},UrlFetchApp:{fetch:()=>({getResponseCode:()=>options.imageFailure?403:200,getBlob:()=>blob})},ScriptApp:{getOAuthToken:()=> 'DO_NOT_EXPORT_OAUTH_TOKEN'},fbGetDoc:(path:string)=>path==='meta/topics'?{list:[topic]}:{quiz:version},apiGet:getApi,console:{log:()=>{}},Date,JSON,Object,Array,Number,String,RegExp,Error,encodeURIComponent};
+ Object.assign(api,{SpreadsheetApp:{openById:()=>({getSheetByName:(name:string)=>({getDataRange:()=>({getValues:()=>name==='Topic'?[['Khối','Chủ đề','Test','Link Form','Mã','Type'],[4,topic.cd,topic.t,'https://docs.google.com/forms/d/'+topic.fid+'/edit',topic.id,0]]:[['Lớp','Họ và tên'],['4.2','Synthetic student']]})})})}});
  const context=vm.createContext(api);const source=fs.readFileSync('legacy/GoogleFormsExport.gs','utf8');vm.runInContext(source,context);
  const call=(code:string)=>vm.runInContext(code,context);
  const state=()=>{const pointer=JSON.parse(props.get('IC3_FORMS_EXPORT_V1')!);return JSON.parse(files.get(pointer.stateFileId)!.text);};
@@ -50,4 +51,9 @@ it('repairs the archive manifest when final state persisted but its following ma
  expect(()=>h.call('IC3ExportFormsContinue()')).toThrow('Synthetic manifest failure');expect(h.state().status).toBe('DONE');
  const manifest=()=>JSON.parse([...h.files.values()].find(f=>f.name==='manifest.json')!.text);
  expect(manifest().status).toBe('RUNNING');h.call('IC3ExportFormsContinue()');expect(manifest().status).toBe('DONE');
+});
+it('can read the supplied Sheet schema without relying on Firestore metadata',()=>{
+ const h=harness();h.call("IC3_EXPORT_SOURCE_SHEET_ID='SYNTHETIC_SHEET';fbGetDoc=function(){throw Error('Do not read Firestore in Sheet mode');};");
+ h.call('IC3ExportFormsStart()');for(let i=0;i<12&&h.state().status==='RUNNING';i++)h.call('IC3ExportFormsContinue()');expect(h.state().status).toBe('DONE');
+ const meta=JSON.parse([...h.files.values()].find(f=>f.name==='source-meta.json')!.text);expect(meta.students).toHaveLength(1);expect(meta.topics[0].fid).toBe('FORM_ID_12345');expect(meta.version.source).toBe('google-sheet');
 });

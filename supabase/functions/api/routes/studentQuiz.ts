@@ -1,0 +1,60 @@
+import type {Hono,Context} from 'hono';
+import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
+import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {ApiError} from './auth.ts';
+import {assertQuizReady,gradeAttempt,type QuestionRow} from '../grading/grade.ts';
+import {validateStudentAnswers} from '../../../../packages/shared/src/index.ts';
+import type {PublicQuizQuestion,StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz.ts';
+interface FullQuestion extends QuestionRow{body:string;image:string|null;required:boolean;contentHash:string}
+interface Snapshot{topic:StudentAttempt['topic'];questions:FullQuestion[]}
+interface PrivateAttempt extends Omit<StudentAttempt,'questions'|'topic'>{snapshot:Snapshot}
+const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
+async function body(c:Context):Promise<Record<string,unknown>>{
+ try{const reader=c.req.raw.body?.getReader(),chunks:Uint8Array[]=[];let size=0;if(reader)while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();throw Error();}chunks.push(value);}
+  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}const value=JSON.parse(new TextDecoder().decode(bytes)||'{}');if(!record(value))throw Error();return value;
+ }catch{throw new ApiError(400,'Dữ liệu bài làm chưa hợp lệ.');}
+}
+function ready(snapshot:Snapshot){
+ assertQuizReady(snapshot.questions);
+ if(!snapshot.questions.every(q=>typeof q.body==='string'&&q.body.trim()&&typeof q.required==='boolean'))throw Error('QUIZ_NOT_READY');
+ // Private Storage signing is the next milestone. Never silently omit inaccessible media.
+ if(snapshot.questions.some(q=>q.image||q.options.some(o=>(o as {image?:unknown}).image)))throw Error('QUIZ_MEDIA_NOT_READY');
+}
+function publicQuestions(snapshot:Snapshot):PublicQuizQuestion[]{return snapshot.questions.map(q=>({id:q.id,qtype:q.qtype,body:q.body,required:q.required,image:null,options:q.options.map((o,i)=>({i,text:o.text,image:null})),rows:q.rows?.map((row,i)=>({i,text:row.text}))??null}));}
+function checkAnswers(snapshot:Snapshot,value:unknown,complete:boolean):asserts value is Record<string,unknown>{
+ if(!record(value)||Object.keys(value).some(key=>!snapshot.questions.some(q=>q.id===key)))throw new ApiError(400,'Đáp án có câu hỏi hoặc định dạng chưa hợp lệ.');
+ const result=validateStudentAnswers(snapshot.questions,value);
+ if(result.invalidQuestionIds.length)throw new ApiError(400,'Đáp án có lựa chọn chưa hợp lệ.');
+ if(complete&&result.missingQuestionIds.length)throw new ApiError(400,'Em hãy trả lời đầy đủ các câu bắt buộc trước khi nộp.');
+}
+export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
+ async function auth(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Em cần đăng nhập lại.');return tokenHash(token);}
+ async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{const value=await db.rpc<T&{error?:string}>(name,args);if(value?.error)throw Error(value.error);return value;}
+ const topic=(value:unknown)=>{if(typeof value!=='string'||!value||value.length>200)throw new ApiError(400,'Bộ đề chưa hợp lệ.');return value;};
+ const attempt=(value:unknown)=>{if(!uuid(value))throw new ApiError(400,'Lượt làm bài chưa hợp lệ.');return value.toLowerCase();};
+ app.get('/api/student/topics',async c=>c.json(await rpc('student_topics',{p_token_hash:await auth(c)})));
+ app.post('/api/student/topics/:id/start',async c=>{
+  const hash=await auth(c),input=await body(c),topicId=topic(c.req.param('id'));
+  if(input.fresh!==undefined&&typeof input.fresh!=='boolean')throw new ApiError(400,'Lựa chọn bắt đầu lại chưa hợp lệ.');
+  const requestId=attempt(input.requestId??crypto.randomUUID()),fresh=input.fresh===true;
+  const source=await rpc<{snapshot:Snapshot;hash:string}>('student_quiz_source',{p_token_hash:hash,p_topic_id:topicId,p_fresh:fresh,p_request_id:requestId});ready(source.snapshot);
+  const result=await rpc<PrivateAttempt>('student_start',{p_token_hash:hash,p_topic_id:topicId,p_fresh:fresh,p_request_id:requestId,p_expected_hash:source.hash});
+  const {snapshot,...publicAttempt}=result;return c.json({...publicAttempt,topic:snapshot.topic,questions:publicQuestions(snapshot)} satisfies StudentAttempt);
+ });
+ app.put('/api/student/drafts/:id',async c=>{
+  const hash=await auth(c),input=await body(c),topicId=topic(c.req.param('id')),attemptId=attempt(input.attemptId);
+  if(!Number.isSafeInteger(input.seq)||(input.seq as number)<1)throw new ApiError(400,'Thứ tự lưu nháp chưa hợp lệ.');
+  const data=await rpc<{snapshot:Snapshot;result?:SubmissionResult}>('student_attempt_data',{p_token_hash:hash,p_attempt_id:attemptId,p_topic_id:topicId});
+  if(data.result)throw Error('ATTEMPT_FINISHED');checkAnswers(data.snapshot,input.answers,false);
+  await rpc('student_draft',{p_token_hash:hash,p_attempt_id:attemptId,p_topic_id:topicId,p_answers:input.answers,p_seq:input.seq});return c.body(null,204);
+ });
+ app.post('/api/student/attempts',async c=>{
+  const hash=await auth(c),input=await body(c),attemptId=attempt(input.attemptId),topicId=topic(input.topicId);
+  const data=await rpc<{snapshot:Snapshot;versionId:string;result?:SubmissionResult}>('student_attempt_data',{p_token_hash:hash,p_attempt_id:attemptId,p_topic_id:topicId});
+  if(data.result)return c.json(data.result);checkAnswers(data.snapshot,input.answers,true);
+  if(input.machine!==undefined&&(typeof input.machine!=='string'||input.machine.length>80))throw new ApiError(400,'Số máy chưa hợp lệ.');
+  const graded=gradeAttempt(data.snapshot.questions,input.answers);
+  return c.json(await rpc<SubmissionResult>('student_submit',{p_token_hash:hash,p_attempt_id:attemptId,p_topic_id:topicId,p_version_id:data.versionId,p_answers:input.answers,p_score:graded.score,p_detail:graded.perQuestion,p_machine:typeof input.machine==='string'?input.machine.trim():''}));
+ });
+}

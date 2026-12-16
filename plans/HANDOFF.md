@@ -1,6 +1,6 @@
 # Bàn giao để tiếp tục ở máy nhà — 15/12/2026
 
-**Đã tiếp tục ngày 16/12/2026 theo yêu cầu chủ dự án.** Trạng thái mới nhất ở [nhật ký](reviews/IMPLEMENTATION_LOG.md), [HS-01](reviews/HS-01-grading-checkpoint.md) và bảng tiến độ. Các ghi chú tạm dừng/CLI chưa kết nối trong tài liệu này giữ để đối chiếu mốc 15/12.
+**Đã tiếp tục ngày 16/12/2026 theo yêu cầu chủ dự án.** Trạng thái mới nhất ở [nhật ký](reviews/IMPLEMENTATION_LOG.md), [nguồn Sheet/backend bài làm](reviews/QUIZ_SOURCE_CHECKPOINT.md) và bảng tiến độ. Đã nhập thật 538 học sinh/17 lớp/35 mục bộ đề vào cloud; bộ đề chưa mở vì còn thiếu nội dung Forms. PIN giữ riêng tại `data/pins/`, không đi theo Git. Backend bài làm mới chỉ local; đang chờ quyết định chạy bộ xuất trong Apps Script cũ. Các ghi chú tạm dừng/CLI chưa kết nối trong tài liệu này giữ để đối chiếu mốc 15/12.
 
 Bản hiện đã online tại https://ic3moslearning.pages.dev ; [bằng chứng và phạm vi](reviews/CLOUD_PREVIEW_VERIFICATION.md). **Chủ dự án đã đăng nhập và đổi mật khẩu thành công ngày 16/12**; dùng mật khẩu cá nhân, không chạy lại lệnh xem mật khẩu tạm. Import đã chuyển vào từng chức năng; CRUD lớp/học sinh, khóa lớp và cấp/in PIN đã hoàn thiện tại [checkpoint quản lý](reviews/ROSTER_MANAGEMENT_CHECKPOINT.md). Tổng 12/63 task xong; NT-06/08 tiếp tục, chuyển lớp/trường PEND-02. Code/CLI tokens/pepper không được dùng thay mật khẩu cá nhân để đăng nhập ứng dụng. Phần dưới là mốc bàn giao 15/12, các trạng thái cũ không thay thế nhật ký hiện hành.
 

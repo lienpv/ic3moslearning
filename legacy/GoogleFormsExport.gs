@@ -6,6 +6,7 @@
  */
 var IC3_EXPORT_ONLY_IDS = []; // Optional topic IDs for the first sample; [] = all topics.
 var IC3_EXPORT_EXTRA_FORMS = []; // Optional [{id,khoi,cd,t,fid,type}] not yet in the old topic list.
+var IC3_EXPORT_SOURCE_SHEET_ID = ''; // Optional Sheet ID with Topic and Students tabs; blank uses old Firestore metadata.
 var IC3_EXPORT_VERSION = 'ic3-forms-source/1';
 var IC3_EXPORT_POINTER = 'IC3_FORMS_EXPORT_V1';
 
@@ -25,8 +26,8 @@ function IC3ExportFormsStart() {
       folderId: folder.getId(), assetsFolderId: folder.createFolder('assets').getId(), sourceHash: ic3xHash_(ic3xCanonical_(source)),
       topics: topics, formIndex: 0, verifyIndex: 0, stage: 'forms', current: null, completed: [], warnings: [], files: [],
       sourceFingerprint: {scope: 'exporter version and critical reader helpers; not the whole deployed project',
-        exporter: IC3_EXPORT_VERSION, readersSha256: ic3xHash_(String(apiGet) + '\n' + String(fbGetDoc))}};
-    ic3xWrite_(folder, 'source-meta.json', {version: source.version, topics: source.topics}, state);
+        exporter: IC3_EXPORT_VERSION, readersSha256: ic3xHash_(String(apiGet) + '\n' + String(fbGetDoc) + '\n' + String(ic3xSource_))}};
+    ic3xWrite_(folder, 'source-meta.json', {version: source.version, topics: source.topics, students: source.students || null}, state);
     var stateFile = folder.createFile('state.json', JSON.stringify(state), 'application/json');
     PropertiesService.getScriptProperties().setProperty(IC3_EXPORT_POINTER, JSON.stringify({folderId: folder.getId(), stateFileId: stateFile.getId()}));
     ic3xSave_(stateFile, state);
@@ -143,9 +144,25 @@ function ic3xStep_(state) {
 }
 
 function ic3xSource_() {
-  var raw = fbGetDoc('meta/topics'), topics = ((raw && raw.list) || []).concat(IC3_EXPORT_EXTRA_FORMS);
+  var topics, version, students;
+  if (IC3_EXPORT_SOURCE_SHEET_ID) {
+    var sheet = SpreadsheetApp.openById(IC3_EXPORT_SOURCE_SHEET_ID), topicSheet = sheet.getSheetByName('Topic'), studentSheet = sheet.getSheetByName('Students');
+    if (!topicSheet || !studentSheet) throw new Error('SOURCE_SHEET_NOT_FOUND: cần hai tab Topic và Students.');
+    var rows = topicSheet.getDataRange().getValues();
+    if (String(rows[0][0]) !== 'Khối' || String(rows[0][3]) !== 'Link Form' || String(rows[0][4]) !== 'Mã') throw new Error('SOURCE_SHEET_HEADERS: tiêu đề Topic chưa khớp.');
+    topics = rows.slice(1).filter(function (r) { return r.some(function (v) { return v !== ''; }); }).map(function (r) {
+      var match = String(r[3]).trim().match(/^https:\/\/docs\.google\.com\/forms\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})\/edit(?:[?/#].*)?$/);
+      if (!match) throw new Error('SOURCE_FORM_LINK: cần link chỉnh sửa Forms.');
+      return {id: String(r[4]).trim(), khoi: String(r[0]), cd: String(r[1]), t: String(r[2]), fid: match[1], type: Number(r[5])};
+    });
+    students = studentSheet.getDataRange().getValues().slice(1).filter(function (r) { return r.some(function (v) { return v !== ''; }); });
+    version = {source: 'google-sheet', sourceId: IC3_EXPORT_SOURCE_SHEET_ID};
+  } else {
+    var raw = fbGetDoc('meta/topics'); topics = (raw && raw.list) || []; version = fbGetDoc('meta/ver') || {};
+  }
+  topics = topics.concat(IC3_EXPORT_EXTRA_FORMS);
   if (IC3_EXPORT_ONLY_IDS.length) topics = topics.filter(function (t) { return IC3_EXPORT_ONLY_IDS.indexOf(String(t.id)) >= 0; });
-  return {version: fbGetDoc('meta/ver') || {}, topics: topics};
+  return students ? {version: version, topics: topics, students: students} : {version: version, topics: topics};
 }
 function ic3xCanonical_(value) {
   if (Array.isArray(value)) return '[' + value.map(ic3xCanonical_).join(',') + ']';
