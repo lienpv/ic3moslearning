@@ -2,6 +2,8 @@
 
 Chủ dự án bổ sung Import phải đặt cùng màn quản lý của từng loại dữ liệu: Lớp học, Học sinh, Bộ đề…, cùng vị trí thêm/sửa/xóa theo các task quản lý đã có.
 
+Cập nhật sau checkpoint này: CRUD lớp/học sinh và cấp/in PIN đã hoàn thiện, xem [mốc quản lý thiết yếu](ROSTER_MANAGEMENT_CHECKPOINT.md). Các dòng “chưa CRUD” bên dưới là trạng thái ở thời điểm tách Import; chuyển lớp/trường hiện PEND-02, CRUD bộ đề vẫn tiếp tục sau.
+
 ## Đã triển khai
 
 | Chức năng | Trang | Import |
