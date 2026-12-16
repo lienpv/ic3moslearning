@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { ApiDb, ApiConfig } from '../_shared/db.ts';
 import {registerAuth,ApiError} from './routes/auth.ts';
+import {registerExcelImport} from './routes/excelImport.ts';
 export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
   const app = new Hono();
   app.use('/api/*', async (c, next) => {
@@ -19,6 +20,7 @@ export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
     } catch { return c.json({ ok: false, db: false, error: 'Chưa kết nối được cơ sở dữ liệu.' }, 503); }
   });
   registerAuth(app,{db,config});
+  registerExcelImport(app,{db,config});
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
   app.onError((error, c) => {
     if(error instanceof ApiError)return c.json({error:error.message},error.status);

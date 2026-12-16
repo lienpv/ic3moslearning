@@ -15,9 +15,11 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 ## Tổng hợp tiến độ
 
-**Hiện hành 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **8/63 task hoàn tất:** CB-01–04, NT-01/02/04 và HS-01. NT-03/05 chờ chủ dự án đổi mật khẩu đầu tiên. Suite cuối **46/46 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
+**Hiện hành 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **10/63 task hoàn tất:** CB-01–04, NT-01–05 và HS-01. Chủ dự án đã đăng nhập/đổi mật khẩu thành công, metadata cloud xác nhận must_change_password=false. Suite nền **46/46 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Bổ sung [import Excel](EXCEL_IMPORT.md) để đưa dữ liệu vào nhanh hơn. Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
 
 Tiến độ thực tế hiện xem tại Excel và [nhật ký triển khai cuốn chiếu](reviews/IMPLEMENTATION_LOG.md). CB-01/CB-03/CB-04 đã có hồ sơ đủ tiêu chí; CB-02 đã có tài khoản, project Singapore và Supabase CLI, còn Cloudflare CLI và cấu hình cloud. Bản local đăng nhập chạy được; chưa có luồng làm/nộp bài hoặc dữ liệu thật.
+
+Cập nhật Excel import 16/12: NT-08 **Đang làm**, đã có mẫu, UI xem trước, API/RPC nhập lô giữ PIN/receipt retry; **59/59 tests**, typecheck và Pages build qua, dependency runtime 0 lỗ hổng. [Bằng chứng](reviews/EXCEL_IMPORT_CHECKPOINT.md). BoDe chỉ nhận metadata/link chỉnh sửa Forms, còn cần NT-06/07 và dữ liệu thật để nhập câu/đáp án/ảnh, đối chiếu rồi đóng NT-08. Chrome local đang bị phần mềm quản lý máy chuyển sang danh sách website được phép nên chưa nghiệm thu trực quan luồng Excel trên trình duyệt.
 
 Cập nhật 15/12/2026: Supabase CLI đã đăng nhập/link Singapore; đọc từ xa thấy chưa có bảng public hoặc Edge Function, dry-run core chưa áp dụng. Wrangler chưa đăng nhập, Pages/môi trường thử riêng chưa có. NT-01–NT-05 có phần local, 24/24 tests qua; xem [bằng chứng và giới hạn](reviews/LOCAL_PREVIEW_VERIFICATION.md). **Tạm dừng theo yêu cầu chủ dự án sau checkpoint GitHub**, tiếp tục tại máy nhà theo [bàn giao](HANDOFF.md); không tự triển khai task tiếp trong thời gian tạm dừng.
 
@@ -38,14 +40,14 @@ PEND-01 chưa được tính vào số task hoặc phần trăm hoàn thành tro
 | Giai đoạn | Số task | Đã hoàn tất |
 |---|---:|---:|
 | CB — Chuẩn bị | 4 | 4 |
-| NT — Nền tảng | 9 | 3 |
+| NT — Nền tảng | 9 | 5 |
 | HS — Học sinh làm bài | 10 | 1 |
 | DD — Điểm danh và thời khóa biểu | 8 | 0 |
 | GV — Quản lý của giáo viên | 10 | 0 |
 | AI — Bấm hình và AI | 9 | 0 |
 | THI — Chế độ thi | 9 | 0 |
 | VH — Triển khai và nghiệm thu | 4 | 0 |
-| **Tổng** | **63** | **8** |
+| **Tổng** | **63** | **10** |
 
 ## Trình tự và các mốc kiểm tra
 
