@@ -1,6 +1,7 @@
 export interface BootstrapUser {username:string;must_change_password:boolean}
 export function readBootstrapUsers(value:unknown):BootstrapUser[] {
- const rows=value&&typeof value==='object'&&!Array.isArray(value)?(value as {rows?:unknown}).rows:undefined;
+ // CLI 3.x wraps rows in agent mode, and returns a bare array in a normal terminal.
+ const rows=Array.isArray(value)?value:value&&typeof value==='object'?(value as {rows?:unknown}).rows:undefined;
  if(!Array.isArray(rows)||!rows.every(row=>row&&typeof row==='object'&&typeof row.username==='string'&&typeof row.must_change_password==='boolean')){
   throw Error('Không đọc được trạng thái tài khoản từ Supabase CLI. Hãy kiểm tra kết nối và thử lại.');
  }

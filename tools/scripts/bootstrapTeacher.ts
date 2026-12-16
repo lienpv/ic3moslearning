@@ -29,7 +29,7 @@ function query(sql:string,readOnly=true):unknown {
  const file=path.join(scratch,'operator-'+randomUUID()+'.sql');
  writeFileSync(file,sql,{mode:0o600,flag:'wx'});
  try {
-  const output=execFileSync(process.execPath,[cli,'db','query','--remote='+project,'--file',file,...(readOnly?['--read-only']:['--yes']),'--output-format','json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  const output=execFileSync(process.execPath,[cli,'db','query','--remote='+project,'--file',file,...(readOnly?['--read-only']:['--yes']),'--output-format','json','--agent','no'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
   return JSON.parse(output);
  }catch{throw Error('Cloud operator query failed. No password or token was printed.');}
  finally{unlinkSync(file);}

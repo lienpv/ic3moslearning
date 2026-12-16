@@ -31,4 +31,4 @@ Công cụ operator bootstrap chỉ thêm teacher đầu tiên nếu chưa có u
 
 Mật khẩu tạm không ghi Git hoặc log mặc định; chủ máy tự xem trong terminal riêng qua chế độ opt-in. Không tự tạo lớp/đề hoặc giả dữ liệu thật để làm đầy màn hình.
 
-Cập nhật công cụ xem mật khẩu 16/12: sau báo lỗi, DB vẫn cho biết tài khoản chờ đổi mật khẩu. Chưa tái hiện lỗi ban đầu; lệnh thực đã exit 0 ở cả thư mục chính và junction, đầu ra mật khẩu được hủy trong kiểm tra. Công cụ nay phân biệt lỗi thiếu tài khoản/đã đổi mật khẩu và từ chối JSON CLI không đúng định dạng; regression RED→GREEN, suite **44/44**, typecheck qua. NT-03/05 vẫn chờ người dùng đổi mật khẩu.
+Cập nhật công cụ xem mật khẩu 16/12: đã tái hiện nguyên nhân từ CLI thật — agent mode trả object rows, Terminal thường trả mảng trực tiếp. Parser nay hỗ trợ cả hai, vẫn chặn dữ liệu sai kiểu và phân biệt thiếu tài khoản/đã đổi mật khẩu. Regression RED→GREEN, suite **46/46**, typecheck qua. Kiểm tra trọn lệnh trong mode Terminal thường exit 0, đầu ra mật khẩu được hủy; DB/credential giữ nguyên. NT-03/05 vẫn chờ người dùng đổi mật khẩu.
