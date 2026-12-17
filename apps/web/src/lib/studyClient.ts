@@ -3,7 +3,7 @@ import {validateStudentAnswers} from '../../../../packages/shared/src';
 import {ApiError} from './api';
 export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'}
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
-export interface SubmissionJob{payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
+export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
 export interface StudentTopic{id:string;chude:string;test:string}
 export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];topics?:StudentTopic[];machine?:string}
 export interface StudyStore{lock(owner:string):Promise<()=>void>;read(owner:string):Promise<StudyState|null>;write(owner:string,state:StudyState):Promise<void>}
@@ -56,7 +56,7 @@ export class StudyClient{
    finally{this.syncing.delete(topic);this.syncingNow=this.syncing.size>0;if(!this.stopped){const current=this.state.entries[topic];if(current&&current.seq>seq&&!this.locked(topic))this.schedule(topic);this.emit();}}})();this.syncing.set(topic,work);return work;
  }
  async submit(topic:string,machine:string){this.check();const entry=this.state.entries[topic];if(!entry||!validateStudentAnswers(entry.attempt.questions,entry.answers).complete)throw Error('Em hãy trả lời đầy đủ các câu bắt buộc.');const id=entry.attempt.attemptId,old=this.state.jobs[id];
-  if(!old||old.state==='rejected'){if(old)this.state.archives.push(structuredClone(old));this.state.jobs[id]={payload:{attemptId:id,topicId:topic,answers:structuredClone(entry.answers),machine},day:entry.attempt.day,expiresAt:entry.attempt.expiresAt,title:entry.attempt.topic.test,state:'pending'};await this.persist();this.emit();}
+  if(!old||old.state==='rejected'){if(old)this.state.archives.push(structuredClone(old));this.state.jobs[id]={attempt:structuredClone(entry.attempt),payload:{attemptId:id,topicId:topic,answers:structuredClone(entry.answers),machine},day:entry.attempt.day,expiresAt:entry.attempt.expiresAt,title:entry.attempt.topic.test,state:'pending'};await this.persist();this.emit();}
   await this.flush();
  }
  async flush():Promise<void>{this.check();if(this.flushing)return this.flushing;this.flushing=this.flushOnce().finally(()=>{this.flushing=null;});return this.flushing;}

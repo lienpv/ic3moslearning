@@ -3,3 +3,6 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
+
+/offline-worker.js
+  Cache-Control: no-cache

@@ -1,0 +1,10 @@
+# Cache giao diện và phục hồi bài — 17/12/2026
+
+Thực hiện theo Plan0/0.2 và Plan2/7, tiếp nối STUDENT_PLAYABLE.md trên codex/student-release-20261217. Agent khác giữ nhiệm vụ/kết quả trong checkout D:. Không nhập34Forms, không mở đề/lớp, không reset DB.
+
+1. Service worker build từ manifest tài nguyên có hash: precache shell/JS/CSS/font; API luôn network, ảnh riêng chưa cache. Cập nhật chờ tab cũ đóng, không skipWaiting/claim/reload giữa bài. Test runtime bằng VM và Chrome offline thật.
+2. Chỉ lưu metadata student đã xác minh vào sessionStorage cùng tab, tuyệt đối không token/PIN/teacher. Khi bootstrap lỗi mạng có nút tiếp tục bản lưu;401/403 xóa hint và không phục hồi. Bản offline không xác thực server; gate kiểm tra /auth/me trước reconnect và trước POST bài nộp, sai chủ không gửi. Đăng xuất/đổi đăng nhập xóa hint, giữ queue cách ly; không cho đăng nhập mới khi offline.
+3. Queue Xem bản lưu phải định vị đúng attempt, giữ public snapshot lúc nộp; nháp409/410 có nút đọc server/lượt mới trực tiếp và giữ bản cũ để đối chiếu. RED→GREEN ở mỗi hợp đồng.
+4. Full suite/typecheck/build; probe Chrome từ dist với shell/API đều offline, reload, owner mismatch, retry/hết hạn và SW cập nhật không đổi controller giữa bài. Một reviewer cuối milestone, một fix pass. Tracker giữ HS03/04 chưa hoàn tất nếu NT07 còn mở; HS06 chỉ đóng khi đủ tiêu chí, dependency/ruling ghi rõ. Push/deploy theo quyền hiện có, kiểm tra online không đăng nhập học sinh thật.
+
+Pre-flight: shell→auth fallback phải phân biệt lỗi mạng với401; offline metadata không cấp quyền gửi. Gate→queue cần giữ401 auth-wait thay vì404 dưới tài khoản khác. Worker→version không cache API và không tự chiếm tab đang làm. Queue→viewer định vị attempt thay vì topic. NT07 chưa triển khai nên chặn ảnh hiện hành không đổi, không nhận đã cache ảnh.

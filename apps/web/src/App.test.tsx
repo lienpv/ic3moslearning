@@ -3,9 +3,10 @@ import React from 'react';
 import { afterEach, it, expect, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent,waitFor,act } from '@testing-library/react';
 import App from './App';
+import {rememberStudent,readStudent,forgetStudent} from './lib/offlineSession';
 // These tests exercise auth ownership; quiz rendering/storage have separate coverage.
 vi.mock('./pages/student/StudentWorkspace',()=>({default:({user}:{user:{displayName:string}})=><h2>{user.displayName}</h2>}));
-afterEach(()=>{cleanup();vi.unstubAllGlobals();window.history.replaceState(null,'','/');});
+afterEach(()=>{cleanup();forgetStudent();vi.unstubAllGlobals();window.history.replaceState(null,'','/');});
 it('shows the disconnected state and lets the user retry without reporting a false success',async()=>{
  let healthChecks=0;const request=vi.fn(async(url:string)=>{if(url==='/api/health'){healthChecks++;return healthChecks===1?new Response('{}',{status:503}):Response.json({ok:true,db:true});}if(url==='/api/auth/me')return new Response('{}',{status:401});return Response.json([]);});
  vi.stubGlobal('fetch',request);render(<App/>);
@@ -31,4 +32,15 @@ it('keeps the current teacher feature route when restoring a signed-in session',
   return Response.json({classes:[],students:[],topics:[]});
  }));
  render(<App/>);expect(await screen.findByRole('heading',{name:'Học sinh',level:1})).toBeTruthy();expect(window.location.pathname).toBe('/giao-vien/hoc-sinh');
+});
+
+it('offers only the same-tab saved student when bootstrap has a network failure, then adopts the verified online owner',async()=>{
+ const a={kind:'student' as const,id:'A',schoolId:'school',displayName:'Học sinh A'},b={...a,id:'B',displayName:'Học sinh B'};let offline=true;
+ rememberStudent(a);vi.stubGlobal('fetch',vi.fn(async(path:string)=>{if(offline)throw new TypeError('network');if(path==='/api/auth/me')return Response.json(b);if(path==='/api/health')return Response.json({ok:true,db:true});return Response.json([]);}));
+ render(<App/>);fireEvent.click(await screen.findByRole('button',{name:'Tiếp tục bài đã lưu của Học sinh A'}));expect(await screen.findByRole('heading',{name:'Học sinh A'})).toBeTruthy();expect(screen.getByText(/Đang làm bản lưu trên máy/)).toBeTruthy();
+ offline=false;await act(async()=>window.dispatchEvent(new Event('online')));expect(await screen.findByRole('heading',{name:'Học sinh B'})).toBeTruthy();expect(screen.queryByRole('heading',{name:'Học sinh A'})).toBeNull();
+});
+it('does not treat an expired server session as permission to restore a saved student',async()=>{
+ rememberStudent({kind:'student',id:'A',schoolId:'school',displayName:'Học sinh A'});vi.stubGlobal('fetch',vi.fn(async(path:string)=>path==='/api/auth/me'?new Response('{}',{status:401}):Response.json([])));render(<App/>);
+ await waitFor(()=>expect(readStudent()).toBeNull());expect(screen.queryByRole('button',{name:/Tiếp tục bài đã lưu/})).toBeNull();
 });

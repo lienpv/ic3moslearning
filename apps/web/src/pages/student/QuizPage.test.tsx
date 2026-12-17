@@ -19,3 +19,8 @@ it('restores drafts, keeps pending status after a lost response and shows a zero
  let fail=true;vi.spyOn(window,'confirm').mockReturnValue(true);const c=await client(async path=>{if(path.endsWith('/attempts')){if(fail)throw new ApiError(0,'offline');return {attemptId:'a1',score:0,max:1000,passed:null,threshold:null,submittedAt:'2026-12-17T10:01:00+07:00'};}},{mc:[1],grid:[1,0]});render(<QuizPage client={c} topicId="t1" machine="1" onClose={()=>{}} onFresh={()=>{}} onReauthenticate={()=>{}}/>);
  fireEvent.click(screen.getByRole('button',{name:/Câu .*Chọn thiết bị/}));expect((screen.getByRole('radio',{name:'Bàn phím'}) as HTMLInputElement).checked).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Nộp bài'}));await screen.findByText(/Bài đang chờ gửi, chưa nộp thành công/);expect(screen.queryByText('Đã nộp bài thành công')).toBeNull();await waitFor(()=>expect((screen.getByRole('button',{name:'Gửi lại'}) as HTMLButtonElement).disabled).toBe(false));fail=false;fireEvent.click(screen.getByRole('button',{name:'Gửi lại'}));await screen.findByText('Đã nộp bài thành công');expect(screen.getByText('0 / 1000')).toBeTruthy();await waitFor(()=>expect(c.view().jobs.a1.state).toBe('sent'));
 });
+
+it('offers direct recovery for terminal drafts without discarding the local answers',async()=>{
+ const c=await client(async()=>{throw new ApiError(409,'conflict');},{mc:[1],grid:[1,0]});c.answer('t1','mc',[0]);await c.syncDraft('t1');const read=vi.fn();render(<QuizPage client={c} topicId="t1" machine="1" onClose={()=>{}} onFresh={()=>{}} onReadServer={read} onReauthenticate={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Đọc nháp máy chủ'}));expect(read).toHaveBeenCalledOnce();expect(c.view().entries.t1.answers.mc).toEqual([0]);
+});

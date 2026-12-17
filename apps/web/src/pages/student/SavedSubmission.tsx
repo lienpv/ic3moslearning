@@ -1,0 +1,8 @@
+import {useEffect,useRef} from 'react';
+import type {SubmissionJob} from '../../lib/studyClient';
+export default function SavedSubmission({job,onClose}:{job:SubmissionJob;onClose:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{dialog.current?.showModal();return()=>dialog.current?.close();},[]);
+ return <dialog className="study-saved" ref={dialog} aria-labelledby="saved-submission-title" onCancel={event=>{event.preventDefault();onClose();}}><h2 id="saved-submission-title">Bài đã lưu: {job.title}</h2><p>Lượt làm ngày {job.day} · {job.state==='expired'?'Đã hết hạn':job.state==='auth'?'Chờ đăng nhập lại':job.state==='pending'?'Chờ gửi':job.state==='sent'?'Đã gửi':'Cần kiểm tra'}</p><p>Đây là bản lưu để đối chiếu, không thay đổi lượt làm hiện tại.</p>
+ {job.attempt?<ol>{job.attempt.questions.map(q=>{const raw=job.payload.answers[q.id],chosen=Array.isArray(raw)?raw:[];return <li key={q.id}><h3>{q.body}</h3>{q.qtype==='grid'?<ul>{q.rows?.map(row=><li key={row.i}>{row.text}: {q.options.find(option=>option.i===chosen[row.i])?.text||'Chưa trả lời'}</li>)}</ul>:<p>{q.options.filter(option=>chosen.includes(option.i)).map(option=>option.text).join('; ')||'Chưa trả lời'}</p>}</li>;})}</ol>:<p>Bản lưu cũ chưa có nội dung câu hỏi trên máy này. Đáp án vẫn được giữ để gửi lại hoặc đối chiếu.</p>}
+ <button className="study-blue-button" onClick={onClose}>Đóng bản lưu</button></dialog>;
+}

@@ -29,7 +29,8 @@
     "supabase:start": "supabase start",
     "migrate:local": "tsx tools/scripts/resetLocal.ts",
     "migrate:test": "tsx tools/scripts/resetLocal.ts",
-    "verify:student": "tsx tools/scripts/verifyStudentFlow.ts"
+    "verify:student": "tsx tools/scripts/verifyStudentFlow.ts",
+    "verify:offline": "tsx tools/scripts/verifyOfflineFlow.ts"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.1",
