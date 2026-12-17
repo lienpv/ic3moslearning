@@ -11,7 +11,7 @@ export async function proxyApi(request: Request, env: ProxyEnv, fetchFn: typeof 
     target.pathname = '/functions/v1/api' + input.pathname;
     target.search = input.search;
     const headers = new Headers();
-    for (const name of ['accept', 'content-type', 'cookie', 'origin', 'if-none-match']) {
+    for (const name of ['accept', 'content-type', 'cookie', 'origin', 'if-none-match', 'x-study-owner']) {
       const value = request.headers.get(name); if (value) headers.set(name, value);
     }
     let body: ArrayBuffer | undefined;

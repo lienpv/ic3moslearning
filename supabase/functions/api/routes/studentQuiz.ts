@@ -27,7 +27,16 @@ function checkAnswers(snapshot:Snapshot,value:unknown,complete:boolean):asserts 
  if(complete&&result.missingQuestionIds.length)throw new ApiError(400,'Em hãy trả lời đầy đủ các câu bắt buộc trước khi nộp.');
 }
 export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function auth(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Em cần đăng nhập lại.');return tokenHash(token);}
+ async function auth(c:Context){
+  const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Em cần đăng nhập lại.');const hash=await tokenHash(token),owner=c.req.header('X-Study-Owner');
+  if(owner!==undefined){
+   if(owner.length>100)throw new ApiError(400,'Thông tin tài khoản chưa hợp lệ.');
+   // Bind the expectation to this request's immutable cookie hash, not a prior /auth/me.
+   const actor=await db.rpc<{kind:string;schoolId:string;id:string}|null>('auth_session',{p_token_hash:hash});
+   if(actor?.kind!=='student'||actor.schoolId+'/'+actor.id!==owner)throw new ApiError(401,'Tài khoản đã thay đổi. Em đăng nhập lại đúng tài khoản để tiếp tục bài đã lưu.');
+  }
+  return hash;
+ }
  async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{const value=await db.rpc<T&{error?:string}>(name,args);if(value?.error)throw Error(value.error);return value;}
  const topic=(value:unknown)=>{if(typeof value!=='string'||!value||value.length>200)throw new ApiError(400,'Bộ đề chưa hợp lệ.');return value;};
  const attempt=(value:unknown)=>{if(!uuid(value))throw new ApiError(400,'Lượt làm bài chưa hợp lệ.');return value.toLowerCase();};

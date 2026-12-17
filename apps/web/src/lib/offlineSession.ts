@@ -11,17 +11,17 @@ export function readStudent(store?:HintStore):UserSession|null{
  try{const actor=JSON.parse((store??sessionStorage).getItem(key)||'null');if(actor?.kind!=='student'||!['id','schoolId','displayName'].every(field=>typeof actor[field]==='string'&&actor[field].length>0))return null;
  return {kind:'student',id:actor.id,schoolId:actor.schoolId,displayName:actor.displayName,...(typeof actor.classId==='string'?{classId:actor.classId}:{})};}catch{return null;}
 }
-export function createStudentTransport(owner:string,request:(path:string,method:string,data:any)=>Promise<any>){
+export function createStudentTransport(owner:string,request:(path:string,method:string,data:any,expectedOwner:string)=>Promise<any>){
  let verified=false,checking:Promise<void>|null=null,epoch=0;
  function invalidate(){epoch++;verified=false;}
  async function verify(){
   if(verified)return;
-  if(!checking){const generation=epoch;checking=(async()=>{const actor=await request('/api/auth/me','GET',{});if(actor?.kind!=='student'||actor.schoolId+'/'+actor.id!==owner)throw new ApiError(401,'Em cần đăng nhập lại đúng tài khoản để gửi bài đã lưu.');if(generation!==epoch)throw new ApiError(0,'Kết nối vừa thay đổi. Em hãy thử lại.');verified=true;})().finally(()=>{checking=null;});}
+  if(!checking){const generation=epoch;checking=(async()=>{const actor=await request('/api/auth/me','GET',{},owner);if(actor?.kind!=='student'||actor.schoolId+'/'+actor.id!==owner)throw new ApiError(401,'Em cần đăng nhập lại đúng tài khoản để gửi bài đã lưu.');if(generation!==epoch)throw new ApiError(0,'Kết nối vừa thay đổi. Em hãy thử lại.');verified=true;})().finally(()=>{checking=null;});}
   await checking;
  }
  return {invalidate,async send(path:string,method:string,data:any){
   // A queued submission always verifies the cookie owner, including changes in other tabs.
   if(path==='/api/student/attempts')verified=false;
-  try{await verify();return await request(path,method,data);}catch(error){if(error instanceof ApiError&&[0,401,403].includes(error.status))invalidate();throw error;}
+  try{await verify();return await request(path,method,data,owner);}catch(error){if(error instanceof ApiError&&[0,401,403].includes(error.status))invalidate();throw error;}
  }};
 }

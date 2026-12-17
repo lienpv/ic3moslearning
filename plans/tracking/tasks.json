@@ -322,7 +322,7 @@
       "title": "Lưu nháp tức thời và đồng bộ theo thay đổi",
       "deps": [
         "HS-02",
-        "HS-03"
+        "NT-05"
       ],
       "check": "Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè.",
       "source": "P2/2;P2/7;P0/0.2",

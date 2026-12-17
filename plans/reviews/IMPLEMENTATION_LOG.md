@@ -135,3 +135,24 @@ Code commit665507f ở nhánh codex/student-release-20261217 đã đẩy lên or
 Probe HTTPS: home/teacher route/student deep route200;16 tài nguyên JS/CSS khớp SHA256 với dist mới; health200/db=true; student topics và availability chưa đăng nhập401; Origin sai403; chuyển lớp/trường deferred404. Không đăng nhập học sinh thật, không thêm fixture cloud hoặc mở đề/lớp thật. Nhiệm vụ/lịch sử đầy đủ/ảnh/app-shell offline vẫn còn trong bảng theo dõi. 34 Forms tiếp tục hoãn nhập.
 
 Worktree riêng đã xanh135/135 trong35files, typecheck/build:pages qua. E2E Chrome local thật đã có bằng chứng ở checkpoint trên; chưa đo tải130 em. Snapshot Excel14/63hoàn tất,10đang làm; không ghi đè workbook của agent nhiệm vụ sau khi tách.
+
+## Cache và phục hồi offline — 17/12/2026
+
+- Plan STUDENT_OFFLINE.md, code22a5ec6 từ7e541c7, worktree riêng giữ phần nhiệm vụ/kết quả agent kia nguyên vẹn. Worker cache public build theo hash, API bỏ qua, không skipWaiting/claim; metadata student cùng tab không credential,401 không resume, gate xác minh cookie trước reconnect/submit. Queue snapshot đúng attempt/dialog chỉ đọc và nút xử lý draft409/410.
+- RED→GREEN đã ghi checkpoint;144/144 trong38files/typecheck/build qua. Chrome dist/Hono/Postgres local thật đã qua full-context offline reload cả shell/API, worker updatewaiting, nháp/pending, cookieA trong khiBqueue không có POSTB, B đăng nhập mới nhận410, mất response chỉ1submission700/1000, freshtrống và viewer bản cũ không đổi bài mới. npm run verify:offline tái hiện fixture local và cleanup; không fixture cloud/không đo tải130.
+- Ruling phụ thuộc HS-04: đổi HS02+HS03 thành HS02+NT05 — nháp cần snapshot/version, actor xác thực và hợp đồng IndexedDB theo owner đã triển khai/kiểm thử; phần còn thiếu của HS03 là Storage/cache ảnh NT07, không quyết định ghi đáp án/seq. Không bỏ cache chủ bài hoặc regressionowner; chỉ bỏ việc ảnh chặn hoàn tất nháp. Chi phí nếu ảnh triển khai sau dùng interface khác: NT07/HS03 phải tiếp tục bảo toàn hợp đồng owner/version/attempt đang có. HS03 vẫn mở, không nhận đã cache ảnh. tasks.json/Markdown/workbook cùng thay cạnh và tái sinh toàn bộ công thức kế thừa, không chỉ cột F.
+- Một reviewer cuối milestone đang kiểm tra code; chỉ chốt trạng thái hoàn tất/rollout sau rulings và fix pass nếu có.
+
+## Review cuối và quyết định
+
+Một reviewer cuối range7e541c7..22a5ec6, không review lặp:0Critical,2Important,0Minor. Cả hai Important được chấp nhận và sửa trong một pass:
+
+1. Gate đã xác minh có thể cũ khi tab khác đổi cookie online. Mỗi request data nay mang X-Study-Owner; API so với auth_session của chính token hash bất biến trong request trước mọi RPC đọc/start/draft/submit. Kiểm tra lại trước POST vẫn giữ, header không phải credential và không cấp quyền. Client cũ không gửi header vẫn theo quyền RPC cũ để tương thích; client mới luôn gửi. Có thêm1RPC xác minh trong request, tránh thêm GET trình duyệt cho từng lựa chọn. Proxy Pages thêm allowlist header sau regression RED→GREEN; không truyền Authorization/apikey từ client. Regression warm-gate/topic/start/draft/submit RED→GREEN và Chrome online-cookie-switch chặn trước tạo lượt.
+2. Worker-only update từng có thể trùng cache identity rồi xóa cache active khi install lỗi. Identity nay gồm runtime implementation; tải đủ responses trước khi ghi, catch chỉ xóa cache mới, giữ cache có sẵn. Regression đổi worker cùng build rồi fetch lỗi RED→GREEN, shell cũ vẫn mở offline.
+
+Rulings declined-to-judge: NT07 ảnh/34Forms để sau theo phạm vi; tải130 em chưa có bằng chứng; runtime/archive rộng của milestone trước không đổi. Không bỏ phát hiện chưa xét.
+
+Full suite sau fix146/146 trong39files; typecheck/build:pages qua. Chrome qua proxyApi Pages thật + Hono/Postgres local: full offline reload, queued-owner reconnect và online, updatewaiting, một submission,410/fresh/viewer đều qua;0pageerror/overflow. Probe ban đầu chờ câu hỏi trong ca cố ý trả401; sửa barrier expectReady=false để chờ đúng lỗi, không đổi product để chữa probe.
+
+Ruling HS04: cần HS02+NT05 và IndexedDB owner/version/seq đã có bằng chứng; bỏ việc phần ảnh chưa xong của HS03 chặn hoàn tất nháp. Giữ HS03/NT07 mở; không nhận đã cache ảnh. Scope JSON/Markdown/workbook cập nhật đồng bộ, công thức kế thừa tái sinh. HS04 và HS06 đủ tiêu chí đóng; snapshot tiến độ16/63, không ghi đè workbook của agent kia. Chỉ lưu metadata tối thiểu cùng tab, không PIN/token.
+- Chốt fix pass:146/146tests39files; typecheck/build và Chrome qua proxy Pages thật sau build cuối đều qua. Đã xem ảnh dialog/summary16task, chỉnh margin:auto vì reset CSS đẩy dialog lên góc; probe cuối vẫn xanh. Metadata Pages trước rollout b73f764e; Edgev7, source app tải vào scratch khớp baseline7e541c7 sau bỏ whitespace. CLI download từ chối file shared nằm ngoài thư mục functions và đã dừng, không giải nén vượt root; chỉ đọc các tệp đã có để đối chiếu. Sẽ guard lại phiên bản trước deploy để không ghi đè agent khác.

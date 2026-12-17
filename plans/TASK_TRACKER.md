@@ -15,7 +15,7 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 ## Tổng hợp tiến độ
 
-**Hiện hành:** quản lý lớp/học sinh thiết yếu đã online: thêm/sửa/xóa, khóa lớp, dán danh sách, Import, cấp lại một PIN và in/tải PIN. **12/63 task hoàn tất**, thêm GV-01/GV-02 theo phạm vi ưu tiên đã bỏ chuyển lớp/trường; NT-06/08 tiếp tục vì chưa có nguồn thật. **86/86 tests**, typecheck/Pages build và Chrome/PDF thật qua. [Bằng chứng](reviews/ROSTER_MANAGEMENT_CHECKPOINT.md). Tiếp theo ưu tiên luồng làm/nộp bài và dữ liệu Forms; các mục chậm sử dụng ở PEND-02.
+**Hiện hành 17/12:** bản học sinh đã online; mốc cache giao diện/offline vừa qua146/146 tests, typecheck/build và Chrome qua Pages proxy/Hono/Postgres. HS-04/06 hoàn tất, tổng16/63; HS-03 còn Storage/cache ảnh NT-07. Agent khác tiếp tục nhiệm vụ/kết quả trong checkout riêng; không tính các phần đó đã xong. [Bằng chứng](reviews/STUDENT_OFFLINE_CHECKPOINT.md).
 
 **Mốc khung online đầu ngày 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **10/63 task hoàn tất:** CB-01–04, NT-01–05 và HS-01. Chủ dự án đã đăng nhập/đổi mật khẩu thành công, metadata cloud xác nhận must_change_password=false. Suite nền **46/46 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Bổ sung [import Excel](EXCEL_IMPORT.md) để đưa dữ liệu vào nhanh hơn. Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
 
@@ -46,13 +46,13 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 |---|---:|---:|
 | CB — Chuẩn bị | 4 | 4 |
 | NT — Nền tảng | 9 | 5 |
-| HS — Học sinh làm bài | 10 | 1 |
+| HS — Học sinh làm bài | 10 | 5 |
 | DD — Điểm danh và thời khóa biểu | 8 | 0 |
 | GV — Quản lý của giáo viên | 10 | 2 |
 | AI — Bấm hình và AI | 9 | 0 |
 | THI — Chế độ thi | 9 | 0 |
 | VH — Triển khai và nghiệm thu | 4 | 0 |
-| **Tổng** | **63** | **12** |
+| **Tổng** | **63** | **16** |
 
 ## Trình tự và các mốc kiểm tra
 
@@ -95,7 +95,7 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 | HS-01 | Viết bộ chấm điểm và kiểm tra câu bắt buộc | NT-02, CB-03 | Đúng thang 1000; bỏ câu tùy chọn nhận 0; câu bảng chấm từng dòng. | P2/1 |
 | HS-02 | Tạo phiên bản đề, lượt làm và API start | HS-01, NT-04 | Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án. | P2/2;P0/0.3 |
 | HS-03 | Cache đề, ảnh và dữ liệu theo tài khoản | HS-02, NT-05, NT-07 | Mở lại dùng cache; đổi tài khoản không lộ dữ liệu; cập nhật không reload giữa bài. | P2/7;P0/0.2 |
-| HS-04 | Lưu nháp tức thời và đồng bộ theo thay đổi | HS-02, HS-03 | Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè. | P2/2;P2/7;P0/0.2 |
+| HS-04 | Lưu nháp tức thời và đồng bộ theo thay đổi | HS-02, NT-05 | Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè. | P2/2;P2/7;P0/0.2 |
 | HS-05 | Nộp bài nguyên tử và kiểm tra hạn trong ngày | HS-01, HS-02 | Gửi trùng chỉ một bài; chỉ báo sau commit; đúng 00:00 bị từ chối. | P2/3;P0/0.3;P6/6 |
 | HS-06 | Làm hàng đợi offline theo chủ bài | HS-04, HS-05 | Mất mạng không mất bài; 401 giữ chờ; 410 dừng gửi; không nộp bằng tài khoản khác. | P2/7;P0/0.2 |
 | HS-07 | Nhập nhiệm vụ và API lịch sử hôm nay | HS-05, NT-08 | Ngưỡng điểm cũ quy đổi đúng; đếm đạt đúng nhiệm vụ; không chuyển ngày. | P2/5 |
