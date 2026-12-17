@@ -5,13 +5,13 @@ import {apiFetch} from '../lib/api';
 export interface UserSession{kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string}
 interface ClassOption{id:string;name:string}
 interface StudentOption{id:string;fullName:string}
-export function LoginPanel({teacher,onLogin}:{teacher:boolean;onLogin:(user:UserSession)=>void}){
+export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLogin:(user:UserSession)=>void;onLoginStart?:()=>void}){
  const [classes,setClasses]=useState<ClassOption[]>([]),[students,setStudents]=useState<StudentOption[]>([]);
  const [classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');
  const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false);
  useEffect(()=>{if(teacher)return;const controller=new AbortController();void apiFetch<ClassOption[]>('/api/public/classes',{signal:controller.signal}).then(setClasses).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[teacher]);
  useEffect(()=>{setStudentId('');setPin('');setStudents([]);if(teacher||!classId)return;const controller=new AbortController();setLoading(true);setError('');void apiFetch<StudentOption[]>(`/api/public/classes/${classId}/students`,{signal:controller.signal}).then(list=>{if(!controller.signal.aborted)setStudents(list);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[classId,teacher]);
- async function submit(event:FormEvent){event.preventDefault();setError('');setBusy(true);try{
+ async function submit(event:FormEvent){event.preventDefault();onLoginStart?.();setError('');setBusy(true);try{
   await apiFetch(teacher?'/api/auth/login':'/api/student/login',{method:'POST',body:JSON.stringify(teacher?{username,password}:{studentId,pin})});
   onLogin(await apiFetch<UserSession>('/api/auth/me'));
  }catch(e){setError(e instanceof Error?e.message:'Chưa đăng nhập được.');}finally{setBusy(false);}}

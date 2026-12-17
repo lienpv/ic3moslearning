@@ -5,6 +5,9 @@ import {registerExcelImport} from './routes/excelImport.ts';
 import {registerRoster} from './routes/roster.ts';
 import {registerStudentQuiz} from './routes/studentQuiz.ts';
 import {registerFormsImport} from './routes/formsImport.ts';
+import {registerQuizAvailability} from './routes/quizAvailability.ts';
+
+
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
   const app = new Hono();
   app.use('/api/*', async (c, next) => {
@@ -27,6 +30,9 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerRoster(app,{db,config});
   registerStudentQuiz(app,{db,config});
   registerFormsImport(app,{db,config,fetchFn:formsFetch});
+  registerQuizAvailability(app,{db,config});
+
+
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
   app.onError((error, c) => {
     if(error instanceof ApiError)return c.json({error:error.message},error.status);

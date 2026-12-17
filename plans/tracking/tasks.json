@@ -285,8 +285,7 @@
       "title": "Tạo phiên bản đề, lượt làm và API start",
       "deps": [
         "HS-01",
-        "NT-04",
-        "NT-08"
+        "NT-04"
       ],
       "check": "Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án.",
       "source": "P2/2;P0/0.3",

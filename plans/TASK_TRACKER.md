@@ -93,7 +93,7 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 | Mã | Task | Phụ thuộc | Kết quả cần kiểm tra | Nguồn |
 |---|---|---|---|---|
 | HS-01 | Viết bộ chấm điểm và kiểm tra câu bắt buộc | NT-02, CB-03 | Đúng thang 1000; bỏ câu tùy chọn nhận 0; câu bảng chấm từng dòng. | P2/1 |
-| HS-02 | Tạo phiên bản đề, lượt làm và API start | HS-01, NT-04, NT-08 | Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án. | P2/2;P0/0.3 |
+| HS-02 | Tạo phiên bản đề, lượt làm và API start | HS-01, NT-04 | Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án. | P2/2;P0/0.3 |
 | HS-03 | Cache đề, ảnh và dữ liệu theo tài khoản | HS-02, NT-05, NT-07 | Mở lại dùng cache; đổi tài khoản không lộ dữ liệu; cập nhật không reload giữa bài. | P2/7;P0/0.2 |
 | HS-04 | Lưu nháp tức thời và đồng bộ theo thay đổi | HS-02, HS-03 | Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè. | P2/2;P2/7;P0/0.2 |
 | HS-05 | Nộp bài nguyên tử và kiểm tra hạn trong ngày | HS-01, HS-02 | Gửi trùng chỉ một bài; chỉ báo sau commit; đúng 00:00 bị từ chối. | P2/3;P0/0.3;P6/6 |

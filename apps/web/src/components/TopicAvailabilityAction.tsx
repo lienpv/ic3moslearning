@@ -1,0 +1,5 @@
+import {useState} from 'react';
+import type {TeacherTopic} from '../../../../packages/shared/src/teacherCatalog';
+import {Button} from './ui/button';
+import {apiFetch} from '../lib/api';
+export function TopicAvailabilityAction({topic,onSaved}:{topic:TeacherTopic;onSaved:()=>void}){const [busy,setBusy]=useState(false),[error,setError]=useState('');async function save(){const ready=!topic.ready;if(ready&&!window.confirm('Mở bộ đề này để học sinh cùng khối trong các lớp bạn quản lý có thể luyện tập?'))return;setBusy(true);setError('');try{await apiFetch('/api/teacher/topics/'+encodeURIComponent(topic.id)+'/availability',{method:'PUT',body:JSON.stringify({ready})});onSaved();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}return <div><Button size="sm" variant="outline" disabled={busy||(!topic.ready&&!topic.questions)} onClick={()=>void save()}>{busy?'Đang lưu…':topic.ready?'Tạm dừng luyện tập':'Mở luyện tập'}</Button>{error&&<p role="alert" className="form-error">{error}</p>}</div>;}

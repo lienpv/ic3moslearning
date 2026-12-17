@@ -1,5 +1,9 @@
 # Bàn giao để tiếp tục ở máy nhà — 15/12/2026
 
+**Phân công 17/12:** chủ dự án xác nhận có agent khác phát triển giao nhiệm vụ trong checkout `D:\GameApps\ic3moslearning`. Phần học sinh được chốt riêng tại worktree `C:\Users\HI\.codex\worktrees\student-release\ic3moslearning`, nhánh `codex/student-release-20261217`, từ `2eb7eff`; không mang route/migration/test nhiệm vụ chưa nghiệm thu sang bản này. Không reset DB local/cloud; bản nhập thật vẫn chờ giáo viên mở luyện tập.
+
+**Luồng học sinh mới:** xem [checkpoint làm/nháp/nộp](reviews/STUDENT_PLAYABLE_CHECKPOINT.md). Đã có chọn bài, MC/CB/Grid, nháp IndexedDB theo chủ bài, queue retry và điểm sau commit; giáo viên có Mở/Tạm dừng luyện tập. 34 Forms hoãn nhập. Nhiệm vụ/lịch sử đầy đủ, ảnh và app shell offline vẫn tiếp tục; nhật ký ghi trạng thái rollout mới nhất. Probe tái hiện local: `npm run verify:student` sau khi mở Vite/Edge/local DB. Không dùng bản cũ để test thêm vì cảnh báo thi khi xem UI đã được thông báo cho chủ dự án.
+
 **Cập nhật 17/12:** [nhập Forms trực tiếp và giao diện theo mẫu](reviews/FORMS_IMPORT_CHECKPOINT.md) đã online. Google Client ID/Test users đã cấu hình; đã kết nối Google và nhập thật TP4CD01T01 thành bản riêng 18 câu/960 điểm, chờ kiểm tra. 34 Forms khác/lịch sử còn tiếp tục. Không cần chạy bộ xuất Apps Script cũ cho luồng nhập trực tiếp. Hướng dẫn ở [GOOGLE_FORMS_SETUP.md](GOOGLE_FORMS_SETUP.md); nhật ký giữ kết quả rollout Pages mới nhất.
 
 **Đã tiếp tục ngày 16/12/2026 theo yêu cầu chủ dự án.** Trạng thái mới nhất ở [nhật ký](reviews/IMPLEMENTATION_LOG.md), [nguồn Sheet/backend bài làm](reviews/QUIZ_SOURCE_CHECKPOINT.md) và bảng tiến độ. Đã nhập thật 538 học sinh/17 lớp/35 mục bộ đề vào cloud; bộ đề chưa mở vì còn thiếu nội dung Forms. PIN giữ riêng tại `data/pins/`, không đi theo Git. Backend bài làm mới chỉ local; đang chờ quyết định chạy bộ xuất trong Apps Script cũ. Các ghi chú tạm dừng/CLI chưa kết nối trong tài liệu này giữ để đối chiếu mốc 15/12.
