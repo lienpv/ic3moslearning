@@ -1,5 +1,5 @@
 export interface ApiDb { rpc<T>(name: string, args: Record<string, unknown>): Promise<T> }
-export interface ApiConfig { supabaseUrl: string; serviceRoleKey: string; appOrigin: string; secretPepper: string }
+export interface ApiConfig { supabaseUrl: string; serviceRoleKey: string; appOrigin: string; secretPepper: string; googleFormsClientId?:string }
 
 export function createRpcDb(url: string, serviceRoleKey: string, fetchFn: typeof fetch = fetch): ApiDb {
   const base = new URL(url);

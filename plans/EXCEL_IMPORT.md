@@ -1,6 +1,6 @@
 # Import Excel — bổ sung ngày 16/12/2026
 
-Mục tiêu: giáo viên dùng file .xlsx để đưa dữ liệu vào hệ thống, có mẫu, kiểm tra và xem trước trước khi ghi. Chủ dự án chọn lớp/học sinh và bộ đề, đồng thời xác nhận câu hỏi đang ở Google Forms. Theo bổ sung mới nhất, **Import đặt trong từng chức năng quản lý**, cùng nơi với các thao tác thêm/sửa/xóa, không dùng một màn nhập tổng hợp làm luồng chính. BoDe chỉ nhập danh mục + link chỉnh sửa Forms. Nội dung/đáp án/điểm/required lấy từ bộ xuất Apps Script của giáo viên, không yêu cầu gõ lại câu trong Excel.
+Mục tiêu: giáo viên dùng file .xlsx để đưa dữ liệu vào hệ thống, có mẫu, kiểm tra và xem trước trước khi ghi. Chủ dự án chọn lớp/học sinh và bộ đề, đồng thời xác nhận câu hỏi đang ở Google Forms. Theo bổ sung mới nhất, **Import đặt trong từng chức năng quản lý**, cùng nơi với các thao tác thêm/sửa/xóa, không dùng một màn nhập tổng hợp làm luồng chính. BoDe chỉ nhập danh mục + link chỉnh sửa Forms. Cập nhật: câu hỏi/đáp án/điểm/required có luồng [Nhập từ Forms trực tiếp](FORMS_IMPORT.md) ngay từng Topic, theo phương án Google chủ dự án đã chọn. Bộ xuất Apps Script vẫn giữ cho đối chiếu lịch sử; không yêu cầu gõ lại câu trong Excel.
 
 ## Vị trí chức năng
 

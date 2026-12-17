@@ -4,7 +4,8 @@ import {registerAuth,ApiError} from './routes/auth.ts';
 import {registerExcelImport} from './routes/excelImport.ts';
 import {registerRoster} from './routes/roster.ts';
 import {registerStudentQuiz} from './routes/studentQuiz.ts';
-export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
+import {registerFormsImport} from './routes/formsImport.ts';
+export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
   const app = new Hono();
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
@@ -25,6 +26,7 @@ export function createApi({ db, config }: { db: ApiDb; config: ApiConfig }) {
   registerExcelImport(app,{db,config});
   registerRoster(app,{db,config});
   registerStudentQuiz(app,{db,config});
+  registerFormsImport(app,{db,config,fetchFn:formsFetch});
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
   app.onError((error, c) => {
     if(error instanceof ApiError)return c.json({error:error.message},error.status);

@@ -26,8 +26,9 @@ function LearningApp(){
    else if(!location.pathname.startsWith('/giao-vien')||location.pathname==='/giao-vien/doi-mat-khau')navigate('/giao-vien',{replace:true});
   }else if(location.pathname.startsWith('/giao-vien'))navigate('/',{replace:true});
  }).catch(()=>{});},[]);
- return <div className="app-shell">
+ return <div className={management?'app-shell teacher-shell management-shell':teacher?'app-shell teacher-shell teacher-auth-shell':'app-shell student-shell'}>
   <header className="site-header"><Link className="brand" to="/" aria-label="IC3 Learning, trang chủ"><span className="brand-symbol"><Monitor size={24}/></span><span>IC3<span className="brand-light"> Learning</span></span></Link><span className="header-note">Cùng em khám phá thế giới số</span>{user?<Button className="teacher-label" variant="ghost" size="sm" onClick={()=>void logout()}><LogOut size={16}/>Đăng xuất</Button>:<Link className="teacher-label" to={teacher?'/':'/giao-vien'}><ShieldCheck size={17}/>{teacher?'Dành cho học sinh':'Góc giáo viên'}</Link>}</header>
+  {!teacher&&!management&&<section className="student-hero"><h1>Bộ câu hỏi ôn luyện IC3/MOS</h1><p>Chọn lớp, tìm tên và bắt đầu ôn luyện</p></section>}
   {sessionError&&<p role="alert" className="form-error">{sessionError}</p>}
   <main className={management?'teacher-main':'welcome-layout'}>
    {!management&&<section className="welcome-copy"><span className="lesson-tag"><Sparkles size={17}/>Mỗi ngày một điều mới</span><h1>Chào em,<br/>cùng khám phá<br/>thế giới máy tính!</h1><p>Chọn lớp học của mình, luyện tập từng chút<br className="desktop-break"/> và tự tin hơn sau mỗi bài học.</p>
@@ -35,7 +36,7 @@ function LearningApp(){
     <div className="small-promise"><BookOpen size={19}/><span>Học chậm một chút cũng được. Cứ thử nhé!</span></div>
    </section>}
    <section className={management?'teacher-workspace':'entry-panel'} aria-label={user?'Khu vực lớp học':teacher?'Đăng nhập giáo viên':'Đăng nhập học sinh'}>{!management&&<div className="panel-icon"><Keyboard size={29}/></div>}
-    {user?user.mustChangePassword?<ChangePasswordPanel onChanged={reload}/>:user.kind==='teacher'?<Suspense fallback={<p role="status">Đang mở khu vực giáo viên…</p>}><TeacherWorkspace user={user}/></Suspense>:<Overview user={user}/>:<><h2>{teacher?'Góc giáo viên':'Lớp học của em'}</h2><p className="panel-description">{teacher?'Đăng nhập để chuẩn bị giờ học.':'Chọn lớp, tìm tên, rồi nhập mã PIN của em.'}</p><LoginPanel key={teacher?'teacher':'student'} teacher={teacher} onLogin={loggedIn}/></>}
+    {user?user.mustChangePassword?<ChangePasswordPanel onChanged={reload}/>:user.kind==='teacher'?<Suspense fallback={<p role="status">Đang mở khu vực giáo viên…</p>}><TeacherWorkspace user={user} onLogout={()=>void logout()}/></Suspense>:<Overview user={user}/>:<><h2>{teacher?'Góc giáo viên':'Lớp học của em'}</h2><p className="panel-description">{teacher?'Đăng nhập để chuẩn bị giờ học.':'Chọn lớp, tìm tên, rồi nhập mã PIN của em.'}</p><LoginPanel key={teacher?'teacher':'student'} teacher={teacher} onLogin={loggedIn}/></>}
     <div className="connection-box" aria-live="polite"><span className={'connection-dot '+connection}/><strong>{connection==='ready'?'Đã sẵn sàng':connection==='offline'?'Chưa kết nối máy chủ':'Đang kết nối lớp học…'}</strong>{connection==='offline'&&<Button variant="ghost" size="sm" onClick={()=>void check()} aria-label="Thử kết nối lại"><RefreshCw size={16}/></Button>}</div>
     {connection==='offline'&&<p className="setup-notice">Em thử kết nối lại. Nếu vẫn chưa được, hãy báo thầy cô.</p>}
    </section>
