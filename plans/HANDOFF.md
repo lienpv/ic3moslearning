@@ -1,6 +1,6 @@
 # Bàn giao để tiếp tục ở máy nhà — 15/12/2026
 
-**Cập nhật 17/12:** đã có [nhập Forms trực tiếp và giao diện theo mẫu](reviews/FORMS_IMPORT_CHECKPOINT.md). Migration/API mới đã lên cloud; Google Client ID còn chờ cấu hình, chưa lấy câu hỏi của 35 Forms thật. Không cần chạy bộ xuất trong Apps Script cũ cho luồng nhập này. Hướng dẫn ở [GOOGLE_FORMS_SETUP.md](GOOGLE_FORMS_SETUP.md); nhật ký giữ kết quả rollout Pages mới nhất.
+**Cập nhật 17/12:** [nhập Forms trực tiếp và giao diện theo mẫu](reviews/FORMS_IMPORT_CHECKPOINT.md) đã online. Google Client ID/Test users đã cấu hình; đã kết nối Google và nhập thật TP4CD01T01 thành bản riêng 18 câu/960 điểm, chờ kiểm tra. 34 Forms khác/lịch sử còn tiếp tục. Không cần chạy bộ xuất Apps Script cũ cho luồng nhập trực tiếp. Hướng dẫn ở [GOOGLE_FORMS_SETUP.md](GOOGLE_FORMS_SETUP.md); nhật ký giữ kết quả rollout Pages mới nhất.
 
 **Đã tiếp tục ngày 16/12/2026 theo yêu cầu chủ dự án.** Trạng thái mới nhất ở [nhật ký](reviews/IMPLEMENTATION_LOG.md), [nguồn Sheet/backend bài làm](reviews/QUIZ_SOURCE_CHECKPOINT.md) và bảng tiến độ. Đã nhập thật 538 học sinh/17 lớp/35 mục bộ đề vào cloud; bộ đề chưa mở vì còn thiếu nội dung Forms. PIN giữ riêng tại `data/pins/`, không đi theo Git. Backend bài làm mới chỉ local; đang chờ quyết định chạy bộ xuất trong Apps Script cũ. Các ghi chú tạm dừng/CLI chưa kết nối trong tài liệu này giữ để đối chiếu mốc 15/12.
 

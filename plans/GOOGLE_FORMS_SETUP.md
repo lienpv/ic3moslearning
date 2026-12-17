@@ -1,5 +1,7 @@
 # Cấu hình kết nối Google Forms một lần
 
+Đã hoàn thành trên bản online ngày 17/12/2026: dùng Web client trong project Google cũ, Forms API Enabled, tài khoản chủ dự án là Test user; đã nhập bộ đề thật đầu tiên. Các bước dưới giữ để vận hành/cấu hình lại khi cần, không phải yêu cầu tạo client thêm lần nữa.
+
 Chức năng ở **Bộ đề → Nhập từ Forms**. Tài khoản giáo viên của web vẫn dùng tên đăng nhập/mật khẩu hiện tại. Google chỉ cấp quyền đọc Forms khi giáo viên bấm kết nối; không nhập mật khẩu Google vào web IC3.
 
 1. Mở [Google Cloud Console](https://console.cloud.google.com/), chọn project dùng cho IC3 (hoặc tạo project riêng nếu chưa có).
