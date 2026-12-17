@@ -1,5 +1,7 @@
 # Bàn giao để tiếp tục ở máy nhà — 15/12/2026
 
+**Online offline 17/12:** Pages `e0ca4469`, code `015cceb`; worker/hash/no-cache/API owner đã xác minh trên địa chỉ chính. Không migration hoặc sửa dữ liệu thật.
+
 **Mốc offline 17/12:** xem [checkpoint offline](reviews/STUDENT_OFFLINE_CHECKPOINT.md). Đã qua146/146tests, typecheck/build và Chrome full-network-offline qua proxy Pages thật; HS04/06 đủ tiêu chí, tracker16/63. HS03 còn ảnh NT07. Cache giao diện chỉ sau khi mở online và tải đủ; tiếp tục bản lưu trong cùng tab. Worker cập nhật chờ tất cả tab cũ đóng, không tự reload bài đang làm. Mọi request mới mang X-Study-Owner; khi tích hợp phần nhiệm vụ/kết quả phải giữ allowlist header ở Pages và kiểm tra owner trong routes/studentQuiz.ts. Nhật ký ghi rollout mới nhất.
 
 **Phân công 17/12:** chủ dự án xác nhận có agent khác phát triển giao nhiệm vụ trong checkout `D:\GameApps\ic3moslearning`. Phần học sinh được chốt riêng tại worktree `C:\Users\HI\.codex\worktrees\student-release\ic3moslearning`, nhánh `codex/student-release-20261217`, từ `2eb7eff`; không mang route/migration/test nhiệm vụ chưa nghiệm thu sang bản này. Không reset DB local/cloud; bản nhập thật vẫn chờ giáo viên mở luyện tập.

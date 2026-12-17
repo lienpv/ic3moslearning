@@ -24,3 +24,13 @@ Rulings declined-to-judge: NT07 ảnh/34Forms để sau theo phạm vi; tải130
 Full suite sau fix146/146 trong39files; typecheck/build:pages qua. Chrome qua proxyApi Pages thật + Hono/Postgres local: full offline reload, queued-owner reconnect và online, updatewaiting, một submission,410/fresh/viewer đều qua;0pageerror/overflow. Probe ban đầu chờ câu hỏi trong ca cố ý trả401; sửa barrier expectReady=false để chờ đúng lỗi, không đổi product để chữa probe.
 
 Ruling HS04: cần HS02+NT05 và IndexedDB owner/version/seq đã có bằng chứng; bỏ việc phần ảnh chưa xong của HS03 chặn hoàn tất nháp. Giữ HS03/NT07 mở; không nhận đã cache ảnh. Scope JSON/Markdown/workbook cập nhật đồng bộ, công thức kế thừa tái sinh. HS04 và HS06 đủ tiêu chí đóng; snapshot tiến độ16/63, không ghi đè workbook của agent kia. Chỉ lưu metadata tối thiểu cùng tab, không PIN/token.
+
+## Rollout offline đã xác minh — 17/12/2026
+
+Code015cceb (kèm22a5ec6) đã push nhánh codex/student-release-20261217. Sau guard Pages b73f764e/APIv7 không thay đổi, triển khai API owner rồi Pages e0ca4469 từ015cceb; không migration mới, không thay đổi lớp/PIN/bộ đề thật.
+
+HTTPS địa chỉ chính https://ic3moslearning.pages.dev: home/teacher/student routes200,16JS/CSS khớp build; offline-worker.js khớp SHA256 và Cache-Control no-cache; health200/db=true. Cookie giả không có phiên +X-Study-Owner nhận401 đúng thông báo guard mới, chứng minh header qua Pages tới API. Student/topics và availability chưa đăng nhập401, Origin sai403, chuyển lớp/trường404. Không dùng tài khoản thật hoặc tạo fixture cloud.
+
+HS04/06 hoàn tất, snapshot workbook16/63,8đang làm,0lỗi công thức. HS03 còn ảnh NT07. Để thử offline: vào online cùng tab, đăng nhập/mở bài đã được giáo viên mở, chờ thông báo giao diện đã sẵn sàng; tắt mạng, reload và chọn Tiếp tục bài đã lưu. Không cấp đăng nhập mới khi mất mạng. Cập nhật worker sau này chờ tất cả tab cũ đóng; không tự reload giữa bài.
+
+Khi tích hợp nhánh nhiệm vụ/kết quả của agent khác, cần giữ thay đổi X-Study-Owner ở transport/proxy/studentQuiz.ts; không triển khai mã API cũ làm mất guard. Không merge hoặc ghi đè checkout agent kia trong mốc này.
