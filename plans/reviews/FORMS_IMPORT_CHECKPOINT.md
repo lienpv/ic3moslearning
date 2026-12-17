@@ -26,6 +26,8 @@ Preview ký HMAC domain riêng, gắn phiên/actor/nguồn/etag/hạn 15 phút; 
 
 ## Phạm vi online và cấu hình còn chờ
 
-Migration 00200/00210 bổ sung đã áp trên project Singapore hiện tại; API đã deploy. Không reset/seed dữ liệu thật. Rollout Pages và kiểm tra HTTPS cập nhật trong nhật ký triển khai.
+Migration 00200/00210 bổ sung đã áp trên project Singapore hiện tại; API đã deploy. Không reset/seed dữ liệu thật. Pages `e7fc04ea` từ commit `ade9b61` đã cập nhật địa chỉ ổn định. HTTPS xác nhận asset/theme trùng build mới, home/health 200, config/preview Forms không phiên 401, sai Origin 403, chuyển lớp vẫn 404. Cloud: 17 lớp/35 mục đề/0 câu hỏi; tổng 539 học sinh gồm 538 em nhập từ Sheet và dữ liệu đã có. RLS mới/private RPC/bucket private đều true.
 
 **Chưa có Google OAuth Client ID**, nên chưa cấp consent hoặc đọc/nhập 35 Forms thật. Dialog online hiển thị bước cấu hình thiếu, không giả lập đã kết nối. Xem [hướng dẫn một lần](../GOOGLE_FORMS_SETUP.md). NT-06/NT-07/NT-08/GV-03 tiếp tục; chưa đóng task CRUD/soạn câu/Storage học sinh/lịch sử. Backend HS-02/HS-05 nay có schema/API trên cloud nhưng còn UI/cache/queue/nhiệm vụ/ảnh phía học sinh, vẫn Đang làm.
+
+Chủ dự án trả lời chỉ có Client ID của dự án cũ. Chrome hiện có project Google Cloud `ic3learning` (IC3Learning), đang ở form tạo client với loại Desktop. Đã chuẩn bị draft **Web application / IC3 Learning Web**, origins `https://ic3moslearning.pages.dev` và `http://localhost:5173`; chưa bấm Create. Chờ xác nhận tại bước tạo OAuth theo quy tắc Computer Use. Chưa đổi cấu hình Apps Script cũ hoặc tạo project Google Cloud mới.
