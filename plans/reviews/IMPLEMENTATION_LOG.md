@@ -127,3 +127,11 @@ Ngày 15/12/2026: làm cuốn chiếu, tự chuyển task khi đã đạt tiêu 
 - Bản snapshot Excel14/63done,10inprogress; không cập nhật đè workbook ở checkout agent khác. Chạy lại toàn suite riêng trước commit/deploy; kết quả toàn checkout chung trước đó135pass+1assignmentfail không được gọi là suite xanh. Bản sao nháp nhiệm vụ cũ ở ignored scratch của checkout chung chỉ là backup, không phải nguồn thực thi.
 - Kiểm thử snapshot lần đầu134/135: regression App nhầm option tênB ở form là workspace đã đăng nhập, rồi chờ textB trong lúc Suspense đang tải module/CSS lần đầu; log DOM chỉ fallback. Chạy riêng lại4/4 cho thấy phụ thuộc cold import/timing. Ruling: auth unit test mock workspace thành heading actor, chờ role headingB trước khi giải phóng bootstrapA; luồng quiz/IndexedDB được kiểm thử riêng và Chrome E2E. Không đổi production logic để chữa timing test. Chạy lại full suite sau chỉnh barrier.
 - Release snapshot cuối: npm test135/135 trong35files; npm run typecheck và npm run build:pages qua. Dependencies npm ci từ lockfile, không thêm dependency. Pages hiện vẫn e7fc04ea/ade9b61 trước phát hành; không có rollout xen giữa ở lúc kiểm tra. Git/Pages phát hành riêng từ nhánh codex; không merge vào checkout chung của agent nhiệm vụ.
+
+## Rollout học sinh đã xác minh — 17/12/2026
+
+Code commit665507f ở nhánh codex/student-release-20261217 đã đẩy lên origin. Pages production b73f764e được triển khai từ commit này, địa chỉ chính https://ic3moslearning.pages.dev. Nhánh production cấu hình của Pages vẫn feat/first-playable; đây là nhãn đích triển khai thủ công, không phải thao tác merge vào nhánh Git đang có agent khác làm.
+
+Probe HTTPS: home/teacher route/student deep route200;16 tài nguyên JS/CSS khớp SHA256 với dist mới; health200/db=true; student topics và availability chưa đăng nhập401; Origin sai403; chuyển lớp/trường deferred404. Không đăng nhập học sinh thật, không thêm fixture cloud hoặc mở đề/lớp thật. Nhiệm vụ/lịch sử đầy đủ/ảnh/app-shell offline vẫn còn trong bảng theo dõi. 34 Forms tiếp tục hoãn nhập.
+
+Worktree riêng đã xanh135/135 trong35files, typecheck/build:pages qua. E2E Chrome local thật đã có bằng chứng ở checkpoint trên; chưa đo tải130 em. Snapshot Excel14/63hoàn tất,10đang làm; không ghi đè workbook của agent nhiệm vụ sau khi tách.

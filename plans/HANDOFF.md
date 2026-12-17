@@ -2,6 +2,8 @@
 
 **Phân công 17/12:** chủ dự án xác nhận có agent khác phát triển giao nhiệm vụ trong checkout `D:\GameApps\ic3moslearning`. Phần học sinh được chốt riêng tại worktree `C:\Users\HI\.codex\worktrees\student-release\ic3moslearning`, nhánh `codex/student-release-20261217`, từ `2eb7eff`; không mang route/migration/test nhiệm vụ chưa nghiệm thu sang bản này. Không reset DB local/cloud; bản nhập thật vẫn chờ giáo viên mở luyện tập.
 
+**Online 17/12:** Pages `b73f764e`, code `665507f`, đã xác minh16JS/CSS khớp build và APIhealth/quyền. Luồng học sinh đang online tại https://ic3moslearning.pages.dev. Giáo viên kiểm tra đề riêng rồi bấm Mở luyện tập; không tự mở đề/lớp thật. Nhánh mã riêng đã lên GitHub, chưa merge với phần nhiệm vụ của agent khác.
+
 **Luồng học sinh mới:** xem [checkpoint làm/nháp/nộp](reviews/STUDENT_PLAYABLE_CHECKPOINT.md). Đã có chọn bài, MC/CB/Grid, nháp IndexedDB theo chủ bài, queue retry và điểm sau commit; giáo viên có Mở/Tạm dừng luyện tập. 34 Forms hoãn nhập. Nhiệm vụ/lịch sử đầy đủ, ảnh và app shell offline vẫn tiếp tục; nhật ký ghi trạng thái rollout mới nhất. Probe tái hiện local: `npm run verify:student` sau khi mở Vite/Edge/local DB. Không dùng bản cũ để test thêm vì cảnh báo thi khi xem UI đã được thông báo cho chủ dự án.
 
 **Cập nhật 17/12:** [nhập Forms trực tiếp và giao diện theo mẫu](reviews/FORMS_IMPORT_CHECKPOINT.md) đã online. Google Client ID/Test users đã cấu hình; đã kết nối Google và nhập thật TP4CD01T01 thành bản riêng 18 câu/960 điểm, chờ kiểm tra. 34 Forms khác/lịch sử còn tiếp tục. Không cần chạy bộ xuất Apps Script cũ cho luồng nhập trực tiếp. Hướng dẫn ở [GOOGLE_FORMS_SETUP.md](GOOGLE_FORMS_SETUP.md); nhật ký giữ kết quả rollout Pages mới nhất.

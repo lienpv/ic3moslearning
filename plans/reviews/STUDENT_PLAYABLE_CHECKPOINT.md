@@ -37,3 +37,11 @@ Ruling về phụ thuộc: HS-02 cần hợp đồng nhập và một đề hợ
 Theo lời mời xem lớp4.2 đã mở/giao bài, đã xem selector và runner cũ. Khi đóng màn tham khảo, hệ thống cũ đang bật thi và hiện1/10 cảnh báo rời trang cho tài khoản đang chọn. Đã thông báo ngay cho chủ dự án, dừng thao tác bản cũ; chưa chọn đáp án/nộp bài, không tự xóa/reset cảnh báo. Không đưa tên học sinh vào repo. Các kiểm tra tiếp theo chỉ dùng local/synthetic.
 
 Rollout cloud/Pages và tiến độ cuối ghi trong IMPLEMENTATION_LOG.md; trước khi giáo viên bấm Mở luyện tập, bộ đề thật vẫn ở trạng thái chờ kiểm tra.
+
+## Rollout học sinh đã xác minh — 17/12/2026
+
+Code commit665507f ở nhánh codex/student-release-20261217 đã đẩy lên origin. Pages production b73f764e được triển khai từ commit này, địa chỉ chính https://ic3moslearning.pages.dev. Nhánh production cấu hình của Pages vẫn feat/first-playable; đây là nhãn đích triển khai thủ công, không phải thao tác merge vào nhánh Git đang có agent khác làm.
+
+Probe HTTPS: home/teacher route/student deep route200;16 tài nguyên JS/CSS khớp SHA256 với dist mới; health200/db=true; student topics và availability chưa đăng nhập401; Origin sai403; chuyển lớp/trường deferred404. Không đăng nhập học sinh thật, không thêm fixture cloud hoặc mở đề/lớp thật. Nhiệm vụ/lịch sử đầy đủ/ảnh/app-shell offline vẫn còn trong bảng theo dõi. 34 Forms tiếp tục hoãn nhập.
+
+Worktree riêng đã xanh135/135 trong35files, typecheck/build:pages qua. E2E Chrome local thật đã có bằng chứng ở checkpoint trên; chưa đo tải130 em. Snapshot Excel14/63hoàn tất,10đang làm; không ghi đè workbook của agent nhiệm vụ sau khi tách.
