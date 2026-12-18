@@ -9,13 +9,14 @@ function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(
 
 export default function DashboardPage({catalog}:{catalog:TeacherCatalog}){
  const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(catalog.classes[0]?.id||''),[days,setDays]=useState<7|14>(7);
- const [source,setSource]=useState<DashboardSource|null>(null),[error,setError]=useState('');
+ const [source,setSource]=useState<{key:string;value:DashboardSource}|null>(null),[error,setError]=useState('');
+ const key=JSON.stringify([day,classId,days]),validDay=/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00Z'));
  useEffect(()=>{
-  let active=true;
-  void apiFetch<DashboardSource>(`/api/teacher/dashboard/source?day=${day}&classId=${classId}&days=${days}`).then(value=>{if(active)setSource(value);setError('');}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa tải được dashboard.');});
+  let active=true;setSource(null);setError('');if(!validDay)return;
+  void apiFetch<DashboardSource>(`/api/teacher/dashboard/source?day=${day}&classId=${classId}&days=${days}`).then(value=>{if(active){setSource({key,value});setError('');}}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa tải được dashboard.');});
   return()=>{active=false;};
  },[day,classId,days]);
- const data=source?buildDashboard(source,day,days):null;
+ const data=validDay&&source?.key===key?buildDashboard(source.value,day,days):null;
  return <div className="dashboard-page">
   <div className="teacher-filters assignments-filters">
    <input aria-label="Ngày dashboard" type="date" value={day} onChange={e=>setDay(e.target.value)}/>

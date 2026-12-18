@@ -18,12 +18,12 @@ export default function StudentWorkspace({user,onLogout}:{user:UserSession;onLog
  if(!client)return <p role="status">Đang chuẩn bị góc học tập của em…</p>;
  return <StudyArea client={client} user={user} onLogout={onLogout}/>;
 }
-function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSession;onLogout:()=>void}){
+export function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSession;onLogout:()=>void}){
  const state=useStudyState(client),location=useLocation(),navigate=useNavigate(),topic=topicFrom(location.pathname);
  const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[opening,setOpening]=useState(false),[openError,setOpenError]=useState(''),[openRevision,setOpenRevision]=useState(0),[course,setCourse]=useState(''),[selected,setSelected]=useState('');const machine=state.machine||'';
  const confirmed=Object.values(state.jobs).filter(job=>job.state==='sent').length;
  const mode=useRef({fresh:false,preferServer:false});const [savedJob,setSavedJob]=useState<string|null>(null);
- useEffect(()=>{let active=true;void client.loadToday().catch(e=>{if(active)setLoadError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[client]);
+ useEffect(()=>{let active=true;void client.loadToday().catch(e=>{if(active)setLoadError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[client,confirmed]);
  useEffect(()=>{if(!topic)return;let active=true;const request=mode.current;mode.current={fresh:false,preferServer:false};setOpening(true);setOpenError('');void client.open(topic,request.fresh,request.preferServer).catch(e=>{if(active)setOpenError(e.message);}).finally(()=>{if(active)setOpening(false);});return()=>{active=false;};},[client,topic,openRevision]);
  const needsWork=client.pending()||Object.keys(state.entries).some(id=>{const e=state.entries[id];return e.seq>e.ack&&!client.locked(id);});
  useEffect(()=>{const sync=()=>{void client.flush().catch(()=>{});for(const [id,e]of Object.entries(client.view().entries))if(e.seq>e.ack&&!client.locked(id))void client.syncDraft(id).catch(()=>{});};window.addEventListener('online',sync);const interval=needsWork?setInterval(sync,15000):null;return()=>{window.removeEventListener('online',sync);if(interval)clearInterval(interval);};},[client,needsWork]);

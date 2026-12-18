@@ -668,8 +668,9 @@
       "code": "GV",
       "title": "Tạo RPC giao/sửa/sao chép nhiệm vụ",
       "deps": [
-        "GV-03",
-        "HS-07"
+        "GV-01",
+        "HS-02",
+        "HS-05"
       ],
       "check": "Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm.",
       "source": "P4/5",
@@ -686,7 +687,7 @@
       "code": "GV",
       "title": "Làm màn giao bài cho nhiều lớp",
       "deps": [
-        "GV-04",
+        "GV-02",
         "GV-05"
       ],
       "check": "Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp.",
@@ -706,7 +707,7 @@
       "deps": [
         "GV-05",
         "HS-05",
-        "DD-06"
+        "GV-01"
       ],
       "check": "Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê.",
       "source": "P4/6;P0/0.2",

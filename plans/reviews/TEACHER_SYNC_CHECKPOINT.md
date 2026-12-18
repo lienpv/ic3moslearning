@@ -22,3 +22,23 @@ RED→GREEN được ghi cho validation11, integration5, grid readiness, copy sc
 - HS-07/08 và GV-09/10 chưa đủ toàn bộ tiêu chí/phụ thuộc nên giữ Đang làm. Các task giao bài/kết quả đủ phần độc lập sẽ nghiệm thu theo tiêu chí đã điều chỉnh rõ trong tracker; không nhận đã thử130 em.
 
 Chưa triển khai server tại checkpoint này. Cần review cuối, xử lý phát hiện, rồi migration/API/Pages và kiểm tra HTTPS; không tạo fixture hoặc mở lớp/bộ đề thật tự động.
+
+## Review cuối và sửa — 18/12
+
+Reviewer độc lập range67aa7bc..0c89d8c:0Critical,5Important,1Minor. Một lượt sửa, không review vòng lặp:
+
+1. Bỏ gọi context dành cho quyền xuất bản khi giao đề chung. Readiness đầy đủ vẫn kiểm tra trong transaction SQL đã khóa; giáo viên thường giao được kho chung nhưng đổi availability vẫn403.
+2. Tải today sau số job được ACK thay đổi, gồm queue offline; test chưa ACK không tăng, ACK mới bật báo hoàn thành.
+3. Dashboard gắn dữ liệu vào signature class/day/days; đổi bộ lọc không hiển thị lớp cũ khi request lỗi.
+4. Ngày dashboard trống không build Invalid Date hoặc gửi request sai.
+5. Các tiết đã ghi thứ7/CN được tính và hiện trong tổng ngày/tuần/tháng; không giả định lịch cuối tuần, không tạo rule lịch bù.
+
+Mỗi lỗi có RED→GREEN; test student sửa matcher text bị tách thẻ rồi xác nhận RED đúng nút còn disabled. Lần full suite đầu sau sửa phát hiện fixture shared owner=null không được dọn và test cũ đòi catalog hoàn toàn rỗng. Đã dọn đúng ID fixture, sửa assertion giáo viên khác chỉ được thấy shared (không private), giữ kiểm tra lớp/học sinh rỗng; full suite190/190 trong55tệp, typecheck/build qua. Chrome trên schema dựng mới qua toàn luồng, PDF60032bytes, toolbar mobile không bị cắt;0pageerror/overflow.
+
+Minor giữ lại: bộ lọc kết quả riêng NV21+ chưa có trong selector1–20, vẫn xem được tất cả. Các phạm vi không nghiệm thu: lịch sử cũ/34Forms, ảnh NT07, giao diện học sinh giống mẫu/lịch sử đa thiết bị, tạo lịch bù và tải130 học sinh. Nguồn API trả history hiện có, chưa nhận đã xong toàn bộ màn lịch sử.
+
+Quyết định phụ thuộc: GV05 dùng GV01+HS02+HS05 đã xong; Forms hợp lệ thay thế việc chờ trình soạn tay GV03/nhập lịch sử HS07. GV06 không cần chờ GV04, GV07 không cần màn điểm danh DD06 để thống kê bài nộp. Giữ nguyên tiêu chí chức năng; JSON/Markdown/Excel đồng bộ và công thức phụ thuộc tái sinh. Nếu giả định sai, phần soạn đề/điểm danh vẫn chưa có và phải phát triển tiếp, không ảnh hưởng luồng hiện tại đã test.
+
+Giữ ngưỡng của lượt/bài nộp cũ khi sửa nhiệm vụ để đối chiếu lịch sử. Hệ quả: bài đã nộp có thể mang ngưỡng khác nhiệm vụ đã sửa; không tự chấm lại lịch sử. Xóa kết quả vẫn hủy lượt tương ứng, không cho retry hồi sinh bài bị xóa.
+
+Tracker sau kiểm chứng:20/63 Hoàn tất; HS07/08, GV09/10 vẫn Đang làm. Bằng chứng cloud sẽ ghi dưới đây sau rollout; chưa seed, tạo báo cáo hay mở khóa lớp thật tự động.

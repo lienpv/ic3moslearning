@@ -28,7 +28,7 @@ export function teachingGrid(input:{month:string;today:string;sessions:TeachingS
  const weeksMap=new Map<string,{date:string;cells:({className:string;makeUp:boolean}|null)[];total:number}[]>();
  for(const date of dates){
   const weekday=new Date(date+'T00:00:00Z').getUTCDay();
-  if(weekday===0||weekday===6)continue;
+  if((weekday===0||weekday===6)&&!input.sessions.some(session=>session.day===date))continue;
   const keyDate=new Date(date+'T00:00:00Z');
   keyDate.setUTCDate(keyDate.getUTCDate()-((weekday+6)%7));
   const key=keyDate.toISOString().slice(0,10);

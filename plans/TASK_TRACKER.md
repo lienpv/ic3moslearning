@@ -124,9 +124,9 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 | GV-02 | Làm màn lớp, học sinh và in PIN | GV-01 | Dán danh sách có xem trước/retry; tải/in PIN; lỗi xóa rõ ràng. Nút nhúng điểm danh làm cùng DD-06. | P4/2 |
 | GV-03 | Tạo API chủ đề, câu hỏi riêng và sao chép | GV-01, NT-07, HS-02 | Kho chung chỉ đọc/sao chép; required mặc định; thiếu đáp án không lưu. | P4/3 |
 | GV-04 | Làm màn soạn câu hỏi và cờ Bắt buộc | GV-02, GV-03 | Soạn MC/CB/Grid có ảnh; giữ lựa chọn khi lỗi; xem kho chung không sửa được. | P4/4 |
-| GV-05 | Tạo RPC giao/sửa/sao chép nhiệm vụ | GV-03, HS-07 | Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm. | P4/5 |
-| GV-06 | Làm màn giao bài cho nhiều lớp | GV-04, GV-05 | Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp. | P4/5 |
-| GV-07 | Cấp nguồn kết quả và tính dashboard ở client | GV-05, HS-05, DD-06 | Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê. | P4/6;P0/0.2 |
+| GV-05 | Tạo RPC giao/sửa/sao chép nhiệm vụ | GV-01, HS-02, HS-05 | Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm. | P4/5 |
+| GV-06 | Làm màn giao bài cho nhiều lớp | GV-02, GV-05 | Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp. | P4/5 |
+| GV-07 | Cấp nguồn kết quả và tính dashboard ở client | GV-05, HS-05, GV-01 | Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê. | P4/6;P0/0.2 |
 | GV-08 | Làm màn theo dõi kết quả và dashboard | GV-02, GV-07 | Bộ lọc/chip điểm/tải lại riêng đúng; xóa bài phải xác nhận và đếm đúng. | P4/7 |
 | GV-09 | Cấp nguồn và tính số tiết/sĩ số ở client | GV-01, DD-04, DD-05 | Đúng buổi bù/ngày nghỉ/cuối tháng; đổi giả định dùng nguồn đã cache. | P4/8;P0/0.2 |
 | GV-10 | Làm màn thống kê và xuất PDF | GV-08, GV-09 | Tổng ngày/tuần/tháng khớp; ghi chú lưu được; bản in không cắt tên/số. | P4/9 |
@@ -186,3 +186,5 @@ Ký hiệu Pn/Tm trong bảng được viết ngắn thành Pn/m; ví dụ P2/7 
 - Đề thiếu đáp án vẫn giữ dữ liệu nhưng chưa cho giao/start. Câu bắt buộc, PIN, AI và bài hủy theo tài liệu quyết định đã chốt.
 - Chỉ client xử lý các thao tác phù hợp; quyền, điểm, ngày nộp và trạng thái bài vẫn do máy chủ quyết định.
 - Bộ kiểm thử nêu trong bảng là yêu cầu tương lai, chưa phải kết quả đã chạy.
+
+18/12/2026 — Tích hợp giáo viên: GV-05 phụ thuộc API lớp/lượt/chấm đã hoàn tất (GV-01, HS-02, HS-05); kho Forms hợp lệ cho phép giao bài trước trình soạn tay GV-03 và nhập lịch sử HS-07. GV-06 dùng GV-02/GV-05, không chờ trình soạn GV-04. GV-07 dùng nguồn lớp/bài nộp, không chờ màn điểm danh DD-06. Bằng chứng ở [checkpoint](reviews/TEACHER_SYNC_CHECKPOINT.md). Ảnh, nhập lịch sử và lịch bù vẫn chưa nghiệm thu; GV-09/10 giữ Đang làm. Thay đổi này chỉ tách phụ thuộc không cần thiết, giữ tiêu chí chức năng từng task.

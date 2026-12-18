@@ -3,12 +3,11 @@ import type {ApiDb,ApiConfig} from '../../_shared/db.ts';
 import {sessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {validDay as day,readTeacherBody as body} from './teacherInput.ts';
-import {assertStartableQuestions,type ReadyQuestion} from '../grading/readiness.ts';
 
 const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 
 export function registerAssignments(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function action(c:Context,kind:string,input:Record<string,unknown>,requestId:unknown){if(requestId!==undefined&&!uuid(requestId))throw new ApiError(400,'Mã yêu cầu chưa hợp lệ.');const fingerprint=await tokenHash(JSON.stringify({kind,input}));return db.rpc('teacher_assignment_action',{p_token_hash:await hash(c),p_action:kind,p_input:input,p_request_id:requestId??crypto.randomUUID(),p_fingerprint:fingerprint});}
+ async function action(c:Context,kind:string,input:Record<string,unknown>,requestId:unknown){if(requestId!==undefined&&!uuid(requestId))throw new ApiError(400,'Mã yêu cầu chưa hợp lệ.');const fingerprint=await tokenHash(JSON.stringify({kind,input}));try{return await db.rpc('teacher_assignment_action',{p_token_hash:await hash(c),p_action:kind,p_input:input,p_request_id:requestId??crypto.randomUUID(),p_fingerprint:fingerprint});}catch(error){if(error instanceof Error&&error.message==='QUIZ_NOT_READY')throw new ApiError(400,'Bộ đề chưa đủ câu hỏi, đáp án hoặc ảnh được hỗ trợ để giao bài.');throw error;}}
  async function hash(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
  app.get('/api/teacher/assignments',async c=>{
   const token=await hash(c),query=c.req.query();
@@ -34,8 +33,7 @@ export function registerAssignments(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
    if(!topic)throw new ApiError(400,'Bộ đề không thuộc quyền quản lý của bạn.');
    const mismatch=classes.find(cls=>cls.grade!==topic.grade);
    if(mismatch){const name=catalog.classes.find(cls=>cls.id===mismatch.id)?.name||'Lớp đã chọn';throw new ApiError(400,`Lớp ${name} không cùng khối với bộ đề ${topicId}.`);}
-   const context=await db.rpc<{snapshot:{questions:ReadyQuestion[]}}>('teacher_quiz_context',{p_token_hash:token,p_topic_id:topicId});
-   try{assertStartableQuestions(context.snapshot.questions);}catch{throw new ApiError(400,'Bộ đề chưa đủ câu hỏi, đáp án hoặc ảnh được hỗ trợ để giao bài.');}
+   // Full readiness is checked again inside the assignment transaction for private and shared topics.
   }
   const items=(input.items as Record<string,unknown>[]).map(item=>({topicId:item.topicId,times:item.times,thr:item.thr}));
   await action(c,'put',{day:input.day,classIds:[...new Set(classIds)].sort(),no:input.no===null?null:Number(input.no),items},input.requestId);

@@ -78,7 +78,7 @@ it('provides a private catalog and restricts imports to the feature selected on 
  expect((await app.request('/api/teacher/catalog',{headers:{Cookie:forcedCookie}})).status).toBe(403);
  const response=await app.request('/api/teacher/catalog',{headers:{Cookie:cookie}});expect(response.status).toBe(200);const catalog=await response.json();
  expect(catalog.classes).toHaveLength(1);expect(catalog.students).toHaveLength(2);expect(JSON.stringify(catalog)).not.toMatch(/pin_hash|password|ic3-pbkdf2/);
- const other=await app.request('/api/teacher/catalog',{headers:{Cookie:foreignCookie}});expect(await other.json()).toEqual({classes:[],students:[],topics:[]});
+ const other=await app.request('/api/teacher/catalog',{headers:{Cookie:foreignCookie}});const foreignCatalog=await other.json();expect({...foreignCatalog,topics:[]}).toEqual({classes:[],students:[],topics:[]});expect(foreignCatalog.topics.every((topic:{kind:string})=>topic.kind==='shared')).toBe(true);
  const input=payload();expect((await send('/api/teacher/import/commit',{...input,scope:'students'})).status).toBe(400);
  const studentsOnly=input.sheets.filter(s=>s.sheet==='HocSinh');const okay=await send('/api/teacher/import/preview',{scope:'students',sheets:studentsOnly});expect((await okay.json()).issues).toEqual([]);
  const wrongOwner=await send('/api/teacher/import/preview',{scope:'students',sheets:studentsOnly},foreignCookie);expect((await wrongOwner.json()).issues.length).toBeGreaterThan(0);
