@@ -23,6 +23,7 @@ beforeAll(async()=>{
   const g=(await pool.query("insert into public.questions(topic_id,position,qtype,body,options,rows,answer,points,required) values($1,2,'grid','Ghép đúng',$2,$3,'[]',50,true) returning id",[id,JSON.stringify([{text:'Cột A'},{text:'Cột B'}]),JSON.stringify([{text:'Dòng 1',correct:'Cột B',points:25},{text:'Dòng 2',correct:'Cột A',points:25}])])).rows[0].id;
   if(id===topic){question=rows.find(r=>r.position===0)!.id;optional=rows.find(r=>r.position===1)!.id;grid=g;}
  }
+ await pool.query("insert into public.assignments(class_id,day,task_no,items)values($1,(clock_timestamp()at time zone 'Asia/Ho_Chi_Minh')::date,1,$2)",[cls,JSON.stringify([topic,secondTopic].map(topicId=>({topicId,times:20,thr:900})))]);
 });
 afterAll(async()=>{
  if(school){await pool.query('delete from public.submissions where class_id=$1',[cls]);
@@ -65,7 +66,7 @@ it('rejects incomplete required answers and commits a concurrent submit exactly 
  expect((await call('POST','/api/student/attempts',{attemptId:attempt.attemptId,topicId:topic,answers:{}})).status).toBe(400);
  expect((await call('POST','/api/student/attempts',{attemptId:attempt.attemptId,topicId:topic,answers:{...complete(),extra:[0]}})).status).toBe(400);
  await pool.query("update public.questions set answer='[1]',points=500 where id=$1",[question]);
- const input={attemptId:attempt.attemptId,topicId:topic,answers:complete(),score:1000,threshold:0};const responses=await Promise.all([call('POST','/api/student/attempts',input),call('POST','/api/student/attempts',input)]);expect(responses.map(r=>r.status)).toEqual([200,200]);const results=await Promise.all(responses.map(r=>r.json()));expect(results[0]).toEqual(results[1]);expect(results[0]).toMatchObject({score:800,max:1000,passed:null,threshold:null});
+ const input={attemptId:attempt.attemptId,topicId:topic,answers:complete(),score:1000,threshold:0};const responses=await Promise.all([call('POST','/api/student/attempts',input),call('POST','/api/student/attempts',input)]);expect(responses.map(r=>r.status)).toEqual([200,200]);const results=await Promise.all(responses.map(r=>r.json()));expect(results[0]).toEqual(results[1]);expect(results[0]).toMatchObject({score:800,max:1000,passed:false,threshold:900});
  expect((await pool.query('select count(*)::int n from public.submissions where attempt_id=$1',[attempt.attemptId])).rows[0].n).toBe(1);
  expect((await call('POST','/api/student/attempts',input,otherCookie)).status).toBe(403);
  await pool.query("update public.questions set answer='[0]',points=30 where id=$1",[question]);

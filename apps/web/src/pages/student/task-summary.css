@@ -1,0 +1,157 @@
+.study-task .tk{
+            border: 1px solid #c9daf2;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 2px 12px #0f23471a;
+            overflow: hidden;
+            text-align: left
+        }
+.study-task .tk.tkdone{
+            border-color: #9fd3a6
+        }
+.study-task .tk.tkwarn{
+            border-color: #ffcc80
+        }
+.study-task .tkh{
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: linear-gradient(90deg, #e8f1fd, #f7fafe)
+        }
+.study-task .tkdone .tkh{
+            background: linear-gradient(90deg, #e3f4e6, #f5fbf6)
+        }
+.study-task .tkwarn .tkh{
+            background: linear-gradient(90deg, #fff1dc, #fffaf1)
+        }
+.study-task .tkh.tkon{
+            cursor: pointer;
+            user-select: none
+        }
+.study-task .tkh.tkon:hover{
+            filter: brightness(.97)
+        }
+.study-task .tki{
+            flex: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #2f7de1;
+            color: #fff;
+            display: grid;
+            place-items: center
+        }
+.study-task .tkdone .tki{
+            background: #2e9e4f
+        }
+.study-task .tkwarn .tki{
+            background: #f08c00
+        }
+.study-task .tkm{
+            flex: 1;
+            min-width: 0
+        }
+.study-task .tkn{
+            font-weight: 800;
+            color: var(--navy);
+            line-height: 1.25
+        }
+.study-task .tks{
+            font-size: 14px;
+            color: #4a5a78
+        }
+.study-task .tkc{
+            flex: none;
+            color: #58657d;
+            font-size: 14px;
+            transition: transform .2s
+        }
+.study-task .tkc.up{
+            transform: rotate(180deg)
+        }
+.study-task .tkp{
+            height: 6px;
+            border-radius: 0;
+            background: #e1eaf6
+        }
+.study-task .tkbd{
+            padding: 4px 16px 14px
+        }
+.study-task .tkr{
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px dashed #d9e4f3
+        }
+.study-task .tkr:last-of-type{
+            border-bottom: 0
+        }
+.study-task .tkq{
+            flex: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e4e9f1;
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #58657d
+        }
+.study-task .tkr.ok .tkq{
+            background: #2e9e4f;
+            color: #fff
+        }
+.study-task .tkt2{
+            flex: 1;
+            min-width: 0
+        }
+.study-task .tkt2 .nm{
+            font-weight: 600;
+            line-height: 1.3
+        }
+.study-task .tkr.ok .nm{
+            color: #2e7d32
+        }
+.study-task .tkt2 .sm{
+            font-size: 13px;
+            color: #6b7891
+        }
+.study-task .tkcnt{
+            flex: none;
+            text-align: right;
+            min-width: 78px;
+            font-size: 14px
+        }
+.study-task .tkcnt .progress{
+            height: 6px;
+            margin-top: 4px
+        }
+.study-task .tkft{
+            padding-top: 10px;
+            text-align: center
+        }
+.study-task .tkmsg{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            font-size: 15px
+        }
+.study-task .tkw{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            font-size: 14px
+        }
+.study-task .tkw .progress{
+            width: 150px;
+            height: 10px;
+            background: #ffffff40
+        }
+.study-task{margin-top:20px}.study-task .tkh.tkon{width:100%;text-align:left}.study-task .progress{display:flex;overflow:hidden;background:#e9ecef;border-radius:6px;height:6px}.study-task .progress-bar{background:#2f7de1}.study-task .bg-success{background:#198754}.study-task .tkrep{width:100%}.study-task .task-reported{background:#d1e7dd;color:#0f5132;padding:10px;border-radius:6px;font-weight:600}

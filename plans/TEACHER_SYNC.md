@@ -1,0 +1,11 @@
+# Kiểm tra và đồng bộ task giáo viên — 17/12/2026
+
+Yêu cầu: kiểm tra các task agent khác báo hoàn tất và đồng bộ server. Base67aa7bc giữ toàn bộ student offline/owner guards. Worktree teacher-sync riêng, snapshot31file hash ở scratch, không commit hay reset checkout D:. Postgres review riêng65425, tuyệt đối không reset65422/cloud. User preference question về nối nhiệm vụ còn chờ; ưu tiên phần độc lập trước, khuyến nghị hoàn thiện nối khi được chốt/đủ phạm vi.
+
+1. Review nguồn/schema/UI GV05–10; kiểm tra các thiếu sót thực tế thay vì tin nhãn. Baseline158/47 và typecheck qua. Chưa có student/today/report hoặc task binding trong start; không nghiệm thu GV05/06 toàn luồng như hiện tại.34Forms/lịch sử cũ và makeup rules tiếp tục hoãn; thống kê chỉ đọc dữ liệu có sẵn, không kích hoạt quy tắc bù.
+2. TDD sửa kết quả: quyền, report một học sinh/nhiều nhiệm vụ không trùng, xóa có preview/count và cancel attempt đồng bộ để retry bài bị xóa không trả kết quả rỗng, xóa report cùngscope, không xóa người khác. TDD thống kê/cuối tháng/3tiết cùnglớp, ghi chú PDF/escape, tránh response cũ ghi đè khi đổi bộ lọc.
+3. Nếu hoàn thiện nối: task counters không tái sử dụng số đã xóa, receipt cho retry tạo/copy; validate/lock scope/quyền/readiness. Student topics/today/report và start chốt nhiệm vụ/threshold theo serverday; UI progress/history, đủ mới báo hoàn thành. Không mang bài ngày cũ hoặc practice cũ vào nhiệm vụ mới; clock DB là hạn duy nhất.
+4. Full suite trênDB65425 dựng từmigrations mới, typecheck/build, Chrome local thật cả teacher→student→result/report/delete/stats/print và regression offline. Một reviewer cuối, mộtfix pass. Tracker merge theo từngdòng giữa snapshotagent và bản16task, chỉ đóng đủtiêuchí/phụthuộc hoặc ruling rõràng; giữ taskphụthuộcDD/ảnh mở nếuchưađủ.
+5. Guard versioncloud, chỉapplymigration bổsung/API/Pages đãtest theoquyềnuser vừa cấp; khôngseed/cloud/studentcredentials/auto-open. KiểmtraHTTPShash/SW/owner/unauthAPI/quyềnRPC vàcountsmetadata trước/sau. Push nhánh tích hợp vàbàn giao đườngdẫn/tínhnăng/giớihạn.
+
+Pre-flight: teacher assignments→student attempts chưa nối; reports grouping→students trùng; DELETE submissions→attempt done không cònresult; print outerHTML→textarea value; headcount reason off_date cuối tháng→exclusive semantics; timetable triple slots→period cap2. Decisions/failures ghi ledger.

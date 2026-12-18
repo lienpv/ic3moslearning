@@ -6,6 +6,9 @@ import {registerRoster} from './routes/roster.ts';
 import {registerStudentQuiz} from './routes/studentQuiz.ts';
 import {registerFormsImport} from './routes/formsImport.ts';
 import {registerQuizAvailability} from './routes/quizAvailability.ts';
+import {registerStats} from './routes/stats.ts';
+import {registerResults} from './routes/results.ts';
+import {registerAssignments} from './routes/assignments.ts';
 
 
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
@@ -31,6 +34,9 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerStudentQuiz(app,{db,config});
   registerFormsImport(app,{db,config,fetchFn:formsFetch});
   registerQuizAvailability(app,{db,config});
+  registerStats(app,{db,config});
+  registerResults(app,{db,config});
+  registerAssignments(app,{db,config});
 
 
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));

@@ -1,3 +1,4 @@
+import type {StudentToday} from '../../../../packages/shared/src/tasks';
 import type {StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz';
 import {validateStudentAnswers} from '../../../../packages/shared/src';
 import {ApiError} from './api';
@@ -5,7 +6,7 @@ export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unkno
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
 export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
 export interface StudentTopic{id:string;chude:string;test:string}
-export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];topics?:StudentTopic[];machine?:string}
+export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];today?:StudentToday;topics?:StudentTopic[];machine?:string}
 export interface StudyStore{lock(owner:string):Promise<()=>void>;read(owner:string):Promise<StudyState|null>;write(owner:string,state:StudyState):Promise<void>}
 const same=(a:Record<string,unknown>,b:Record<string,unknown>)=>JSON.stringify(Object.entries(a).sort(([a],[b])=>a.localeCompare(b)))===JSON.stringify(Object.entries(b).sort(([a],[b])=>a.localeCompare(b)));
 export class StudyClient{
@@ -21,6 +22,17 @@ export class StudyClient{
  async persisted(){await this.writes;}
  setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
  async loadTopics(){this.check();try{const topics=await this.transport('/api/student/topics','GET',{});this.check();if(!Array.isArray(topics)||!topics.every(t=>t&&typeof t.id==='string'&&typeof t.chude==='string'&&typeof t.test==='string'))throw Error('Danh sách bài chưa hợp lệ.');this.state.topics=topics;await this.persist();this.emit();return topics as StudentTopic[];}catch(e){if(e instanceof ApiError&&e.status===0&&this.state.topics){this.error='Đang dùng danh sách đã lưu trên máy. Kết nối lại để kiểm tra bài mới.';this.emit();return this.state.topics;}throw e;}}
+ async loadToday():Promise<StudentToday>{
+  this.check();try{const value=await this.transport('/api/student/today','GET',{});this.check();if(!value||typeof value.day!=='string'||!Array.isArray(value.tasks)||!Array.isArray(value.history)||!Array.isArray(value.topics))throw Error('Không tải được nhiệm vụ bài học.');
+   if(!value.tasks.every((task:any)=>Number.isInteger(task.no)&&task.no>0&&typeof task.reported==='boolean'&&Array.isArray(task.items)&&task.items.every((item:any)=>typeof item.topicId==='string'&&typeof item.chude==='string'&&typeof item.test==='string'&&Number.isInteger(item.times)&&item.times>0&&Number.isInteger(item.thr)&&item.thr>=0&&item.thr<=1000&&Number.isInteger(item.done)&&item.done>=0&&item.done<=item.times)))throw Error('Không tải được nhiệm vụ bài học.');
+   this.state.today=structuredClone(value);this.state.topics=value.topics.map((topic:StudentTopic)=>({id:topic.id,chude:topic.chude,test:topic.test}));await this.persist();this.emit();return this.state.today!;
+  }catch(error){this.check();if(error instanceof ApiError&&error.status===0&&this.state.today)return this.state.today;throw error;}
+ }
+ async reportTask(no:number,machine:string){
+  this.check();const day=this.state.today?.day;if(!day)throw Error('Không tải được nhiệm vụ bài học.');
+  try{await this.transport(`/api/student/tasks/${no}/report`,'POST',{machine,expectedDay:day});this.check();const task=this.state.today?.tasks.find(task=>task.no===no);if(task)task.reported=true;await this.persist();this.emit();await this.loadToday().catch(()=>{});}
+  catch(error){this.check();if(error instanceof ApiError&&[0,409].includes(error.status)){await this.loadToday().catch(()=>{});if(this.state.today?.day===day&&this.state.today.tasks.find(task=>task.no===no)?.reported)return;}throw error;}
+ }
  async init(){const release=await this.store.lock(this.owner);if(this.stopped){release();return;}this.release=release;const saved=await this.store.read(this.owner);this.check();if(saved){if(saved.owner!==this.owner)throw Error('Dữ liệu không thuộc tài khoản này.');this.state=saved;for(const job of Object.values(this.state.jobs))if(job.state==='auth')job.state='pending';}this.emit();}
  async open(topic:string,fresh=false,preferServer=false):Promise<StudentAttempt>{
   this.check();if(this.starting.has(topic))return this.starting.get(topic)!;

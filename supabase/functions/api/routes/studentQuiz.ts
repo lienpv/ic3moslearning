@@ -3,6 +3,7 @@ import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import {sessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {assertQuizReady,gradeAttempt,type QuestionRow} from '../grading/grade.ts';
+import {validDay} from './teacherInput.ts';
 import {assertStartableQuestions} from '../grading/readiness.ts';
 import {validateStudentAnswers} from '../../../../packages/shared/src/index.ts';
 import type {PublicQuizQuestion,StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz.ts';
@@ -40,6 +41,8 @@ export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{const value=await db.rpc<T&{error?:string}>(name,args);if(value?.error)throw Error(value.error);return value;}
  const topic=(value:unknown)=>{if(typeof value!=='string'||!value||value.length>200)throw new ApiError(400,'Bộ đề chưa hợp lệ.');return value;};
  const attempt=(value:unknown)=>{if(!uuid(value))throw new ApiError(400,'Lượt làm bài chưa hợp lệ.');return value.toLowerCase();};
+ app.get('/api/student/today',async c=>c.json(await rpc('student_today',{p_token_hash:await auth(c)})));
+ app.post('/api/student/tasks/:no/report',async c=>{const hash=await auth(c),input=await body(c),no=Number(c.req.param('no'));if(!Number.isSafeInteger(no)||no<1||no>2147483647||input.machine!==undefined&&(typeof input.machine!=='string'||input.machine.length>80)||input.expectedDay!==undefined&&!validDay(input.expectedDay))throw new ApiError(400,'Thông tin báo hoàn thành chưa hợp lệ.');await rpc('student_report',{p_token_hash:hash,p_no:no,p_machine:typeof input.machine==='string'?input.machine.trim():'',p_expected_day:input.expectedDay??null});return c.body(null,204);});
  app.get('/api/student/topics',async c=>c.json(await rpc('student_topics',{p_token_hash:await auth(c)})));
  app.post('/api/student/topics/:id/start',async c=>{
   const hash=await auth(c),input=await body(c),topicId=topic(c.req.param('id'));

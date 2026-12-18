@@ -1,0 +1,8 @@
+export function printPage(title:string):void{
+ const source=document.querySelector('[data-print-area]'),copy=source?.cloneNode(true) as HTMLElement|undefined;
+ if(source&&copy){const originals=source.querySelectorAll('input,textarea,select'),clones=copy.querySelectorAll('input,textarea,select');originals.forEach((node,index)=>{const field=node as HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement,rendered=document.createElement('span');rendered.style.whiteSpace='pre-wrap';rendered.textContent=field instanceof HTMLSelectElement?[...field.selectedOptions].map(option=>option.text).join(', '):field instanceof HTMLInputElement&&field.type==='checkbox'?(field.checked?'Có':'Không'):field.value;clones[index].replaceWith(rendered);});}
+ const printWindow=window.open('','_blank');if(!printWindow){window.alert('Trình duyệt đang chặn cửa sổ in, hãy cho phép rồi thử lại');return;}
+ const styles=Array.from(document.querySelectorAll('style,link[rel="stylesheet"]')).map(node=>node.outerHTML).join(''),escapedTitle=title.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
+ printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapedTitle}</title>${styles}</head><body><main class="print-report">${copy?.outerHTML||''}</main></body></html>`);printWindow.document.close();printWindow.focus();
+ const run=()=>{void Promise.resolve(printWindow.document.fonts?.ready).then(()=>{if(!printWindow.closed)printWindow.print();});};if(printWindow.document.readyState==='complete')setTimeout(run,50);else printWindow.onload=run;
+}
