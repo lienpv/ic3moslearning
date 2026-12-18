@@ -166,3 +166,5 @@ HTTPS địa chỉ chính https://ic3moslearning.pages.dev: home/teacher/student
 HS04/06 hoàn tất, snapshot workbook16/63,8đang làm,0lỗi công thức. HS03 còn ảnh NT07. Để thử offline: vào online cùng tab, đăng nhập/mở bài đã được giáo viên mở, chờ thông báo giao diện đã sẵn sàng; tắt mạng, reload và chọn Tiếp tục bài đã lưu. Không cấp đăng nhập mới khi mất mạng. Cập nhật worker sau này chờ tất cả tab cũ đóng; không tự reload giữa bài.
 
 Khi tích hợp nhánh nhiệm vụ/kết quả của agent khác, cần giữ thay đổi X-Study-Owner ở transport/proxy/studentQuiz.ts; không triển khai mã API cũ làm mất guard. Không merge hoặc ghi đè checkout agent kia trong mốc này.
+
+18/12 — Đã đồng bộ giáo viên từ nhánh codex/teacher-sync-20261217, code7305fbd; Pages74d7f504/APIv9, schema00340. 190/190tests55files,Chrome/PDF60032bytes/fullOffline+owner qua. Tracker worktree tích hợp20/63Hoàntất11Đanglàm; không thay workbook mainD: củaagentkhác. Bản onlineđãcóGiao bài→học sinh→report→kết quả/dashboard,thốngkê/PDF;GV09/10vẫnchờnguồnDD/lịchbù. Xem TEACHER_SYNC_CHECKPOINT.md. Student exact UI là công việc tiếp theo, theo mẫu user: không thêmtext/tínhnăngngoàimẫu nếu chưa hỏi.

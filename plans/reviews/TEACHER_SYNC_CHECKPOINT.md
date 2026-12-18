@@ -42,3 +42,13 @@ Quyết định phụ thuộc: GV05 dùng GV01+HS02+HS05 đã xong; Forms hợp 
 Giữ ngưỡng của lượt/bài nộp cũ khi sửa nhiệm vụ để đối chiếu lịch sử. Hệ quả: bài đã nộp có thể mang ngưỡng khác nhiệm vụ đã sửa; không tự chấm lại lịch sử. Xóa kết quả vẫn hủy lượt tương ứng, không cho retry hồi sinh bài bị xóa.
 
 Tracker sau kiểm chứng:20/63 Hoàn tất; HS07/08, GV09/10 vẫn Đang làm. Bằng chứng cloud sẽ ghi dưới đây sau rollout; chưa seed, tạo báo cáo hay mở khóa lớp thật tự động.
+
+## Rollout đã xác minh — 18/12/2026
+
+Code `7305fbd` đã push nhánh `codex/teacher-sync-20261217`. Guard trước rollout: Pages e0ca4469/code015cceb, APIv8, schema qua00220. Dry-run chỉ5 migrations00300/310/320/330/340; đã áp đúng5, không reset/seed cloud. APIv9 ACTIVE; Pages `74d7f504` từ7305fbd, production branch label vẫnfeat/first-playable.
+
+HTTPS https://ic3moslearning.pages.dev:3shells200;26JS/CSS hash khớp build; worker hash khớp và Cache-Control no-cache; healthok/dbtrue. Student today/topics vàteacherassignments/results/dashboard/stats chưa đăng nhập401; cookie giả đúng64hex +X-Study-Owner trả401 thông báo owner guard (probe ban đầu dùng43ký tự nên bị parser chặn sớm, đã sửa probe rồi xác minh); Originngoài403, transfer deferred404. Không dùng tài khoản thật/fixturecloud để thử.
+
+Cloud read-only: schema đủ12versions; cả6bảng mới assignments/task_reports/assignment_counters/timetable_versions/school_period_times/headcount_notes bậtRLS; khônganon/authenticated execute cácRPCnhạy cảm. Số lượng trước/sau giữ17lớp,539học sinh,36topic,18câu,0submission; assignments/reports0 (không tự giao bài/tạo dữ liệu thử). Không thử130emđồngthời.
+
+Để thử: giáo viên vào Giao bài, tạo nhiệm vụ hôm nay cho lớp với bộ đề đã mở và đủ đáp án. Bản mới chỉ đưa bộ đề của nhiệm vụ mới nhất vào màn học sinh. Đóng toàn bộ tab cũ củaweb rồi mở lại để serviceworker mới kích hoạt; không tự cập nhật giữa lượt làm. HS07/08/GV09/10 vàảnh/34Forms/lịch bù giữđanglàm/hoãn nhưtracker. MainD: vẫn làcheckoutdirty củaagent khác; không triển khai lại maincũ hoặc ghi đè guardtừnhánh tíchhợp.
