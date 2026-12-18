@@ -1,0 +1,19 @@
+.student-reference{--navy:#0f2347;--blue:#2f7de1;--red:#d9262c;--teal:#1d5668;--ink:#17233b;min-height:100dvh;background:#e6ebf2;color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.5;padding-bottom:1px}
+.student-reference .reference-hero{background:var(--navy);color:white;padding:26px 20px;text-align:center;font-size:24px;line-height:36px}
+.student-reference .reference-card{width:60vw;min-width:min(620px,94vw);max-width:94vw;margin:-14px auto 24px;border:0;border-top:4px solid var(--red);border-radius:14px;box-shadow:0 6px 24px #0f234722;background:white;padding:48px;position:relative}
+.student-reference h2{font-size:32px;font-weight:700;line-height:1.2;margin:0 0 8px;letter-spacing:normal;color:#212529}
+.student-reference .reference-description{font-size:16px;color:#6c757d;margin:0 0 24px;line-height:1.5}
+.student-reference .entry-form{display:grid;gap:20px;margin-top:24px}
+.student-reference .entry-form label{display:grid;gap:8px;font-size:16px;font-weight:600;color:#212529}
+.student-reference .entry-form label>span{display:block}
+.student-reference .entry-form input,.student-reference .entry-form select{width:100%;height:48px;padding:8px 16px;border:1px solid #dee2e6;border-radius:8px;color:#212529;font:400 20px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;background:white;box-shadow:none;letter-spacing:normal}
+.student-reference .entry-form select:disabled{background:#f4f5f7;color:#6c757d}
+.student-reference .entry-form .form-hint{display:none}
+.student-reference .entry-form .start-button{justify-self:end;width:auto;min-height:48px;margin-top:28px;padding:8px 24px;border:1px solid var(--red);border-radius:8px;background:var(--red);color:white;font-size:20px;font-weight:800;line-height:1.5;box-shadow:none}
+.student-reference .entry-form .start-button svg{display:none}
+.student-reference .entry-form .start-button:hover{background:#b81d23;border-color:#b81d23}
+.student-reference .entry-form .start-button:disabled{opacity:.65;cursor:not-allowed}
+.student-reference .reference-connection{display:flex;align-items:center;gap:8px;color:#a1262d;font-size:14px;margin-top:20px}
+.student-reference .reference-runner{width:100%;padding:0}
+.student-reference button:focus-visible,.student-reference input:focus-visible,.student-reference select:focus-visible,.student-reference a:focus-visible{outline:3px solid #2f7de166;outline-offset:2px}
+@media(max-width:767px){.student-reference .reference-card{padding:24px}.student-reference h2{font-size:calc(1.325rem + .9vw)}}

@@ -17,14 +17,14 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
  }catch(e){setError(e instanceof Error?e.message:'Chưa đăng nhập được.');}finally{setBusy(false);}}
  return <form onSubmit={event=>void submit(event)} className="entry-form">
   {teacher?<><label>Tên đăng nhập<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required maxLength={80}/></label><label>Mật khẩu<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required maxLength={1024}/></label></>:<>
-   <label><span><b>1</b>Lớp của em</span><select aria-label="Lớp của em" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Chọn lớp em đang học</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-   <label><span><b>2</b>Tên của em</span><select aria-label="Tên của em" value={studentId} onChange={e=>setStudentId(e.target.value)} disabled={!classId||loading} required><option value="">{loading?'Đang lấy danh sách…':'Chọn tên của em'}</option>{students.map(s=><option key={s.id} value={s.id}>{s.fullName}</option>)}</select></label>
+   <label><span>Lớp</span><select aria-label="Lớp của em" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Chọn lớp em đang học</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label><span>Họ và tên</span><select aria-label="Tên của em" value={studentId} onChange={e=>setStudentId(e.target.value)} disabled={!classId||loading} required><option value="">{loading?'Đang lấy danh sách…':'Chọn tên của em'}</option>{students.map(s=><option key={s.id} value={s.id}>{s.fullName}</option>)}</select></label>
    {classId&&!loading&&!students.length&&<p className="form-hint">Chưa có tên trong danh sách? Em hãy báo thầy cô kiểm tra điểm danh.</p>}
-   <label><span><b>3</b>Mã PIN gồm 4 số</span><input aria-label="Mã PIN gồm 4 số" className="pin-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,4))} maxLength={4} minLength={4} placeholder="• • • •" required/></label>
+   <label><span>Mã PIN gồm 4 số</span><input aria-label="Mã PIN gồm 4 số" className="pin-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,4))} maxLength={4} minLength={4} placeholder="• • • •" required/></label>
    <p className="form-hint"><LockKeyhole size={13}/>Mã PIN do thầy cô cấp, em giữ cho riêng mình nhé.</p>
   </>}
   {error&&<p role="alert" className="form-error">{error}</p>}
-  <Button className="start-button" type="submit" disabled={busy||(!teacher&&(!studentId||pin.length!==4))}>{busy?'Đang đăng nhập…':teacher?'Đăng nhập':'Vào lớp học'}<ArrowRight size={19}/></Button>
+  <Button className="start-button" type="submit" disabled={busy||(!teacher&&(!studentId||pin.length!==4))}>{busy?'Đang đăng nhập…':teacher?'Đăng nhập':'Vào học'}<ArrowRight size={19}/></Button>
  </form>;
 }
 export function ChangePasswordPanel({onChanged}:{onChanged:()=>void|Promise<void>}){

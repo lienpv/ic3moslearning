@@ -7,6 +7,7 @@ const StudentWorkspace=lazy(()=>import('./pages/student/StudentWorkspace'));
 const TeacherWorkspace=lazy(()=>import('./components/TeacherWorkspace').then(module=>({default:module.TeacherWorkspace})));
 import {apiFetch,ApiError} from './lib/api';
 import {rememberStudent,readStudent,forgetStudent} from './lib/offlineSession';
+import './student-reference.css';
 
 export default function App(){
  return <BrowserRouter><LearningApp/></BrowserRouter>;
@@ -43,6 +44,20 @@ function LearningApp(){
   void navigator.serviceWorker.register('/offline-worker.js',{scope:'/',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{if(active)setOfflineReady(true);}).catch(()=>{});
   return()=>{active=false;};
  },[]);
+ const running=user?.kind==='student'&&location.pathname.startsWith('/hoc-sinh/lam-bai/');
+ if(!teacher&&!management)return <div className={'student-reference'+(running?' reference-running':'')} data-offline-ready={offlineReady}>
+  {!running&&<header className="reference-hero"><b>Bộ câu hỏi ôn luyện IC3/MOS</b></header>}
+  <main className={running?'reference-runner':'reference-card'} aria-label={user?'Khu vực lớp học':'Đăng nhập học sinh'}>
+   {sessionError&&<p role="alert" className="form-error">{sessionError}</p>}
+   {offlineMode&&user?.kind==='student'&&<p className="study-notice" role="status">Đang làm bản lưu trên máy. Cần kết nối và xác nhận tài khoản để gửi bài.</p>}
+   {user?<Suspense fallback={<p role="status">Đang mở góc học tập…</p>}><StudentWorkspace key={user.schoolId+'/'+user.id} user={user} onLogout={()=>void logout()}/></Suspense>:<>
+    <h2>Đăng nhập</h2><p className="reference-description">Chọn lớp, rồi chọn họ và tên của em. Có thể gõ để tìm nhanh.</p>
+    {savedStudent&&<div className="study-notice"><p>Mất kết nối. Em có thể tiếp tục bài đã lưu trong tab này.</p><button className="study-blue-button" onClick={()=>{authGeneration.current++;setUser(savedStudent);setOfflineMode(true);}}>Tiếp tục bài đã lưu của {savedStudent.displayName}</button></div>}
+    <LoginPanel teacher={false} onLoginStart={()=>{authGeneration.current++;forgetStudent();setSavedStudent(null);}} onLogin={loggedIn}/>
+   </>}
+   {connection==='offline'&&<div className="reference-connection" aria-live="polite"><strong>Chưa kết nối máy chủ</strong><Button variant="ghost" size="sm" onClick={()=>void check()} aria-label="Thử kết nối lại"><RefreshCw size={16}/></Button></div>}
+  </main>
+ </div>;
  return <div className={management?'app-shell teacher-shell management-shell':teacher?'app-shell teacher-shell teacher-auth-shell':'app-shell student-shell'+(user?.kind==='student'&&location.pathname.startsWith('/hoc-sinh/lam-bai/')?' quiz-running':'')}>
   <header className="site-header"><Link className="brand" to="/" aria-label="IC3 Learning, trang chủ"><span className="brand-symbol"><Monitor size={24}/></span><span>IC3<span className="brand-light"> Learning</span></span></Link><span className="header-note">Cùng em khám phá thế giới số</span>{user?<Button className="teacher-label" variant="ghost" size="sm" onClick={()=>void logout()}><LogOut size={16}/>Đăng xuất</Button>:<Link className="teacher-label" to={teacher?'/':'/giao-vien'}><ShieldCheck size={17}/>{teacher?'Dành cho học sinh':'Góc giáo viên'}</Link>}</header>
   {!teacher&&!management&&<section className="student-hero"><h1>Bộ câu hỏi ôn luyện IC3/MOS</h1><p>Chọn lớp, tìm tên và bắt đầu ôn luyện</p></section>}

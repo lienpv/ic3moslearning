@@ -16,7 +16,7 @@ it('loads student names once per chosen class and sends a PIN preserving leading
  const onLogin=vi.fn();render(<LoginPanel teacher={false} onLogin={onLogin}/>);
  await screen.findByRole('option',{name:'4.G1'});fireEvent.change(screen.getByLabelText('Lớp của em'),{target:{value:'class-a'}});
  await screen.findByRole('option',{name:'Học sinh mẫu'});fireEvent.change(screen.getByLabelText('Tên của em'),{target:{value:'student-a'}});
- fireEvent.change(screen.getByLabelText('Mã PIN gồm 4 số'),{target:{value:'0012'}});fireEvent.click(screen.getByRole('button',{name:'Vào lớp học'}));
+ fireEvent.change(screen.getByLabelText('Mã PIN gồm 4 số'),{target:{value:'0012'}});fireEvent.click(screen.getByRole('button',{name:'Vào học'}));
  await waitFor(()=>expect(onLogin).toHaveBeenCalled());
  expect(JSON.parse(requests.find(r=>r.url==='/api/student/login')!.body!)).toEqual({studentId:'student-a',pin:'0012'});
  expect(requests.filter(r=>r.url.endsWith('/students'))).toHaveLength(1);
