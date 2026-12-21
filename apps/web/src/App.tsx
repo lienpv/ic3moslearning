@@ -3,6 +3,7 @@ import { BookOpen, Check, Keyboard, Monitor, RefreshCw, ShieldCheck, Sparkles,Lo
 import { Button } from './components/ui/button';
 import {BrowserRouter,Link,useLocation,useNavigate} from 'react-router-dom';
 import {LoginPanel,ChangePasswordPanel,type UserSession} from './components/LoginPanel';
+import FullscreenButton from './components/FullscreenButton';
 const StudentWorkspace=lazy(()=>import('./pages/student/StudentWorkspace'));
 const TeacherWorkspace=lazy(()=>import('./components/TeacherWorkspace').then(module=>({default:module.TeacherWorkspace})));
 import {apiFetch,ApiError} from './lib/api';
@@ -56,7 +57,7 @@ function LearningApp(){
     <LoginPanel teacher={false} onLoginStart={()=>{authGeneration.current++;forgetStudent();setSavedStudent(null);}} onLogin={loggedIn}/>
    </>}
    {connection==='offline'&&<div className="reference-connection" aria-live="polite"><strong>Chưa kết nối máy chủ</strong><Button variant="ghost" size="sm" onClick={()=>void check()} aria-label="Thử kết nối lại"><RefreshCw size={16}/></Button></div>}
-  </main>
+  </main><FullscreenButton/>
  </div>;
  return <div className={management?'app-shell teacher-shell management-shell':teacher?'app-shell teacher-shell teacher-auth-shell':'app-shell student-shell'+(user?.kind==='student'&&location.pathname.startsWith('/hoc-sinh/lam-bai/')?' quiz-running':'')}>
   <header className="site-header"><Link className="brand" to="/" aria-label="IC3 Learning, trang chủ"><span className="brand-symbol"><Monitor size={24}/></span><span>IC3<span className="brand-light"> Learning</span></span></Link><span className="header-note">Cùng em khám phá thế giới số</span>{user?<Button className="teacher-label" variant="ghost" size="sm" onClick={()=>void logout()}><LogOut size={16}/>Đăng xuất</Button>:<Link className="teacher-label" to={teacher?'/':'/giao-vien'}><ShieldCheck size={17}/>{teacher?'Dành cho học sinh':'Góc giáo viên'}</Link>}</header>

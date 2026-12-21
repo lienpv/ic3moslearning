@@ -1,3 +1,3 @@
 export interface StudentTaskItem{topicId:string;chude:string;test:string;times:number;thr:number;done:number}
 export interface StudentTask{no:number;reported:boolean;reportedAt?:string|null;items:StudentTaskItem[]}
-export interface StudentToday{day:string;topics:{id:string;chude:string;test:string}[];tasks:StudentTask[];history:{attemptId:string|null;topicId:string;chude:string;test:string;score:number|null;passed:boolean|null;submittedAt:string;taskNo:number}[]}
+export interface StudentToday{className?:string;grade?:number;day:string;topics:{id:string;chude:string;test:string}[];tasks:StudentTask[];history:{attemptId:string|null;topicId:string;chude:string;test:string;score:number|null;passed:boolean|null;submittedAt:string;taskNo:number}[]}

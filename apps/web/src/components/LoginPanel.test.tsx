@@ -14,8 +14,8 @@ it('loads student names once per chosen class and sends a PIN preserving leading
   return Response.json({kind:'student',id:'student-a',displayName:'Học sinh mẫu',schoolId:'school-a'});
  }));
  const onLogin=vi.fn();render(<LoginPanel teacher={false} onLogin={onLogin}/>);
- await screen.findByRole('option',{name:'4.G1'});fireEvent.change(screen.getByLabelText('Lớp của em'),{target:{value:'class-a'}});
- await screen.findByRole('option',{name:'Học sinh mẫu'});fireEvent.change(screen.getByLabelText('Tên của em'),{target:{value:'student-a'}});
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));fireEvent.click(await screen.findByRole('option',{name:'4.G1'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));fireEvent.click(await screen.findByRole('option',{name:'Học sinh mẫu'}));
  fireEvent.change(screen.getByLabelText('Mã PIN gồm 4 số'),{target:{value:'0012'}});fireEvent.click(screen.getByRole('button',{name:'Vào học'}));
  await waitFor(()=>expect(onLogin).toHaveBeenCalled());
  expect(JSON.parse(requests.find(r=>r.url==='/api/student/login')!.body!)).toEqual({studentId:'student-a',pin:'0012'});
@@ -40,4 +40,21 @@ it('keeps a committed password change successful when session refresh fails, and
  expect(await screen.findByText('Mật khẩu đã được đổi')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Vào trang giáo viên'}));
  await waitFor(()=>expect(changed).toHaveBeenCalledTimes(2));expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('searches class labels and Vietnamese names locally without fetching on each typed character',async()=>{
+ const requests:string[]=[];vi.stubGlobal('fetch',vi.fn(async(path:string)=>{requests.push(path);if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'},{id:'c510',name:'5.10'}]);if(path.endsWith('/students'))return Response.json([{id:'a',fullName:'Đặng An'},{id:'b',fullName:'Bình'}]);return Response.json({});}));render(<LoginPanel teacher={false}onLogin={()=>{}}/>);fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));await screen.findByRole('option',{name:'5.10'});const search=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(search,{target:{value:'5.10'}});fireEvent.keyDown(search,{key:'Enter'});await waitFor(()=>expect(requests).toContain('/api/public/classes/c510/students'));await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));const names=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(names,{target:{value:'dang'}});expect(screen.queryByRole('option',{name:'Bình'})).toBeNull();fireEvent.keyDown(names,{key:'Enter'});expect(screen.getByRole('combobox',{name:'Tên của em'}).textContent).toContain('Đặng An');expect(requests.filter(path=>path.endsWith('/students'))).toHaveLength(1);
+});
+it('clears the prior student and PIN when changing class and reloads the roster on demand',async()=>{
+ const requests:string[]=[];const counts=new Map<string,number>();
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{requests.push(path);if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'},{id:'c510',name:'5.10'}]);if(path.endsWith('/students')){const count=(counts.get(path)||0)+1;counts.set(path,count);return Response.json(path.includes('c42')?[{id:'student-a',fullName:'Học sinh cũ'}]:count===1?[{id:'student-b',fullName:'Học sinh hiện có'}]:[{id:'student-b',fullName:'Học sinh hiện có'},{id:'student-c',fullName:'Học sinh mới'}]);}return Response.json({});}));
+ render(<LoginPanel teacher={false}onLogin={()=>{}}/>);
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));fireEvent.click(await screen.findByRole('option',{name:'Học sinh cũ'}));fireEvent.change(screen.getByLabelText('Mã PIN gồm 4 số'),{target:{value:'0012'}});
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));fireEvent.click(await screen.findByRole('option',{name:'5.10'}));
+ await waitFor(()=>expect(requests).toContain('/api/public/classes/c510/students'));
+ expect(screen.getByRole('combobox',{name:'Tên của em'}).textContent).toContain('— Chọn tên —');expect((screen.getByLabelText('Mã PIN gồm 4 số')as HTMLInputElement).value).toBe('');
+ fireEvent.click(screen.getByRole('button',{name:'↻ Tải lại danh sách'}));await waitFor(()=>expect(counts.get('/api/public/classes/c510/students')).toBe(2));await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));const search=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(search,{target:{value:'Học sinh mới'}});expect(await screen.findByRole('option',{name:'Học sinh mới'})).toBeTruthy();
 });

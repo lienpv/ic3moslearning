@@ -51,3 +51,18 @@ it('lets a regular teacher assign shared topics without gaining publication righ
  const response=await call('PUT','/api/teacher/assignments',{requestId:crypto.randomUUID(),day,classIds:[cls],no:null,items:[{topicId:topics[0],times:1,thr:900}]});expect(response.status).toBe(204);
  expect((await call('PUT','/api/teacher/topics/'+topics[0]+'/availability',{ready:false})).status).toBe(403);
 });
+
+it('returns only the authenticated student class label and grade with today',async()=>{
+ const secondClass=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked)values($1,$2,5,'5.OTHER',false)returning id",[school,other])).rows[0].id;
+ const secondStudent=(await pool.query("insert into public.students(class_id,full_name,name_key)values($1,'Other synthetic student','other-synthetic')returning id",[secondClass])).rows[0].id;
+ const token=randomToken(),hash=await tokenHash(token);
+ await pool.query("insert into public.app_sessions(token_hash,kind,student_id,expires_at)values($1,'student',$2,now()+interval '1 hour')",[hash,secondStudent]);
+ try{
+  const first=await today(),response=await app.request('/api/student/today',{headers:{Origin:origin,Cookie:'ic3_session='+token,'X-Study-Owner':school+'/'+secondStudent}});expect(response.status).toBe(200);
+  const second=await response.json();expect(first).toMatchObject({className:'4.INTEGRATION',grade:4});expect(second).toMatchObject({className:'5.OTHER',grade:5});expect(first.className).not.toBe(second.className);expect(JSON.stringify(first)).not.toContain('5.OTHER');
+ }finally{await pool.query('delete from public.app_sessions where token_hash=$1',[hash]);await pool.query('delete from public.students where id=$1',[secondStudent]);await pool.query('delete from public.classes where id=$1',[secondClass]);}
+});
+it('keeps student_today inaccessible to public clients and executable by the service role',async()=>{
+ const permissions=(await pool.query("select has_function_privilege('anon','public.student_today(text)','execute') as anon,has_function_privilege('authenticated','public.student_today(text)','execute') as authenticated,has_function_privilege('service_role','public.student_today(text)','execute') as service")).rows[0];
+ expect(permissions).toEqual({anon:false,authenticated:false,service:true});
+});

@@ -1,24 +1,26 @@
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {Button} from './ui/button';
 import {apiFetch} from '../lib/api';
+import SearchSelect from './SearchSelect';
 export interface UserSession{kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string}
 interface ClassOption{id:string;name:string}
 interface StudentOption{id:string;fullName:string}
 export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLogin:(user:UserSession)=>void;onLoginStart?:()=>void}){
  const [classes,setClasses]=useState<ClassOption[]>([]),[students,setStudents]=useState<StudentOption[]>([]);
  const [classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');
+ const previousClass=useRef('');const [rosterRevision,setRosterRevision]=useState(0);
  const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false);
  useEffect(()=>{if(teacher)return;const controller=new AbortController();void apiFetch<ClassOption[]>('/api/public/classes',{signal:controller.signal}).then(setClasses).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[teacher]);
- useEffect(()=>{setStudentId('');setPin('');setStudents([]);if(teacher||!classId)return;const controller=new AbortController();setLoading(true);setError('');void apiFetch<StudentOption[]>(`/api/public/classes/${classId}/students`,{signal:controller.signal}).then(list=>{if(!controller.signal.aborted)setStudents(list);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[classId,teacher]);
+ useEffect(()=>{if(previousClass.current!==classId){previousClass.current=classId;setStudentId('');setPin('');setStudents([]);}if(teacher||!classId)return;const controller=new AbortController();setLoading(true);setError('');void apiFetch<StudentOption[]>(`/api/public/classes/${classId}/students`,{signal:controller.signal}).then(list=>{if(!controller.signal.aborted){setStudents(list);setStudentId(current=>list.some(student=>student.id===current)?current:'');}}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[classId,teacher,rosterRevision]);
  async function submit(event:FormEvent){event.preventDefault();onLoginStart?.();setError('');setBusy(true);try{
   await apiFetch(teacher?'/api/auth/login':'/api/student/login',{method:'POST',body:JSON.stringify(teacher?{username,password}:{studentId,pin})});
   onLogin(await apiFetch<UserSession>('/api/auth/me'));
  }catch(e){setError(e instanceof Error?e.message:'Chưa đăng nhập được.');}finally{setBusy(false);}}
  return <form onSubmit={event=>void submit(event)} className="entry-form">
   {teacher?<><label>Tên đăng nhập<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required maxLength={80}/></label><label>Mật khẩu<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required maxLength={1024}/></label></>:<>
-   <label><span>Lớp</span><select aria-label="Lớp của em" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Chọn lớp em đang học</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-   <label><span>Họ và tên</span><select aria-label="Tên của em" value={studentId} onChange={e=>setStudentId(e.target.value)} disabled={!classId||loading} required><option value="">{loading?'Đang lấy danh sách…':'Chọn tên của em'}</option>{students.map(s=><option key={s.id} value={s.id}>{s.fullName}</option>)}</select></label>
+   <div className="entry-field"><span>Lớp</span><SearchSelect label="Lớp của em"value={classId}onChange={setClassId}items={classes.map(cls=>({id:cls.id,label:cls.name,group:/^\d+\./.test(cls.name)?'Khối '+cls.name.split('.')[0]:undefined}))}placeholder="— Chọn lớp —"/></div>
+   <div className="entry-field"><div className="reference-roster-heading"><span>Họ và tên</span><button type="button"className="reference-roster-reload"disabled={!classId||loading}onClick={()=>setRosterRevision(value=>value+1)}>↻ Tải lại danh sách</button></div><SearchSelect label="Tên của em"value={studentId}onChange={id=>{setStudentId(id);setPin('');}}disabled={!classId||loading}items={students.map(student=>({id:student.id,label:student.fullName}))}placeholder={loading?'Đang lấy danh sách…':classId?'— Chọn tên —':'— Chọn lớp trước —'}/></div>
    {classId&&!loading&&!students.length&&<p className="form-hint">Chưa có tên trong danh sách? Em hãy báo thầy cô kiểm tra điểm danh.</p>}
    <label><span>Mã PIN gồm 4 số</span><input aria-label="Mã PIN gồm 4 số" className="pin-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,4))} maxLength={4} minLength={4} placeholder="• • • •" required/></label>
    <p className="form-hint"><LockKeyhole size={13}/>Mã PIN do thầy cô cấp, em giữ cho riêng mình nhé.</p>

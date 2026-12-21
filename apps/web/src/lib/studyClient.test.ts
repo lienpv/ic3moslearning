@@ -2,8 +2,11 @@ import {afterEach,it,expect,vi} from 'vitest';
 import {StudyClient,type StudyState,type StudyStore} from './studyClient';
 import {ApiError} from './api';
 import type {StudentAttempt} from '../../../../packages/shared/src/quiz';
+import type {StudentToday} from '../../../../packages/shared/src/tasks';
 const attempt:StudentAttempt={attemptId:'attempt1',versionId:'v1',status:'active',seed:42,day:'2026-12-17',expiresAt:'2026-12-18T00:00:00+07:00',now:'2026-12-17T10:00:00+07:00',seq:0,topic:{id:'t1',chude:'Thử',test:'Bài 1'},answers:{},questions:[{id:'q1',qtype:'mc',body:'Câu 1',required:true,image:null,options:[{i:0,text:'A',image:null},{i:1,text:'B',image:null}],rows:null}]};
 function memory(){const records=new Map<string,StudyState>();const store:StudyStore={async lock(){return()=>{};},async read(k){return structuredClone(records.get(k)||null);},async write(k,v){records.set(k,structuredClone(v));}};return {store,records};}
+function deferred<T>(){let resolve!:(value:T)=>void,reject!:(reason?:unknown)=>void;const promise=new Promise<T>((res,rej)=>{resolve=res;reject=rej;});return {promise,resolve,reject};}
+function today(day:string,done:number,reported:boolean):StudentToday{return {day,className:'4.2',grade:4,topics:[{id:'t1',chude:'Thử',test:'Bài thử'}],tasks:[{no:1,reported,items:[{topicId:'t1',chude:'Thử',test:'Bài thử',times:1,thr:700,done}]}],history:[]};}
 const result={attemptId:'attempt1',score:1000,max:1000 as const,passed:null,threshold:null,submittedAt:'2026-12-17T10:01:00+07:00'};
 afterEach(()=>vi.useRealTimers());
 it('stores selections immediately, coalesces draft writes and never acknowledges a newer in-flight change',async()=>{
@@ -42,4 +45,28 @@ it('keeps the exact public snapshot of an expired queued attempt after starting 
 });
 it('caches current-day progress by owner and only confirms reporting after a server acknowledgement',async()=>{
  const m=memory();let fail=false,reported=false;const c=new StudyClient('school/A',m.store,async(path)=>{if(path.endsWith('/report')){if(fail)throw new ApiError(0,'offline');reported=true;return null;}if(fail)throw new ApiError(0,'offline');return {day:'2026-12-18',topics:[],tasks:[{no:1,reported,items:[{topicId:'t1',chude:'Thử',test:'Bài thử',times:1,thr:900,done:1}]}],history:[]};});await c.init();await c.loadToday();expect(c.view().today?.tasks[0].reported).toBe(false);fail=true;await expect(c.reportTask(1,'12')).rejects.toThrow();expect(c.view().today?.tasks[0].reported).toBe(false);expect((await c.loadToday()).day).toBe('2026-12-18');fail=false;await c.reportTask(1,'12');expect(c.view().today?.tasks[0].reported).toBe(true);c.stop();
+});
+it('does not let an older today response overwrite progress after a report acknowledgement',async()=>{
+ const m=memory(),stale=deferred<StudentToday>();let reads=0;
+ const c=new StudyClient('school/A',m.store,async(path)=>{
+  if(path.endsWith('/report'))return null;
+  reads++;
+  if(reads===1)return today('2026-12-18',0,false);
+  if(reads===2)return stale.promise;
+  return today('2026-12-18',1,true);
+ });
+ await c.init();await c.loadToday();const oldLoad=c.loadToday();await c.reportTask(1,'12');stale.resolve(today('2026-12-18',0,false));await oldLoad;
+ expect(c.view().today?.tasks[0]).toMatchObject({no:1,reported:true,items:[{done:1}]});
+ await c.persisted();expect(m.records.get('school/A')?.today?.tasks[0]).toMatchObject({reported:true,items:[{done:1}]});c.stop();
+});
+it('does not apply a prior-day report acknowledgement to the same task number on a new day',async()=>{
+ const m=memory(),ack=deferred<null>();let reads=0;let payload:unknown;
+ const c=new StudyClient('school/A',m.store,async(path,_method,data)=>{
+  if(path.endsWith('/report')){payload=data;return ack.promise;}
+  reads++;if(reads===1)return today('2026-12-18',0,false);if(reads===2)return today('2026-12-19',1,false);throw new ApiError(0,'offline');
+ });
+ await c.init();await c.loadToday();const reporting=c.reportTask(1,'12');await c.loadToday();ack.resolve(null);await reporting;
+ expect(payload).toEqual({machine:'12',expectedDay:'2026-12-18'});
+ expect(c.view().today?.day).toBe('2026-12-19');expect(c.view().today?.tasks[0].reported).toBe(false);
+ await c.persisted();expect(m.records.get('school/A')?.today?.tasks[0].reported).toBe(false);c.stop();
 });
