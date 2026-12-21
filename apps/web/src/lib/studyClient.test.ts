@@ -73,3 +73,22 @@ it('does not apply a prior-day report acknowledgement to the same task number on
 it('loads one accepted review without persisting its keys or mutating local work, and refuses after stop',async()=>{
  const m=memory(),review={attemptId:'attempt1',answers:{q1:[1]},grading:[{questionId:'q1',correct:[0]}]},calls:any[]=[];const client=new StudyClient('school/A',m.store,async(path,method,data)=>{calls.push({path,method,data});return review;});await client.init();const before=JSON.stringify(client.view());expect(await client.loadReview('attempt1')).toEqual(review);expect(calls).toEqual([{path:'/api/student/attempts/attempt1/review',method:'GET',data:{}}]);expect(JSON.stringify(client.view())).toBe(before);expect(m.records.size).toBe(0);client.stop();await expect(client.loadReview('attempt1')).rejects.toThrow(/đóng/);expect(calls).toHaveLength(1);
 });
+it('caches private image blobs per owner and version and reloads them offline',async()=>{
+ const m=memory(),path='teacher/a6ea3f53-5fc0-4224-a88a-09d586bf7a20/'+'a'.repeat(64),transport=vi.fn(async()=>({url:'https://storage.example/signed'}));
+ const fetchMock=vi.fn(async()=>new Response(new Blob(['image'],{type:'image/png'}),{status:200}));
+ vi.stubGlobal('fetch',fetchMock);
+ const first=new StudyClient('school/A',m.store,transport);await first.init();
+ const firstUrl=await first.loadImage(path,'version-1');await first.persisted();
+ expect(firstUrl).toMatch(/^blob:/);expect(transport).toHaveBeenCalledTimes(1);expect(fetchMock).toHaveBeenCalledWith('https://storage.example/signed',expect.objectContaining({credentials:'omit',cache:'no-store',redirect:'error'}));first.stop();
+ const offline=new StudyClient('school/A',m.store,async()=>{throw new Error('offline');});await offline.init();
+ expect(await offline.loadImage(path,'version-1')).toMatch(/^blob:/);expect(offline.view().media?.['version-1|'+path]?.path).toBe(path);offline.stop();
+ const otherVersion=new StudyClient('school/A',m.store,transport);await otherVersion.init();await otherVersion.loadImage(path,'version-2');
+ expect(transport).toHaveBeenCalledTimes(2);otherVersion.stop();
+ const otherOwner=new StudyClient('school/B',m.store,transport);await otherOwner.init();expect(otherOwner.view().media).toEqual({});otherOwner.stop();
+ vi.unstubAllGlobals();
+});
+it('rejects invalid private image paths before making a request',async()=>{
+ const m=memory(),transport=vi.fn();const client=new StudyClient('school/A',m.store,transport);await client.init();
+ await expect(client.loadImage('https://example.test/image.png','version-1')).rejects.toThrow(/đường dẫn/i);
+ expect(transport).not.toHaveBeenCalled();client.stop();
+});

@@ -10,7 +10,7 @@ export function createRpcDb(url: string, serviceRoleKey: string, fetchFn: typeof
     const response = await fetchFn(target, { method: 'POST', headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
     if (!response.ok) {
       const error=await response.json().catch(()=>({})) as {message?:string};
-      const known=['UNAUTHENTICATED','FORBIDDEN','CONFLICT','RATE_LIMITED','INVALID_INPUT','CLASS_EXISTS','NAME_CONFLICT','CLASS_HAS_HISTORY','STUDENT_HAS_HISTORY','NOT_FOUND','QUIZ_NOT_READY','ATTEMPT_EXPIRED','ATTEMPT_CANCELLED','ATTEMPT_FINISHED'];
+      const known=['UNAUTHENTICATED','FORBIDDEN','CONFLICT','SESSION_OVERLAP','RATE_LIMITED','INVALID_INPUT','CLASS_EXISTS','NAME_CONFLICT','CLASS_HAS_HISTORY','STUDENT_HAS_HISTORY','NOT_FOUND','QUIZ_NOT_READY','ATTEMPT_EXPIRED','ATTEMPT_CANCELLED','ATTEMPT_FINISHED'];
       throw Error(known.includes(error.message||'')?error.message:'Database request failed');
     }
     return await response.json() as T;

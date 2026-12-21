@@ -38,6 +38,7 @@ export function normalizePeriods(periods:readonly Period[]):Period[]{
 
 export function endPeriod(periods:readonly Period[],day:string):Period[]{
  if(!isActive(periods,day))throw Error('Em này chưa đang học vào ngày đó');
+ if(!periods.length)return [{from:null,off:day}];
  return normalizePeriods(periods.map(period=>(period.from===null||period.from<=day)&&(period.off===null||day<period.off)?{...period,off:day}:period));
 }
 

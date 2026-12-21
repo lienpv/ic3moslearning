@@ -9,6 +9,11 @@ import {registerQuizAvailability} from './routes/quizAvailability.ts';
 import {registerStats} from './routes/stats.ts';
 import {registerResults} from './routes/results.ts';
 import {registerAssignments} from './routes/assignments.ts';
+import {registerImages} from './routes/images.ts';
+import {registerTopics} from './routes/topics.ts';
+import {registerQuestions} from './routes/questions.ts';
+import {registerAttendance} from './routes/attendance.ts';
+import {registerTimetable} from './routes/timetable.ts';
 
 
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
@@ -37,6 +42,11 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerStats(app,{db,config});
   registerResults(app,{db,config});
   registerAssignments(app,{db,config});
+  registerImages(app,{db,config,fetchFn:formsFetch});
+  registerTopics(app,{db,config});
+  registerQuestions(app,{db,config});
+  registerAttendance(app,{db,config});
+  registerTimetable(app,{db,config});
 
 
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
@@ -46,7 +56,8 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
     if(error.message in quizErrors){const q=quizErrors[error.message];return c.json({error:q.message,code:error.message},q.status);}
     const rosterErrors:Record<string,string>={CLASS_EXISTS:'Tên lớp đã có',NAME_CONFLICT:'Tên hiển thị bị trùng. Hãy đối chiếu hoặc sửa tên trước khi tiếp tục.',CLASS_HAS_HISTORY:'Lớp đã có bài nộp hoặc điểm danh, không xóa được',STUDENT_HAS_HISTORY:'Học sinh đã có bài nộp hoặc điểm danh, không xóa được. Hãy dùng Nghỉ học ở phần điểm danh.'};
     if(error.message in rosterErrors)return c.json({error:rosterErrors[error.message]},409);
-    const codes:Record<string,400|401|403|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
+    if(error.message==='SESSION_OVERLAP')return c.json({error:'Buổi học trùng tiết với buổi khác trong cùng ngày.'},400);
+    const codes:Record<string,400|401|403|404|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
     if(error.message in codes)return c.json({error:'Yêu cầu chưa hợp lệ. Hãy tải lại và thử lại.'},codes[error.message]);
     return c.json({error:'Chưa xử lý được yêu cầu. Vui lòng thử lại.'},500);
   });

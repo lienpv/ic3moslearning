@@ -9,4 +9,4 @@ export interface StudentAttempt {
 export interface SubmissionResult {attemptId:string;score:number;max:1000;passed:boolean|null;threshold:number|null;submittedAt:string}
 
 export interface ReviewQuestionGrade{questionId:string;correct:number[];earned1000:number;max1000:number;rows:{i:number;correct:number|null;earned1000:number;max1000:number}[]|null}
-export interface StudentReview{attemptId:string;day:string;seed:number;topic:StudentAttempt['topic'];questions:PublicQuizQuestion[];answers:Record<string,unknown>;grading:ReviewQuestionGrade[];result:SubmissionResult}
+export interface StudentReview{attemptId:string;versionId?:string;day:string;seed:number;topic:StudentAttempt['topic'];questions:PublicQuizQuestion[];answers:Record<string,unknown>;grading:ReviewQuestionGrade[];result:SubmissionResult}

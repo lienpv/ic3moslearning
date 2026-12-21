@@ -26,7 +26,8 @@ afterAll(async()=>{
 });
 it('publishes names only and enforces the database rate limit before checking the correct PIN',async()=>{
  const roster=await app.request(`/api/public/classes/${cls}/students`);expect(roster.status).toBe(200);
- const value=await roster.text();expect(value).not.toMatch(/pin|hash|note|PRIVATE_NOTE/i);expect(value).toContain('Học sinh thử');
+ const rosterValue=await roster.json();expect(rosterValue.status).toBe('open');expect(rosterValue.students).toHaveLength(1);
+ const value=JSON.stringify(rosterValue);expect(value).not.toMatch(/pin|hash|note|PRIVATE_NOTE/i);expect(value).toContain('Học sinh thử');
  for(let n=0;n<5;n++)expect((await send('/api/student/login',{studentId:student,pin:'9999'})).status).toBe(401);
  expect((await send('/api/student/login',{studentId:student,pin:'0012'})).status).toBe(429);
  expect((await send('/api/student/login',{studentId:student.toUpperCase(),pin:'0012'})).status).toBe(429);
@@ -35,6 +36,34 @@ it('publishes names only and enforces the database rate limit before checking th
  expect(await ok.json()).toEqual({fullName:'Học sinh thử',classId:cls});
  const cookie=ok.headers.get('set-cookie')!;expect((await app.request('/api/teacher/overview',{headers:{Cookie:cookie}})).status).toBe(403);
  expect((await send(`/api/classes/${cls}/pins/reset`,{studentIds:[student]},cookie)).status).toBe(403);
+});
+it('requires current attendance for locked classes in both the public roster and direct PIN login',async()=>{
+ const target=crypto.randomUUID(),targetPin='8877',hash=await hashSecret(targetPin,pepper);
+ const today=(await pool.query("select (now() at time zone 'Asia/Ho_Chi_Minh')::date as day")).rows[0].day;
+ await pool.query("insert into public.students(id,class_id,full_name,name_key,pin_hash)values($1,$2,'Học sinh điểm danh','attendance-test',$3)",[target,cls,hash]);
+ await pool.query('update public.classes set locked=true where id=$1',[cls]);
+ let session='';
+ try{
+  const pending=await app.request(`/api/public/classes/${cls}/students`);
+  expect(await pending.json()).toEqual({status:'chua',students:[]});
+  session=(await pool.query("insert into public.attendance_sessions(class_id,day,n,slot,periods,source,saved_at)values($1,$2,1,'S1',1,'web',clock_timestamp())returning id",[cls,today])).rows[0].id;
+  expect((await send('/api/student/login',{studentId:target,pin:targetPin})).status).toBe(401);
+  await pool.query("insert into public.attendance_marks(session_id,student_id,status)values($1,$2,'absent')",[session,target]);
+  const roster=await(await app.request(`/api/public/classes/${cls}/students`)).json();
+  expect(roster.status).toBe('open');expect(roster.students.some((row:{id:string})=>row.id===target)).toBe(false);
+  expect((await send('/api/student/login',{studentId:target,pin:targetPin})).status).toBe(401);
+  await pool.query('delete from public.attendance_marks where session_id=$1 and student_id=$2',[session,target]);
+  const eligible=await(await app.request(`/api/public/classes/${cls}/students`)).json();
+  expect(eligible.students.some((row:{id:string})=>row.id===target)).toBe(true);
+  await pool.query("delete from public.login_attempts where subject=$1",['student:'+target]);
+  expect((await send('/api/student/login',{studentId:target,pin:targetPin})).status).toBe(200);
+ }finally{
+  await pool.query('delete from public.app_sessions where student_id=$1',[target]);
+  if(session)await pool.query('delete from public.attendance_sessions where id=$1',[session]);
+  await pool.query('delete from public.students where id=$1',[target]);
+  await pool.query('update public.classes set locked=false where id=$1',[cls]);
+  await pool.query('delete from public.login_attempts where subject=$1',['student:'+target]);
+ }
 });
 it('does not issue a session if the PIN was reset after password verification began',async()=>{
  await pool.query('update public.students set pin_hash=$1 where id=$2',[await hashSecret('0088',pepper),student]);

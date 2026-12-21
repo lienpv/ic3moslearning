@@ -1,3 +1,4 @@
+import {saveImageBytes} from './media.ts';
 const enc=new TextEncoder();
 async function limited(response:Response,max:number):Promise<Uint8Array<ArrayBuffer>>{
  if(Number(response.headers.get('Content-Length'))>max){await response.body?.cancel();throw Error('Nguồn vượt giới hạn dung lượng.');}
@@ -31,9 +32,6 @@ export async function openPreview(sealed:string,secret:string,session:string,now
  }catch{throw Error('Bản xem trước đã hết hạn hoặc thay đổi. Hãy đọc lại Forms.');}
 }
 export async function storeImage(raw:string,actor:string,config:{supabaseUrl:string;serviceRoleKey:string},fetchFn:typeof fetch=fetch):Promise<string>{
- const {bytes,mime}=await readImage(raw,fetchFn),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join(''),path='teacher/'+actor+'/'+digest;
- const response=await fetchFn(new URL('/storage/v1/object/ic3-quiz-media/'+path,config.supabaseUrl),{method:'POST',headers:{apikey:config.serviceRoleKey,Authorization:'Bearer '+config.serviceRoleKey,'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(10000)});
- // Storage may return 400 Duplicate instead of 409. Check only its machine error, never forward the body.
- if(!response.ok){const error=await response.json().catch(()=>({}));if(response.status!==409&&!(response.status===400&&error.error==='Duplicate'))throw Error('Chưa lưu được ảnh. Hãy thử lại.');}
- return path;
+ const {bytes}=await readImage(raw,fetchFn);
+ return saveImageBytes(bytes,actor,config,fetchFn);
 }

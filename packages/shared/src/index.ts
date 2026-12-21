@@ -31,5 +31,12 @@ export function validateStudentAnswers(questions:readonly AnswerQuestion[],answe
   if(state==='invalid')invalidQuestionIds.push(question.id);
   else if(question.required!==false&&state!=='complete')missingQuestionIds.push(question.id);
  }
+
  return {complete:missingQuestionIds.length===0&&invalidQuestionIds.length===0,missingQuestionIds,invalidQuestionIds};
 }
+
+export type {
+ GridAnswerRow,QuestionInput,QuestionOption,QuestionType,TeacherContentTopic,
+ TeacherQuestion,TopicCopyInput,TopicCreateInput,TopicKind,TopicQuestionsResponse,
+ TopicUsage,TopicWriteResponse,QuestionWriteResponse,VersionedWrite
+} from './teacherContent';

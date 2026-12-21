@@ -9,7 +9,7 @@ it('loads student names once per chosen class and sends a PIN preserving leading
  vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
   requests.push({url,body:init?.body as string|undefined});
   if(url==='/api/public/classes')return Response.json([{id:'class-a',name:'4.G1'}]);
-  if(url.endsWith('/students'))return Response.json([{id:'student-a',fullName:'Học sinh mẫu'}]);
+  if(url.endsWith('/students'))return Response.json({status:'open',students:[{id:'student-a',fullName:'Học sinh mẫu'}]});
   if(url==='/api/student/login')return Response.json({fullName:'Học sinh mẫu',classId:'class-a'});
   return Response.json({kind:'student',id:'student-a',displayName:'Học sinh mẫu',schoolId:'school-a'});
  }));
@@ -20,6 +20,17 @@ it('loads student names once per chosen class and sends a PIN preserving leading
  await waitFor(()=>expect(onLogin).toHaveBeenCalled());
  expect(JSON.parse(requests.find(r=>r.url==='/api/student/login')!.body!)).toEqual({studentId:'student-a',pin:'0012'});
  expect(requests.filter(r=>r.url.endsWith('/students'))).toHaveLength(1);
+});
+it('explains a locked class without attendance and disables its student selector',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/public/classes')return Response.json([{id:'class-a',name:'4.2'}]);
+  if(path.endsWith('/students'))return Response.json({status:'chua',students:[]});
+  return Response.json({});
+ }));
+ render(<LoginPanel teacher={false}onLogin={()=>{}}/>);
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ expect(await screen.findByRole('status')).toHaveProperty('textContent','Lớp chưa được điểm danh hôm nay. Hãy báo giáo viên.');
+ expect(screen.getByRole('combobox',{name:'Tên của em'})).toHaveProperty('disabled',true);
 });
 it('shows the server login error without losing the entered username',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({error:'Sai tên đăng nhập hoặc mật khẩu'},{status:401})));
@@ -43,11 +54,11 @@ it('keeps a committed password change successful when session refresh fails, and
 });
 
 it('searches class labels and Vietnamese names locally without fetching on each typed character',async()=>{
- const requests:string[]=[];vi.stubGlobal('fetch',vi.fn(async(path:string)=>{requests.push(path);if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'},{id:'c510',name:'5.10'}]);if(path.endsWith('/students'))return Response.json([{id:'a',fullName:'Đặng An'},{id:'b',fullName:'Bình'}]);return Response.json({});}));render(<LoginPanel teacher={false}onLogin={()=>{}}/>);fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));await screen.findByRole('option',{name:'5.10'});const search=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(search,{target:{value:'5.10'}});fireEvent.keyDown(search,{key:'Enter'});await waitFor(()=>expect(requests).toContain('/api/public/classes/c510/students'));await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));const names=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(names,{target:{value:'dang'}});expect(screen.queryByRole('option',{name:'Bình'})).toBeNull();fireEvent.keyDown(names,{key:'Enter'});expect(screen.getByRole('combobox',{name:'Tên của em'}).textContent).toContain('Đặng An');expect(requests.filter(path=>path.endsWith('/students'))).toHaveLength(1);
+ const requests:string[]=[];vi.stubGlobal('fetch',vi.fn(async(path:string)=>{requests.push(path);if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'},{id:'c510',name:'5.10'}]);if(path.endsWith('/students'))return Response.json({status:'open',students:[{id:'a',fullName:'Đặng An'},{id:'b',fullName:'Bình'}]});return Response.json({});}));render(<LoginPanel teacher={false}onLogin={()=>{}}/>);fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));await screen.findByRole('option',{name:'5.10'});const search=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(search,{target:{value:'5.10'}});fireEvent.keyDown(search,{key:'Enter'});await waitFor(()=>expect(requests).toContain('/api/public/classes/c510/students'));await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));const names=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(names,{target:{value:'dang'}});expect(screen.queryByRole('option',{name:'Bình'})).toBeNull();fireEvent.keyDown(names,{key:'Enter'});expect(screen.getByRole('combobox',{name:'Tên của em'}).textContent).toContain('Đặng An');expect(requests.filter(path=>path.endsWith('/students'))).toHaveLength(1);
 });
 it('clears the prior student and PIN when changing class and reloads the roster on demand',async()=>{
  const requests:string[]=[];const counts=new Map<string,number>();
- vi.stubGlobal('fetch',vi.fn(async(path:string)=>{requests.push(path);if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'},{id:'c510',name:'5.10'}]);if(path.endsWith('/students')){const count=(counts.get(path)||0)+1;counts.set(path,count);return Response.json(path.includes('c42')?[{id:'student-a',fullName:'Học sinh cũ'}]:count===1?[{id:'student-b',fullName:'Học sinh hiện có'}]:[{id:'student-b',fullName:'Học sinh hiện có'},{id:'student-c',fullName:'Học sinh mới'}]);}return Response.json({});}));
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{requests.push(path);if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'},{id:'c510',name:'5.10'}]);if(path.endsWith('/students')){const count=(counts.get(path)||0)+1;counts.set(path,count);return Response.json({status:'open',students:path.includes('c42')?[{id:'student-a',fullName:'Học sinh cũ'}]:count===1?[{id:'student-b',fullName:'Học sinh hiện có'}]:[{id:'student-b',fullName:'Học sinh hiện có'},{id:'student-c',fullName:'Học sinh mới'}]});}return Response.json({});}));
  render(<LoginPanel teacher={false}onLogin={()=>{}}/>);
  fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
  await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));

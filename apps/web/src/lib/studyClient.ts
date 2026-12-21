@@ -6,15 +6,16 @@ export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unkno
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
 export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
 export interface StudentTopic{id:string;chude:string;test:string}
-export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];today?:StudentToday;topics?:StudentTopic[];machine?:string}
+export interface CachedStudyImage{path:string;versionId:string;blob:Blob;createdAt:number}
+export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];today?:StudentToday;topics?:StudentTopic[];machine?:string;media?:Record<string,CachedStudyImage>}
 export interface StudyStore{lock(owner:string):Promise<()=>void>;read(owner:string):Promise<StudyState|null>;write(owner:string,state:StudyState):Promise<void>}
 const same=(a:Record<string,unknown>,b:Record<string,unknown>)=>JSON.stringify(Object.entries(a).sort(([a],[b])=>a.localeCompare(b)))===JSON.stringify(Object.entries(b).sort(([a],[b])=>a.localeCompare(b)));
 export class StudyClient{
- private state:StudyState;private stopped=false;private release:(()=>void)|null=null;private writes:Promise<void>=Promise.resolve();private listeners=new Set<()=>void>();
+ private state:StudyState;private stopped=false;private release:(()=>void)|null=null;private writes:Promise<void>=Promise.resolve();private listeners=new Set<()=>void>();private mediaRequests=new Map<string,Promise<string>>();private mediaUrls=new Map<string,string>();
  private debounce=new Map<string,ReturnType<typeof setTimeout>>();private maximum=new Map<string,ReturnType<typeof setTimeout>>();private syncing=new Map<string,Promise<void>>();private flushing:Promise<void>|null=null;private starting=new Map<string,Promise<StudentAttempt>>();
  private todayLoadGeneration=0;
  readonly abort=new AbortController();error='';syncingNow=false;
- constructor(readonly owner:string,private store:StudyStore,private transport:(path:string,method:string,data:any)=>Promise<any>){this.state={owner,entries:{},jobs:{},starts:{},archives:[]};}
+ constructor(readonly owner:string,private store:StudyStore,private transport:(path:string,method:string,data:any)=>Promise<any>){this.state={owner,entries:{},jobs:{},starts:{},archives:[],media:{}};}
  view(){return structuredClone(this.state);}
  subscribe(fn:()=>void){this.listeners.add(fn);return()=>{this.listeners.delete(fn);};}
  private emit(){if(!this.stopped)for(const fn of this.listeners)fn();}
@@ -23,6 +24,42 @@ export class StudyClient{
  async persisted(){await this.writes;}
  setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
  async loadReview(attemptId:string):Promise<StudentReview>{this.check();const value=await this.transport('/api/student/attempts/'+encodeURIComponent(attemptId)+'/review','GET',{});this.check();return value;}
+ async loadImage(path:string,versionId:string):Promise<string>{
+  this.check();
+  if(!/^teacher\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\/[a-f0-9]{64}$/i.test(path)||!versionId)throw Error('Đường dẫn ảnh chưa hợp lệ.');
+  const key=versionId+'|'+path,existingUrl=this.mediaUrls.get(key);
+  if(existingUrl)return existingUrl;
+  const cached=this.state.media?.[key];
+  if(cached?.path===path&&cached.versionId===versionId&&cached.blob instanceof Blob&&/^image\/(png|jpeg|webp|gif)$/.test(cached.blob.type))return this.imageObjectUrl(key,cached.blob);
+  const current=this.mediaRequests.get(key);
+  if(current)return current;
+  const work=(async()=>{
+   const result=await this.transport('/api/teacher/images?path='+encodeURIComponent(path),'GET',{});
+   this.check();
+   if(typeof result?.url!=='string')throw Error('Chưa nhận được địa chỉ ảnh an toàn.');
+   const signed=new URL(result.url);
+   if(!['https:','http:'].includes(signed.protocol)||signed.username||signed.password||
+    (signed.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(signed.hostname)))throw Error('Địa chỉ ảnh chưa hợp lệ.');
+   const response=await fetch(signed.href,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',signal:this.abort.signal});
+   if(!response.ok)throw Error('Chưa tải được ảnh. Hãy thử lại khi có kết nối.');
+   const blob=await response.blob();
+   if(blob.size<1||blob.size>5*1024*1024||!/^image\/(png|jpeg|webp|gif)$/.test(blob.type))throw Error('Ảnh tải về chưa hợp lệ.');
+   this.check();
+   this.state.media??={};
+   this.state.media[key]={path,versionId,blob,createdAt:Date.now()};
+   let size=Object.values(this.state.media).reduce((total,item)=>total+item.blob.size,0);
+   for(const [oldKey,item]of Object.entries(this.state.media).sort((a,b)=>a[1].createdAt-b[1].createdAt)){
+    if(size<=20*1024*1024)break;
+    if(oldKey===key)continue;
+    size-=item.blob.size;delete this.state.media[oldKey];
+   }
+   void this.persist().catch(()=>{});
+   return this.imageObjectUrl(key,blob);
+  })().finally(()=>this.mediaRequests.delete(key));
+  this.mediaRequests.set(key,work);
+  return work;
+ }
+ private imageObjectUrl(key:string,blob:Blob){const existing=this.mediaUrls.get(key);if(existing)return existing;const url=URL.createObjectURL(blob);this.mediaUrls.set(key,url);return url;}
  async loadTopics(){this.check();try{const topics=await this.transport('/api/student/topics','GET',{});this.check();if(!Array.isArray(topics)||!topics.every(t=>t&&typeof t.id==='string'&&typeof t.chude==='string'&&typeof t.test==='string'))throw Error('Danh sách bài chưa hợp lệ.');this.state.topics=topics;await this.persist();this.emit();return topics as StudentTopic[];}catch(e){if(e instanceof ApiError&&e.status===0&&this.state.topics){this.error='Đang dùng danh sách đã lưu trên máy. Kết nối lại để kiểm tra bài mới.';this.emit();return this.state.topics;}throw e;}}
  async loadToday():Promise<StudentToday>{
   this.check();const generation=++this.todayLoadGeneration;try{const value=await this.transport('/api/student/today','GET',{});this.check();if(!value||typeof value.day!=='string'||!Array.isArray(value.tasks)||!Array.isArray(value.history)||!Array.isArray(value.topics))throw Error('Không tải được nhiệm vụ bài học.');
@@ -36,7 +73,7 @@ export class StudyClient{
   try{await this.transport(`/api/student/tasks/${no}/report`,'POST',{machine,expectedDay:day});this.check();this.todayLoadGeneration++;const today=this.state.today;const task=today?.day===day?today.tasks.find(task=>task.no===no):undefined;if(task)task.reported=true;await this.persist();this.emit();await this.loadToday().catch(()=>{});}
   catch(error){this.check();if(error instanceof ApiError&&[0,409].includes(error.status)){await this.loadToday().catch(()=>{});if(this.state.today?.day===day&&this.state.today.tasks.find(task=>task.no===no)?.reported)return;}throw error;}
  }
- async init(){const release=await this.store.lock(this.owner);if(this.stopped){release();return;}this.release=release;const saved=await this.store.read(this.owner);this.check();if(saved){if(saved.owner!==this.owner)throw Error('Dữ liệu không thuộc tài khoản này.');this.state=saved;for(const job of Object.values(this.state.jobs))if(job.state==='auth')job.state='pending';}this.emit();}
+ async init(){const release=await this.store.lock(this.owner);if(this.stopped){release();return;}this.release=release;const saved=await this.store.read(this.owner);this.check();if(saved){if(saved.owner!==this.owner)throw Error('Dữ liệu không thuộc tài khoản này.');this.state=saved;this.state.media??={};for(const job of Object.values(this.state.jobs))if(job.state==='auth')job.state='pending';}this.emit();}
  async open(topic:string,fresh=false,preferServer=false):Promise<StudentAttempt>{
   this.check();if(this.starting.has(topic))return this.starting.get(topic)!;
   const work=this.openOnce(topic,fresh,preferServer).finally(()=>this.starting.delete(topic));this.starting.set(topic,work);return work;
@@ -83,5 +120,5 @@ export class StudyClient{
  }}
  pending(){return Object.values(this.state.jobs).some(j=>j.state==='pending');}
  dirty(){return Object.values(this.state.entries).some(e=>e.seq>e.ack&&this.state.jobs[e.attempt.attemptId]?.state!=='sent');}
- stop(){this.stopped=true;this.abort.abort();for(const t of [...this.debounce.values(),...this.maximum.values()])clearTimeout(t);this.listeners.clear();const release=this.release;this.release=null;void this.writes.catch(()=>{}).then(()=>release?.());}
+ stop(){this.stopped=true;this.abort.abort();for(const t of [...this.debounce.values(),...this.maximum.values()])clearTimeout(t);for(const url of this.mediaUrls.values())URL.revokeObjectURL(url);this.mediaUrls.clear();this.mediaRequests.clear();this.listeners.clear();const release=this.release;this.release=null;void this.writes.catch(()=>{}).then(()=>release?.());}
 }

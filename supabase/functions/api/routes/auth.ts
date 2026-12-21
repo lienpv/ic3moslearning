@@ -3,7 +3,7 @@ import type { ApiConfig,ApiDb } from '../../_shared/db.ts';
 import { hashSecret,verifySecret } from '../../_shared/password.ts';
 import { tokenHash,sessionToken,randomToken,sessionCookie } from '../../_shared/session.ts';
 export interface Actor {kind:'teacher'|'student';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string;role?:string}
-export class ApiError extends Error{constructor(public status:400|401|403|404|409|410|429|503,public message:string){super(message);}}
+export class ApiError extends Error{constructor(public status:400|401|403|404|409|410|413|429|503,public message:string){super(message);}}
 async function body(c:Context):Promise<Record<string,unknown>>{try{const value=await c.req.json();if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value as Record<string,unknown>;}catch{throw new ApiError(400,'Thông tin chưa hợp lệ.');}}
 const text=(v:unknown,max=200)=>typeof v==='string'?v.slice(0,max):'';
 const dummyHash='ic3-pbkdf2$1$600000$'+'00'.repeat(16)+'$'+'00'.repeat(32);
