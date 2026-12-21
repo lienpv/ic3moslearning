@@ -70,3 +70,6 @@ it('does not apply a prior-day report acknowledgement to the same task number on
  expect(c.view().today?.day).toBe('2026-12-19');expect(c.view().today?.tasks[0].reported).toBe(false);
  await c.persisted();expect(m.records.get('school/A')?.today?.tasks[0].reported).toBe(false);c.stop();
 });
+it('loads one accepted review without persisting its keys or mutating local work, and refuses after stop',async()=>{
+ const m=memory(),review={attemptId:'attempt1',answers:{q1:[1]},grading:[{questionId:'q1',correct:[0]}]},calls:any[]=[];const client=new StudyClient('school/A',m.store,async(path,method,data)=>{calls.push({path,method,data});return review;});await client.init();const before=JSON.stringify(client.view());expect(await client.loadReview('attempt1')).toEqual(review);expect(calls).toEqual([{path:'/api/student/attempts/attempt1/review',method:'GET',data:{}}]);expect(JSON.stringify(client.view())).toBe(before);expect(m.records.size).toBe(0);client.stop();await expect(client.loadReview('attempt1')).rejects.toThrow(/đóng/);expect(calls).toHaveLength(1);
+});

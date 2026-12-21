@@ -6,7 +6,7 @@ import {assertQuizReady,gradeAttempt,type QuestionRow} from '../grading/grade.ts
 import {validDay} from './teacherInput.ts';
 import {assertStartableQuestions} from '../grading/readiness.ts';
 import {validateStudentAnswers} from '../../../../packages/shared/src/index.ts';
-import type {PublicQuizQuestion,StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz.ts';
+import type {PublicQuizQuestion,StudentAttempt,SubmissionResult,StudentReview} from '../../../../packages/shared/src/quiz.ts';
 interface FullQuestion extends QuestionRow{body:string;image:string|null;required:boolean;contentHash:string}
 interface Snapshot{topic:StudentAttempt['topic'];questions:FullQuestion[]}
 interface PrivateAttempt extends Omit<StudentAttempt,'questions'|'topic'>{snapshot:Snapshot}
@@ -41,6 +41,14 @@ export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{const value=await db.rpc<T&{error?:string}>(name,args);if(value?.error)throw Error(value.error);return value;}
  const topic=(value:unknown)=>{if(typeof value!=='string'||!value||value.length>200)throw new ApiError(400,'Bộ đề chưa hợp lệ.');return value;};
  const attempt=(value:unknown)=>{if(!uuid(value))throw new ApiError(400,'Lượt làm bài chưa hợp lệ.');return value.toLowerCase();};
+ app.get('/api/student/attempts/:attemptId/review',async c=>{
+  const hash=await auth(c),id=attempt(c.req.param('attemptId'));
+  const value=await rpc<{attemptId:string;day:string;seed:number;snapshot:Snapshot;answers:Record<string,unknown>;detail:{questionId:string;earned1000:number;max1000:number}[];result:SubmissionResult}>('student_review',{p_token_hash:hash,p_attempt_id:id});
+  const computed=gradeAttempt(value.snapshot.questions,value.answers).perQuestion;
+  const grading=value.snapshot.questions.map(q=>{const fallback=computed.find(mark=>mark.questionId===q.id)!,stored=value.detail?.find(mark=>mark.questionId===q.id),mark=stored&&Number.isFinite(stored.earned1000)&&Number.isFinite(stored.max1000)?stored:fallback;const selected=Array.isArray(value.answers[q.id])?value.answers[q.id]as number[]:[],rawMax=q.rows?.reduce((total,row)=>total+row.points,0)||0;
+   return{questionId:q.id,correct:q.qtype==='grid'?[]:[...q.answer],earned1000:mark.earned1000,max1000:mark.max1000,rows:q.qtype==='grid'?(q.rows||[]).map((row,i)=>{const index=q.options.findIndex(option=>option.text===row.correct),max=rawMax>0?Math.round(row.points/rawMax*mark.max1000*10)/10:0;return{i,correct:index<0?null:index,earned1000:index>=0&&selected[i]===index?max:0,max1000:max};}):null};});
+  return c.json({attemptId:value.attemptId,day:value.day,seed:value.seed,topic:value.snapshot.topic,questions:publicQuestions(value.snapshot),answers:value.answers,grading,result:value.result}satisfies StudentReview);
+ });
  app.get('/api/student/today',async c=>c.json(await rpc('student_today',{p_token_hash:await auth(c)})));
  app.post('/api/student/tasks/:no/report',async c=>{const hash=await auth(c),input=await body(c),no=Number(c.req.param('no'));if(!Number.isSafeInteger(no)||no<1||no>2147483647||input.machine!==undefined&&(typeof input.machine!=='string'||input.machine.length>80)||input.expectedDay!==undefined&&!validDay(input.expectedDay))throw new ApiError(400,'Thông tin báo hoàn thành chưa hợp lệ.');await rpc('student_report',{p_token_hash:hash,p_no:no,p_machine:typeof input.machine==='string'?input.machine.trim():'',p_expected_day:input.expectedDay??null});return c.body(null,204);});
  app.get('/api/student/topics',async c=>c.json(await rpc('student_topics',{p_token_hash:await auth(c)})));

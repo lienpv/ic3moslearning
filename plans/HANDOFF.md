@@ -1,3 +1,5 @@
+**Bản sửa kết quả học sinh 21/12: ĐANG CHỜ HẾT CA THI để triển khai.** Modal xác nhận, nút báo hoàn thành tại kết quả và review đúng/sai từ snapshot máy chủ đang được kiểm thử/review ở nhánh codex/student-ui-20261218. Chưa áp schema00360 hoặc deploy API/Pages; không deploy lại mã cũ trong mainD:. Xem [checkpoint](reviews/STUDENT_RESULT_ACTIONS_CHECKPOINT.md).
+
 **Online UI học sinh mới:** Pages `9212c7ca` / APIv9 / schema00350, code `7ef2929`, nhánh `codex/student-ui-20261218`. Worktree `C:\Users\HI\.codex\worktrees\student-ui-20261218\ic3moslearning`. Review206/206tests+Chrome/offline qua; xem [checkpoint UI](reviews/STUDENT_REFERENCE_UI_CHECKPOINT.md). Đóng tất cả tab cũ rồi mở lại để nhận worker mới. MainD: vẫn dirty của công việc khác, không deploy mã cũ ghi đè bản này.
 
 **Online mới nhất 18/12:** Pages `74d7f504` / APIv9 / schema00340, code`7305fbd` trên nhánh `codex/teacher-sync-20261217`. Worktree tích hợp: `C:\Users\HI\.codex\worktrees\teacher-sync\ic3moslearning`. Tracker20/63,11đanglàm; xem [checkpoint](reviews/TEACHER_SYNC_CHECKPOINT.md). MainD: vẫn chứa thay đổi riêng chưa merge; không triển khai lại mã cũ làm mất guard offline/owner.

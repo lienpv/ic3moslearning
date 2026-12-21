@@ -1,5 +1,5 @@
 import type {StudentToday} from '../../../../packages/shared/src/tasks';
-import type {StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz';
+import type {StudentAttempt,SubmissionResult,StudentReview} from '../../../../packages/shared/src/quiz';
 import {validateStudentAnswers} from '../../../../packages/shared/src';
 import {ApiError} from './api';
 export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'}
@@ -22,6 +22,7 @@ export class StudyClient{
  private persist(){const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.catch(()=>{this.error='Chưa lưu được bài trên máy. Em giữ cửa sổ này và thử lại.';this.emit();});return this.writes;}
  async persisted(){await this.writes;}
  setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
+ async loadReview(attemptId:string):Promise<StudentReview>{this.check();const value=await this.transport('/api/student/attempts/'+encodeURIComponent(attemptId)+'/review','GET',{});this.check();return value;}
  async loadTopics(){this.check();try{const topics=await this.transport('/api/student/topics','GET',{});this.check();if(!Array.isArray(topics)||!topics.every(t=>t&&typeof t.id==='string'&&typeof t.chude==='string'&&typeof t.test==='string'))throw Error('Danh sách bài chưa hợp lệ.');this.state.topics=topics;await this.persist();this.emit();return topics as StudentTopic[];}catch(e){if(e instanceof ApiError&&e.status===0&&this.state.topics){this.error='Đang dùng danh sách đã lưu trên máy. Kết nối lại để kiểm tra bài mới.';this.emit();return this.state.topics;}throw e;}}
  async loadToday():Promise<StudentToday>{
   this.check();const generation=++this.todayLoadGeneration;try{const value=await this.transport('/api/student/today','GET',{});this.check();if(!value||typeof value.day!=='string'||!Array.isArray(value.tasks)||!Array.isArray(value.history)||!Array.isArray(value.topics))throw Error('Không tải được nhiệm vụ bài học.');
