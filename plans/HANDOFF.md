@@ -1,3 +1,5 @@
+**Online UI học sinh mới:** Pages `9212c7ca` / APIv9 / schema00350, code `7ef2929`, nhánh `codex/student-ui-20261218`. Worktree `C:\Users\HI\.codex\worktrees\student-ui-20261218\ic3moslearning`. Review206/206tests+Chrome/offline qua; xem [checkpoint UI](reviews/STUDENT_REFERENCE_UI_CHECKPOINT.md). Đóng tất cả tab cũ rồi mở lại để nhận worker mới. MainD: vẫn dirty của công việc khác, không deploy mã cũ ghi đè bản này.
+
 **Online mới nhất 18/12:** Pages `74d7f504` / APIv9 / schema00340, code`7305fbd` trên nhánh `codex/teacher-sync-20261217`. Worktree tích hợp: `C:\Users\HI\.codex\worktrees\teacher-sync\ic3moslearning`. Tracker20/63,11đanglàm; xem [checkpoint](reviews/TEACHER_SYNC_CHECKPOINT.md). MainD: vẫn chứa thay đổi riêng chưa merge; không triển khai lại mã cũ làm mất guard offline/owner.
 
 # Bàn giao để tiếp tục ở máy nhà — 15/12/2026
@@ -59,4 +61,5 @@ npx supabase link --project-ref rugtzfigswpodskbqflr
 Cloudflare mới có phiên đăng nhập trình duyệt; Wrangler chưa đăng nhập, chưa có Pages deploy. Git push checkpoint không kèm cấu hình tự triển khai. Sau khi chủ dự án yêu cầu tiếp tục: xác minh local ở máy nhà, hoàn thiện CB-02 với môi trường thử riêng và cấu hình triển khai, rồi tiếp tục NT theo bảng. Không coi dự án Singapore là đã triển khai hoặc tự reset DB cloud.
 
 Để tiếp tục cuộc trao đổi: “Đọc plans/HANDOFF.md, plans/TASK_TRACKER.md và nhật ký; tiếp tục từ checkpoint trên nhánh feat/first-playable, hỏi tôi từng câu nếu cần quyết định.”
+
 

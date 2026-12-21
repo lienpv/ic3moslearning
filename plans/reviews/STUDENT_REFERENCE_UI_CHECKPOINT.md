@@ -25,3 +25,15 @@ Hai regression QuizPage RED2→GREEN5; Chrome RED đúng lỗi panelngoàiviewpo
 Rulings: machineoptionalởselector theo user; nguồnclass metadata từauth đủ để hiển thị, không thêm APIrequest chogõtìm. Giữ ngưỡng lượt cũ; nếu user muốn chấm lại lịch sử cần quyết định riêng, chưa tự thay đổi. Các phạm vi34Forms/ảnh/AI/thi/lịchbù/nhập lịch sử/reviewđúngsaiđa thiết bị tiếp tục hoãn;130emđồngthời chưa kiểmchứng. Không có minor kỹ thuật mới bị bỏ lại trong review này; selectorNV21+ của teacher là minor cũ đã ghi ở teachercheckpoint, không nằm trong đợt UI.
 
 Guard production trước rollout: Pages74d7f504/code7305fbd,APIv9,schema00340,count17lớp/539họcsinh/36topic/18câu/0submission; quyềnstudent_today service-only. Dryrun chỉ00350. Rollout/HTTPS sẽ ghi tiếp sau khi thực hiện, không nhận đã deploy tại mốc này.
+
+## Rollout đã xác minh
+
+Code `7ef2929` đã push nhánh `codex/student-ui-20261218`. Production: Pages `9212c7ca` (nhánh label `feat/first-playable`), schema00350, API vẫnv9 vì không đổi mã Edge. Chỉ áp1migration metadata đã dryrun, khôngreset/seed hoặc đổi lớp/PIN/bộđề.
+
+HTTPS https://ic3moslearning.pages.dev:3shells200,26JS/CSS hashkhớpbuild; workerhashkhớp vàCacheControlno-cache; healthok/dbtrue. Unauthstudenttoday/topics vàteachercatalog/assignments/dashboard401; cookiegiả64hex+X-Study-Owner nhận401 đúngownerguard; Originngoài403. Không dùng tài khoản thật để kiểm thử hoặc tạo fixturecloud.
+
+Cloudread-only sau rollout: đủ13versions qua00350; student_today cóclassName/grade và vẫn service-only (anon/authenticatedfalse,service_roletrue). Counts trước/sau17lớp/539họcsinh/36topic/18câu/0submission, assignments/reports0. APIv9unchanged. Không có bằng chứng thử130ngườiđồngthời.
+
+Trackerđãcậpnhật HS08 cùng bằng chứng; vẫn20/63Hoàntất,11Đanglàm vì fullreviewđúngsai/crossdevice vàphụthuộcHS07 chưa nghiệmthu. UIgóiA/B/C đãđược review/tíchhợp/triểnkhai; không đồng nghĩa đã xong hết63task. Mởbảnmới: đóngtấtcảtabcũ củaweb rồi mởlại để workerwaiting kíchhoạt; khôngtựreload giữa bài.
+
+Cácquyếtđịnhgiữ: PINtheohệthốngmới; sốmáyoptional tại selector; hiểnthịngưỡngattemptbấtbiến; tiếnđộgắnđúngngày/task/topic. Metadatahiểnthịthêm khôngmởquyềnRPC. Lịch sửviewer hiện tại làbảnlưuđúnglượt trênmáy; khôngnhậnđãxongphầnđápánđúng/saiđa thiếtbị.34Forms/ảnh/AI/thi/lịchbù/nhậplịchsửvà tải130người tiếp tụcngoàiphạmviđợtnày.
