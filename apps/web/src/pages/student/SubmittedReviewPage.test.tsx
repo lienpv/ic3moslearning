@@ -8,3 +8,9 @@ it('shows accepted marks and correct/selected indices read-only for MC, checkbox
  fireEvent.click(screen.getByRole('button',{name:/Câu .*Ghép thiết bị/}));expect(screen.getByText('Đạt: 300/500 điểm')).toBeTruthy();expect(document.querySelectorAll('.review-grid-row.review-wrong')).toHaveLength(1);expect(screen.getByText('Màn hình')).toBeTruthy();expect(screen.queryByRole('button',{name:'Nộp bài'})).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Đóng chế độ Xem lại'}));expect(close).toHaveBeenCalledOnce();expect(JSON.stringify(data)).toBe(original);
 });
 it('keeps a close/retry action on network error without exposing stale review data',()=>{const retry=vi.fn();render(<SubmittedReviewPage error="Không tải được bài."onClose={()=>{}}onRetry={retry}/>);expect(screen.getByRole('alert').textContent).toBe('Không tải được bài.');fireEvent.click(screen.getByRole('button',{name:'Thử lại'}));expect(retry).toHaveBeenCalledOnce();expect(screen.queryByText('Chọn thiết bị')).toBeNull();});
+
+it('exposes correct versus selected-wrong answers to assistive technology without relying on color',()=>{
+ render(<SubmittedReviewPage data={data}onClose={()=>{}}onRetry={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:/Câu .*Chọn thiết bị/}));
+ for(const [choice,description]of [['Đúng','Đáp án đúng'],['Sai','Đáp án em chọn chưa đúng']]){const input=screen.getByRole('radio',{name:choice}),id=input.getAttribute('aria-describedby');expect(id).toBeTruthy();expect(document.getElementById(id!)?.textContent).toBe(description);}
+ fireEvent.click(screen.getByRole('button',{name:/Câu .*Chọn nhiều/}));const unselected=screen.getByRole('checkbox',{name:'B'});expect(document.getElementById(unselected.getAttribute('aria-describedby')!)?.textContent).toBe('Đáp án đúng');
+});

@@ -25,3 +25,11 @@ Khi kết thúc thi: đọc lại version/counts/ACL cloud, kiểm tra nhánh se
 HS08 vẫn Đang làm: phần mới đã có local nhưng chưa rollout/nghiệm thu và phụ thuộc HS07/nhập lịch sử. Không tăng tổng task hoàn tất. 34Forms, ảnh, AI/thi, lịch bù/nhập lịch sử và tải130HS tiếp tục theo kế hoạch riêng. Quyết định giữ cloud trong ca thi có chi phí là các nút mới sẽ chỉ có sau ca thi.
 
 Full suite cuối trước review: **217/217**,58tệp; typecheck/build:pages thành công. Một fresh review toàn bộ delta ac58d11 đến commit bản sửa đang được thực hiện; kết luận sẽ ghi tiếp.
+
+## Chốt review và kiểm thử sau fix
+
+Review độc lập delta ac58d11..60e46d6 phát hiện stale modal sau Back và nhãn đáp án đúng chưa truy cập được bằng trình đọc màn hình; đều đã sửa trong một fix pass. Hai ca Back (fresh/readserver) và một ca accessibility đều RED→GREEN. Không còn finding chưa xử lý; Declined to judge trống, không có minor mới để hoãn. Xem [review chi tiết](STUDENT_RESULT_ACTIONS_REVIEW.md).
+
+Bằng chứng cuối: **220/220tests,58tệp**, typecheck/build:pages qua. Chrome sau fix chạy lại thành công toàn luồng, modal đúng giữa desktop/mobile, cancel không nộp, report/result/review/history/return, proxy Pages thật +Hono +PG65425, full offline/owner/cookie/workerwaiting/410/fresh/frozenviewer, teacher results/stats/PDF60097bytes/delete. errors=[],overflow=false,cloudWrites=false. Tracker20/63hoàntất,11đanglàm không đổi; HS-08 cậpnhật rõ bản sửa còn chờ rollout sau ca thi.
+
+Mã và bằng chứng lưu trên nhánh codex/student-ui-20261218. Giữ worktree để đồng bộ sau ca thi; không tự merge vào checkout D: dirty. **Chưa triển khai migration00360/API/Pages lên production.**

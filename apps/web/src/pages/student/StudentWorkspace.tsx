@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import type {UserSession} from '../../components/LoginPanel';
 import {apiFetch} from '../../lib/api';
@@ -24,10 +24,11 @@ export default function StudentWorkspace({user,onLogout}:{user:UserSession;onLog
  return <StudyArea client={client} user={user} onLogout={onLogout}/>;
 }
 export function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSession;onLogout:()=>void}){
- const {ask,confirmation}=useConfirmDialog();
+ const {ask,confirmation,cancel}=useConfirmDialog();
  const [reviewId,setReviewId]=useState<string|null>(null),[reviewData,setReviewData]=useState<StudentReview|undefined>(),[reviewError,setReviewError]=useState(''),[reviewRevision,setReviewRevision]=useState(0);
  useEffect(()=>{if(!reviewId)return;let active=true;setReviewData(undefined);setReviewError('');void client.loadReview(reviewId).then(data=>{if(active)setReviewData(data);}).catch(error=>{if(active)setReviewError(error instanceof Error?error.message:'Chưa mở được bài làm.');});return()=>{active=false;};},[client,reviewId,reviewRevision]);
  const state=useStudyState(client),location=useLocation(),navigate=useNavigate(),topic=topicFrom(location.pathname);
+ const routeKey=useRef(location.key);useLayoutEffect(()=>{routeKey.current=location.key;cancel();},[location.key,cancel]);
  const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[reportError,setReportError]=useState(''),[opening,setOpening]=useState(false),[openError,setOpenError]=useState(''),[openRevision,setOpenRevision]=useState(0),[course,setCourse]=useState(''),[selected,setSelected]=useState('');const machine=state.machine||'';
  const confirmed=Object.values(state.jobs).filter(job=>job.state==='sent').length;
  const mode=useRef({fresh:false,preferServer:false}),todayRequest=useRef(0),initialTodayLoad=useRef(true);const [savedJob,setSavedJob]=useState<string|null>(null),[historyOpen,setHistoryOpen]=useState(false);
@@ -37,7 +38,7 @@ export function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSe
  const needsWork=client.pending()||Object.keys(state.entries).some(id=>{const e=state.entries[id];return e.seq>e.ack&&!client.locked(id);});
  useEffect(()=>{const sync=()=>{void client.flush().catch(()=>{});for(const [id,e]of Object.entries(client.view().entries))if(e.seq>e.ack&&!client.locked(id))void client.syncDraft(id).catch(()=>{});};window.addEventListener('online',sync);const interval=needsWork?setInterval(sync,15000):null;return()=>{window.removeEventListener('online',sync);if(interval)clearInterval(interval);};},[client,needsWork]);
  useEffect(()=>{void client.flush().catch(()=>{});const leave=(e:BeforeUnloadEvent)=>{if(client.dirty()){e.preventDefault();}};window.addEventListener('beforeunload',leave);const visibility=()=>{if(document.visibilityState==='hidden')for(const [id,e]of Object.entries(client.view().entries))if(e.seq>e.ack&&!client.locked(id))void client.syncDraft(id).catch(()=>{});};document.addEventListener('visibilitychange',visibility);return()=>{window.removeEventListener('beforeunload',leave);document.removeEventListener('visibilitychange',visibility);};},[client]);
- async function begin(id:string,fresh=false,preferServer=false){if(fresh&&!await ask({message:'Bắt đầu lượt mới? Các đáp án lượt cũ sẽ không chuyển sang lượt mới.',confirmLabel:'BẮT ĐẦU LƯỢT MỚI',cancelLabel:'QUAY LẠI'}))return;if(preferServer&&!await ask({message:'Đọc lại nháp máy chủ? Bản trên máy hiện tại sẽ được giữ riêng để đối chiếu.',confirmLabel:'ĐỌC NHÁP MÁY CHỦ',cancelLabel:'QUAY LẠI'}))return;mode.current={fresh,preferServer};setOpenRevision(v=>v+1);navigate('/hoc-sinh/lam-bai/'+encodeURIComponent(id));}
+ async function begin(id:string,fresh=false,preferServer=false){const route=routeKey.current;if(fresh&&!await ask({message:'Bắt đầu lượt mới? Các đáp án lượt cũ sẽ không chuyển sang lượt mới.',confirmLabel:'BẮT ĐẦU LƯỢT MỚI',cancelLabel:'QUAY LẠI'}))return;if(preferServer&&!await ask({message:'Đọc lại nháp máy chủ? Bản trên máy hiện tại sẽ được giữ riêng để đối chiếu.',confirmLabel:'ĐỌC NHÁP MÁY CHỦ',cancelLabel:'QUAY LẠI'}))return;if(routeKey.current!==route)return;mode.current={fresh,preferServer};setOpenRevision(v=>v+1);navigate('/hoc-sinh/lam-bai/'+encodeURIComponent(id));}
  function close(){if(topic)void client.syncDraft(topic).catch(()=>{});navigate('/');}
  async function report(no:number){setReportError('');try{await client.reportTask(no,machine);}catch(error){setReportError(error instanceof Error?error.message:'Chưa báo được nhiệm vụ hoàn thành.');}}
  function openReview(id:string){setHistoryOpen(false);setReviewData(undefined);setReviewError('');setReviewId(id);}

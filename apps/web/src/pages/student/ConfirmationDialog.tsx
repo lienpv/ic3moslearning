@@ -5,7 +5,7 @@ export function useConfirmDialog(){
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.(false);pending.current=null;};},[]);
  const ask=useCallback((value:Prompt)=>new Promise<boolean>(resolve=>{if(!mounted.current||pending.current){resolve(false);return;}pending.current=resolve;setPrompt(value);}),[]);
  const finish=useCallback((answer:boolean)=>{const resolve=pending.current;pending.current=null;setPrompt(null);resolve?.(answer);},[]);
- return {ask,confirmation:prompt?<ConfirmationDialog prompt={prompt}onAnswer={finish}/>:null};
+ return {ask,cancel:useCallback(()=>finish(false),[finish]),confirmation:prompt?<ConfirmationDialog prompt={prompt}onAnswer={finish}/>:null};
 }
 function ConfirmationDialog({prompt,onAnswer}:{prompt:Prompt;onAnswer:(answer:boolean)=>void}){
  const ref=useRef<HTMLDialogElement>(null);
