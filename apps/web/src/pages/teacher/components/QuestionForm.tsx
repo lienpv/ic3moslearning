@@ -1,12 +1,14 @@
 import {useState,useRef} from 'react';
 import type {QuestionDraft,TeacherQuestion} from '../../../lib/teacherContentClient';
+import {editableQuestionIssue} from '../../../lib/teacherContentClient';
 import {ApiError} from '../../../lib/api';
 import {Button} from '../../../components/ui/button';
 import ImageUpload from './ImageUpload';
 import EditorDialog,{useEditorConfirm}from'./EditorDialog';
 interface Props{initial?:TeacherQuestion;readOnly?:boolean;onSave:(input:QuestionDraft,requestId:string)=>Promise<void>;onClose:(reload?:boolean)=>void}
 interface FormRow{text:string;correctIndex:number;points:string}
-export default function QuestionForm({initial,readOnly=false,onSave,onClose}:Props){
+export default function QuestionForm(props:Props){const issue=props.initial?editableQuestionIssue(props.initial):null;if(issue)return <EditorDialog title="Chưa thể soạn câu hỏi"onClose={()=>props.onClose()}><p role="alert"className="form-error">{issue}</p><footer className="question-form-actions"><Button type="button"variant="outline"onClick={()=>props.onClose()}>Đóng</Button></footer></EditorDialog>;return <EditableQuestionForm {...props}/>;}
+function EditableQuestionForm({initial,readOnly=false,onSave,onClose}:Props){
  const {ask,confirmation}=useEditorConfirm(),dirty=useRef(false);
  const [qtype,setType]=useState<QuestionDraft['qtype']>(initial?.qtype||'mc'),[body,setBody]=useState(initial?.body||''),[required,setRequired]=useState(initial?.required??true),[image,setImage]=useState(initial?.image||null),[options,setOptions]=useState(initial?.options.map(option=>({...option}))||[{text:'',image:null},{text:'',image:null}]),[answer,setAnswer]=useState(initial?.answer||[]),[points,setPoints]=useState(String(initial?.points??1)),[rows,setRows]=useState<FormRow[]>(initial?.rows?.map(row=>({text:row.text,correctIndex:initial.options.findIndex(option=>option.text===row.correct),points:String(row.points)}))||[{text:'',correctIndex:-1,points:'1'}]);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[uploads,setUploads]=useState<Record<string,boolean>>({}),[uncertain,setUncertain]=useState(false),pending=useRef<{input:QuestionDraft;requestId:string}|null>(null),sending=useRef(false);

@@ -15,7 +15,9 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 ## Tổng hợp tiến độ
 
-**Hiện hành 17/12:** bản học sinh đã online; mốc cache giao diện/offline vừa qua146/146 tests, typecheck/build và Chrome qua Pages proxy/Hono/Postgres. HS-04/06 hoàn tất, tổng16/63; HS-03 còn Storage/cache ảnh NT-07. Agent khác tiếp tục nhiệm vụ/kết quả trong checkout riêng; không tính các phần đó đã xong. [Bằng chứng](reviews/STUDENT_OFFLINE_CHECKPOINT.md).
+**Cập nhật21/12:**20/63Hoàn tất,12Đang làm; GV-04 đã có UI Bộ đề/QuestionEditor MC/CB/Grid/ảnh/required và fullwidth8trang quản lý.245tests+typecheck/build+Chrome fixtureUI cùng regression thực/offline qua; review đã sửa một lượt. GV-04 giữ Đang làm vì chờ A/B/C để xác minh API/Storage mới và tích hợp, chưa deploy trong ca thi. [Bằng chứng](reviews/TEACHER_EDITOR_UI_CHECKPOINT.md).
+
+**Mốc 17/12:** bản học sinh đã online; mốc cache giao diện/offline vừa qua146/146 tests, typecheck/build và Chrome qua Pages proxy/Hono/Postgres. HS-04/06 hoàn tất, tổng16/63; HS-03 còn Storage/cache ảnh NT-07. Agent khác tiếp tục nhiệm vụ/kết quả trong checkout riêng; không tính các phần đó đã xong. [Bằng chứng](reviews/STUDENT_OFFLINE_CHECKPOINT.md).
 
 **Mốc khung online đầu ngày 16/12/2026:** bản khung đã online tại https://ic3moslearning.pages.dev, dùng CSDL Singapore hiện tại theo quyết định của chủ dự án; staging riêng dừng. Core 11 bảng bật RLS, Edge/Pages đã deploy và kiểm tra thực. **10/63 task hoàn tất:** CB-01–04, NT-01–05 và HS-01. Chủ dự án đã đăng nhập/đổi mật khẩu thành công, metadata cloud xác nhận must_change_password=false. Suite nền **46/46 tests**, typecheck qua; build đã kiểm tra ở checkpoint online. [Bằng chứng](reviews/CLOUD_PREVIEW_VERIFICATION.md). Bổ sung [import Excel](EXCEL_IMPORT.md) để đưa dữ liệu vào nhanh hơn. Các mốc cũ bên dưới giữ để đối chiếu lịch sử.
 
@@ -48,11 +50,11 @@ PEND-01/PEND-02 không tính thêm vào 63 task hoặc phần trăm hoàn thành
 | NT — Nền tảng | 9 | 5 |
 | HS — Học sinh làm bài | 10 | 5 |
 | DD — Điểm danh và thời khóa biểu | 8 | 0 |
-| GV — Quản lý của giáo viên | 10 | 2 |
+| GV — Quản lý của giáo viên | 10 | 6 |
 | AI — Bấm hình và AI | 9 | 0 |
 | THI — Chế độ thi | 9 | 0 |
 | VH — Triển khai và nghiệm thu | 4 | 0 |
-| **Tổng** | **63** | **16** |
+| **Tổng** | **63** | **20** |
 
 ## Trình tự và các mốc kiểm tra
 

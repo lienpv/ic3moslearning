@@ -3,8 +3,9 @@ import {chromium,expect} from '@playwright/test';
 import {verifyTeacherScreens} from './verifyTeacherScreens';
 import {localTestPool} from '../../supabase/tests/api/helpers/testDb';
 import {hashSecret} from '../../supabase/functions/_shared/password';
-const pool=localTestPool(),out='.superpowers/sdd/student-playable',origin=process.env.STUDY_PREVIEW_ORIGIN||'http://localhost:5173',fullOffline=process.env.STUDY_FULL_OFFLINE==='1';
+const pool=localTestPool(),out=process.env.STUDY_PROBE_OUT||'.superpowers/sdd/student-playable',origin=process.env.STUDY_PREVIEW_ORIGIN||'http://localhost:5173',fullOffline=process.env.STUDY_FULL_OFFLINE==='1';
 const target=new URL(origin);if(target.hostname!=='localhost'||!['5173','5175'].includes(target.port)||target.protocol!=='http:'||target.pathname!=='/')throw Error('Probe origin must be the isolated local preview');
+if(!/^\.superpowers\/sdd\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+$/.test(out))throw Error('Probe output must stay in the local plan workspace');
 await fs.mkdir(out,{recursive:true});
 const ids:{school?:string;teacher?:string;cls?:string;topic?:string;students:string[]}={students:[]};let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;let testPage:any;
 try{
