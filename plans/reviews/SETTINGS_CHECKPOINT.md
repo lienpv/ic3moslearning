@@ -24,6 +24,6 @@ Khi bật lại yêu cầu PIN, phiên học sinh đã vào bằng chọn tên p
 
 ## Phạm vi còn chờ
 
-Migration 20261215000650_school_class_settings.sql đã áp lên PostgreSQL thử nghiệm. Bản online còn chờ triển khai migration, API và web cùng nhau.
+Migration 20261215000650_school_class_settings.sql đã áp lên PostgreSQL thử nghiệm. Đã triển khai migration, API và web lên production ngày 22/12/2026, kiểm chứng Chrome online đạt. Chi tiết tại [hồ sơ triển khai](ONLINE_TEACHER_ROLLOUT.md).
 
 Đã có công tắc và API trạng thái AI hiệu lực. Luồng sinh lời giải AI và các quy tắc giám sát thi trong Plan 5/6 vẫn thuộc các task phụ thuộc. THI-06 tiếp tục Đang làm cho đến khi các luồng đó được tích hợp và kiểm chứng.

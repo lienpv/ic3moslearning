@@ -195,3 +195,5 @@ Kiểm thử Chrome phần giao và làm bài đạt cho đề thường và đ�
 
 
 Cập nhật Cấu hình — 20/63 hoàn tất, 13 Đang làm. THI-06 đã có công tắc PIN/thi/AI cho trường và từng lớp, giữ lựa chọn khi áp dụng toàn trường và khôi phục AI sau thi. 303/303 kiểm thử, typecheck/build và Chrome cục bộ đạt. Còn chờ tích hợp luồng AI, giám sát thi và triển khai online. [Kiểm chứng](reviews/SETTINGS_CHECKPOINT.md).
+
+Đã đồng bộ production ngày 22/12/2026, gồm 9 migration, API Supabase và Pages có Functions proxy. Chrome online đạt cấu hình theo trường/lớp và tạo đề ảnh, giao bài, ngoại tuyến, nộp, xem lại. Đã cập nhật workbook với bằng chứng thật. THI-06 vẫn Đang làm do phần giải thích AI và giám sát thi còn phụ thuộc. [Hồ sơ triển khai](reviews/ONLINE_TEACHER_ROLLOUT.md).
