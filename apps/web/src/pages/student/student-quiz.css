@@ -51,4 +51,3 @@
 @keyframes study-loading-stripes{from{background-position:16px 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.study-loading-progress>div{animation:none}}
 .student-reference:has(.study-loading) .student-history-trigger{display:none}
-.student-reference.reference-running:has(.study-loading) .student-fullscreen-control{position:static;transform:none;margin:0 auto 12px}
