@@ -13,3 +13,13 @@ it('blocks submission under a different cookie owner and coalesces reconnect ver
  current=actor;requests.length=0;await Promise.all([gate.send('/api/student/topics','GET',{}),gate.send('/api/student/drafts/t1','PUT',{})]);expect(requests.filter(p=>p==='/api/auth/me')).toHaveLength(1);
  offline=true;await expect(gate.send('/api/student/topics','GET',{})).rejects.toMatchObject({status:0});current={...actor,id:'B'};offline=false;await expect(gate.send('/api/student/attempts','POST',{})).rejects.toMatchObject({status:401});expect(requests.filter(p=>p==='/api/student/attempts')).toHaveLength(0);
 });
+it('keeps the login machine on same-owner session refresh and offline restore',()=>{
+ const store=storage();
+ rememberStudent({...actor,machine:'12'},store);
+ rememberStudent(actor,store);
+ expect(readStudent(store)?.machine).toBe('12');
+ rememberStudent({...actor,machine:'0'},store);
+ expect(readStudent(store)?.machine).toBe('0');
+ rememberStudent({...actor,id:'B'},store);
+ expect(readStudent(store)?.machine).toBeUndefined();
+});

@@ -5,11 +5,13 @@ const key='ic3-offline-student';
 export function forgetStudent(store?:HintStore){try{(store??sessionStorage).removeItem(key);}catch{}}
 export function rememberStudent(actor:UserSession,store?:HintStore){
  if(actor.kind!=='student'){forgetStudent(store);return;}
- try{(store??sessionStorage).setItem(key,JSON.stringify({kind:'student',id:actor.id,schoolId:actor.schoolId,displayName:actor.displayName,...(actor.classId?{classId:actor.classId}:{})}));}catch{}
+ const previous=readStudent(store);
+ const machine=actor.machine??(previous?.id===actor.id&&previous.schoolId===actor.schoolId?previous.machine:undefined);
+ try{(store??sessionStorage).setItem(key,JSON.stringify({kind:'student',id:actor.id,schoolId:actor.schoolId,displayName:actor.displayName,...(actor.classId?{classId:actor.classId}:{}),...(machine!==undefined?{machine}:{})}));}catch{}
 }
 export function readStudent(store?:HintStore):UserSession|null{
  try{const actor=JSON.parse((store??sessionStorage).getItem(key)||'null');if(actor?.kind!=='student'||!['id','schoolId','displayName'].every(field=>typeof actor[field]==='string'&&actor[field].length>0))return null;
- return {kind:'student',id:actor.id,schoolId:actor.schoolId,displayName:actor.displayName,...(typeof actor.classId==='string'?{classId:actor.classId}:{})};}catch{return null;}
+ return {kind:'student',id:actor.id,schoolId:actor.schoolId,displayName:actor.displayName,...(typeof actor.classId==='string'?{classId:actor.classId}:{}),...(typeof actor.machine==='string'&&/^\d{1,3}$/.test(actor.machine)?{machine:actor.machine}:{})};}catch{return null;}
 }
 export function createStudentTransport(owner:string,request:(path:string,method:string,data:any,expectedOwner:string)=>Promise<any>){
  let verified=false,checking:Promise<void>|null=null,epoch=0;

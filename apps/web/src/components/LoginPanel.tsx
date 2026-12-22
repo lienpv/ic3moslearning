@@ -3,13 +3,14 @@ import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {Button} from './ui/button';
 import {apiFetch} from '../lib/api';
 import SearchSelect from './SearchSelect';
-export interface UserSession{kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string}
+export interface UserSession{kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string;machine?:string}
 interface ClassOption{id:string;name:string}
 interface StudentOption{id:string;fullName:string}
 interface StudentRoster{pinRequired?:boolean;status:'open'|'chua';students:StudentOption[]}
 export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLogin:(user:UserSession)=>void;onLoginStart?:()=>void}){
  const [classes,setClasses]=useState<ClassOption[]>([]),[students,setStudents]=useState<StudentOption[]>([]);
  const [pinRequired,setPinRequired]=useState(true);
+ const [machine,setMachine]=useState('');
  const [rosterClassId,setRosterClassId]=useState('');
  const [rosterStatus,setRosterStatus]=useState<'open'|'chua'>('open');
  const [classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');
@@ -57,7 +58,8 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
 
  async function submit(event:FormEvent){event.preventDefault();if(!teacher&&(!rosterReady||!studentId))return;onLoginStart?.();setError('');setBusy(true);try{
   await apiFetch(teacher?'/api/auth/login':'/api/student/login',{method:'POST',body:JSON.stringify(teacher?{username,password}:{studentId,...(pinRequired?{pin}:{})})});
-  onLogin(await apiFetch<UserSession>('/api/auth/me',{headers:{'X-Session-Role':teacher?'teacher':'student'}}));
+  const actor=await apiFetch<UserSession>('/api/auth/me',{headers:{'X-Session-Role':teacher?'teacher':'student'}});
+  onLogin(teacher?actor:{...actor,machine:machine||'0'});
  }catch(e){setError(e instanceof Error?e.message:'Chưa đăng nhập được.');}finally{setBusy(false);}}
  return <div className="entry-form">
   {!teacher&&<>
@@ -67,6 +69,9 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
    {rosterReady&&rosterStatus==='open'&&!students.length&&<p className="form-hint">Chưa có tên trong danh sách? Em hãy báo thầy cô kiểm tra điểm danh.</p>}
 
   </>}
+  {!teacher&&<label>Số máy<input name="student-machine" aria-label="Số máy" inputMode="numeric"
+   autoComplete="off" maxLength={3} value={machine} placeholder="0"
+   onChange={event=>setMachine(event.target.value.replace(/\D/g,'').slice(0,3))}/></label>}
   <form name={teacher?'teacher-login':'student-login'} autoComplete={teacher?'on':'off'}
    className="entry-credentials" onSubmit={event=>void submit(event)}>
    {teacher?<><label>Tên đăng nhập<input name="teacher-username" value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required maxLength={80}/></label><label>Mật khẩu<input name="teacher-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required maxLength={1024}/></label></>:<>

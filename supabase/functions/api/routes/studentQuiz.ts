@@ -50,7 +50,7 @@ export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
   return c.json({attemptId:value.attemptId,versionId:value.versionId,day:value.day,seed:value.seed,topic:value.snapshot.topic,questions:publicQuestions(value.snapshot),answers:value.answers,grading,result:value.result}satisfies StudentReview);
  });
  app.get('/api/student/today',async c=>c.json(await rpc('student_today',{p_token_hash:await auth(c)})));
- app.post('/api/student/tasks/:no/report',async c=>{const hash=await auth(c),input=await body(c),no=Number(c.req.param('no'));if(!Number.isSafeInteger(no)||no<1||no>2147483647||input.machine!==undefined&&(typeof input.machine!=='string'||input.machine.length>80)||input.expectedDay!==undefined&&!validDay(input.expectedDay))throw new ApiError(400,'Thông tin báo hoàn thành chưa hợp lệ.');await rpc('student_report',{p_token_hash:hash,p_no:no,p_machine:typeof input.machine==='string'?input.machine.trim():'',p_expected_day:input.expectedDay??null});return c.body(null,204);});
+ app.post('/api/student/tasks/:no/report',async c=>{const hash=await auth(c),input=await body(c),no=Number(c.req.param('no'));if(!Number.isSafeInteger(no)||no<1||no>2147483647||input.machine!==undefined&&(typeof input.machine!=='string'||input.machine.length>80)||input.expectedDay!==undefined&&!validDay(input.expectedDay))throw new ApiError(400,'Thông tin báo hoàn thành chưa hợp lệ.');await rpc('student_report',{p_token_hash:hash,p_no:no,p_machine:typeof input.machine==='string'?(input.machine.trim()||'0'):'0',p_expected_day:input.expectedDay??null});return c.body(null,204);});
  app.get('/api/student/topics',async c=>c.json(await rpc('student_topics',{p_token_hash:await auth(c)})));
  app.post('/api/student/topics/:id/start',async c=>{
   const hash=await auth(c),input=await body(c),topicId=topic(c.req.param('id'));
@@ -73,6 +73,6 @@ export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
   if(data.result)return c.json(data.result);checkAnswers(data.snapshot,input.answers,true);
   if(input.machine!==undefined&&(typeof input.machine!=='string'||input.machine.length>80))throw new ApiError(400,'Số máy chưa hợp lệ.');
   const graded=gradeAttempt(data.snapshot.questions,input.answers);
-  return c.json(await rpc<SubmissionResult>('student_submit',{p_token_hash:hash,p_attempt_id:attemptId,p_topic_id:topicId,p_version_id:data.versionId,p_answers:input.answers,p_score:graded.score,p_detail:graded.perQuestion,p_machine:typeof input.machine==='string'?input.machine.trim():''}));
+  return c.json(await rpc<SubmissionResult>('student_submit',{p_token_hash:hash,p_attempt_id:attemptId,p_topic_id:topicId,p_version_id:data.versionId,p_answers:input.answers,p_score:graded.score,p_detail:graded.perQuestion,p_machine:typeof input.machine==='string'?(input.machine.trim()||'0'):'0'}));
  });
 }

@@ -132,3 +132,24 @@ it('refreshes the selected class PIN policy when returning from the teacher tab'
  await screen.findByLabelText('Mã PIN gồm 4 số');
  expect((screen.getByRole('button',{name:'Vào học'})as HTMLButtonElement).disabled).toBe(true);
 });
+
+it.each([['','0'],['12','12']])('sets the machine at login when the input is %j',async(input,expected)=>{
+ const onLogin=vi.fn();
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'}]);
+  if(path.endsWith('/students'))return Response.json({status:'open',pinRequired:false,students:[{id:'a',fullName:'Đặng An'}]});
+  if(path==='/api/auth/me')return Response.json({kind:'student',id:'a',schoolId:'school',displayName:'Đặng An'});
+  return Response.json({});
+ }));
+ render(<LoginPanel teacher={false}onLogin={onLogin}/>);
+ const machine=screen.getByLabelText('Số máy')as HTMLInputElement;
+ expect(machine.required).toBe(false);
+ fireEvent.change(machine,{target:{value:input}});
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
+ fireEvent.click(screen.getByRole('option',{name:'Đặng An'}));
+ fireEvent.click(screen.getByRole('button',{name:'Vào học'}));
+ await waitFor(()=>expect(onLogin).toHaveBeenCalledWith(expect.objectContaining({kind:'student',id:'a',machine:expected})));
+});
