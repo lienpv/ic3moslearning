@@ -201,3 +201,5 @@ Cập nhật Cấu hình — 20/63 hoàn tất, 13 Đang làm. THI-06 đã có c
 Bổ sung NT-03 ngày 22/12/2026 — đã online phiên đăng nhập độc lập cho tab giáo viên/học sinh cùng trình duyệt. Chrome production đạt đăng nhập, tải lại và đăng xuất từng vai trò. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 Sửa lỗi gợi ý tài khoản ở màn học sinh ngày 22/12/2026 — ô tìm lớp/tên được tách khỏi form PIN để tránh nhận nhầm trường đăng nhập. Đã lên online, 14 kiểm thử và Chrome production đạt. Popup trên hồ sơ Chrome có lưu mật khẩu còn chờ xác nhận trực tiếp sau khi người dùng dừng điều khiển bằng Esc. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+Sửa bổ sung NT-03 — d04ff68 đã online, xử lý yêu cầu me/logout từ tab giữ giao diện cũ. Chrome production đạt đúng tình huống học sinh mở trước, giáo viên đăng nhập sau rồi reload học sinh. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
