@@ -69,3 +69,21 @@ it('clears the prior student and PIN when changing class and reloads the roster 
  fireEvent.click(screen.getByRole('button',{name:'↻ Tải lại danh sách'}));await waitFor(()=>expect(counts.get('/api/public/classes/c510/students')).toBe(2));await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
  fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));const search=await screen.findByPlaceholderText('Gõ để tìm...');fireEvent.change(search,{target:{value:'Học sinh mới'}});expect(await screen.findByRole('option',{name:'Học sinh mới'})).toBeTruthy();
 });
+
+it('keeps roster search fields outside the student credential form',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>path==='/api/public/classes'?Response.json([{id:'c42',name:'4.2'}]):Response.json({status:'open',students:[{id:'a',fullName:'Đặng An'}]})));
+ render(<LoginPanel teacher={false}onLogin={()=>{}}/>);
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ await screen.findByRole('option',{name:'4.2'});
+ const search=screen.getByRole('searchbox',{name:'Tìm lớp của em'}) as HTMLInputElement;
+ expect(search.form).toBeNull();
+ expect(search.autocomplete).toBe('off');
+ const pin=screen.getByLabelText('Mã PIN gồm 4 số') as HTMLInputElement;
+ expect(pin.type).toBe('password');
+ expect(pin.form?.name).toBe('student-login');
+ expect(pin.form?.querySelector('input[type="search"]')).toBeNull();
+ fireEvent.click(screen.getByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
+ expect((screen.getByRole('searchbox',{name:'Tìm tên của em'})as HTMLInputElement).form).toBeNull();
+});

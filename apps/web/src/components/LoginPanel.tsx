@@ -20,18 +20,24 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
   await apiFetch(teacher?'/api/auth/login':'/api/student/login',{method:'POST',body:JSON.stringify(teacher?{username,password}:{studentId,...(pinRequired?{pin}:{})})});
   onLogin(await apiFetch<UserSession>('/api/auth/me',{headers:{'X-Session-Role':teacher?'teacher':'student'}}));
  }catch(e){setError(e instanceof Error?e.message:'Chưa đăng nhập được.');}finally{setBusy(false);}}
- return <form onSubmit={event=>void submit(event)} className="entry-form">
-  {teacher?<><label>Tên đăng nhập<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required maxLength={80}/></label><label>Mật khẩu<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required maxLength={1024}/></label></>:<>
+ return <div className="entry-form">
+  {!teacher&&<>
    <div className="entry-field"><span>Lớp</span><SearchSelect label="Lớp của em"value={classId}onChange={setClassId}items={classes.map(cls=>({id:cls.id,label:cls.name,group:/^\d+\./.test(cls.name)?'Khối '+cls.name.split('.')[0]:undefined}))}placeholder="— Chọn lớp —"/></div>
    <div className="entry-field"><div className="reference-roster-heading"><span>Họ và tên</span><button type="button"className="reference-roster-reload"disabled={!classId||loading}onClick={()=>setRosterRevision(value=>value+1)}>↻ Tải lại danh sách</button></div><SearchSelect label="Tên của em"value={studentId}onChange={id=>{setStudentId(id);setPin('');}}disabled={!classId||loading||rosterStatus==='chua'}items={students.map(student=>({id:student.id,label:student.fullName}))}placeholder={loading?'Đang lấy danh sách…':classId?'— Chọn tên —':'— Chọn lớp trước —'}/></div>
    {classId&&!loading&&rosterStatus==='chua'&&<p className="form-hint" role="status">Lớp chưa được điểm danh hôm nay. Hãy báo giáo viên.</p>}
    {classId&&!loading&&rosterStatus==='open'&&!students.length&&<p className="form-hint">Chưa có tên trong danh sách? Em hãy báo thầy cô kiểm tra điểm danh.</p>}
-   {pinRequired&&<><label><span>Mã PIN gồm 4 số</span><input aria-label="Mã PIN gồm 4 số" className="pin-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,4))} maxLength={4} minLength={4} placeholder="• • • •" required/></label>
-   <p className="form-hint"><LockKeyhole size={13}/>Mã PIN do thầy cô cấp, em giữ cho riêng mình nhé.</p></>}
+
   </>}
+  <form name={teacher?'teacher-login':'student-login'} autoComplete={teacher?'on':'off'}
+   className="entry-credentials" onSubmit={event=>void submit(event)}>
+   {teacher?<><label>Tên đăng nhập<input name="teacher-username" value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required maxLength={80}/></label><label>Mật khẩu<input name="teacher-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required maxLength={1024}/></label></>:<>
+   {pinRequired&&<><label><span>Mã PIN gồm 4 số</span><input name="student-pin" aria-label="Mã PIN gồm 4 số" className="pin-input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,4))} maxLength={4} minLength={4} placeholder="• • • •" required/></label>
+   <p className="form-hint"><LockKeyhole size={13}/>Mã PIN do thầy cô cấp, em giữ cho riêng mình nhé.</p></>}
+   </>}
   {error&&<p role="alert" className="form-error">{error}</p>}
   <Button className="start-button" type="submit" disabled={busy||(!teacher&&(loading||!studentId||pinRequired&&pin.length!==4))}>{busy?'Đang đăng nhập…':teacher?'Đăng nhập':'Vào học'}<ArrowRight size={19}/></Button>
- </form>;
+  </form>
+ </div>;
 }
 export function ChangePasswordPanel({onChanged}:{onChanged:()=>void|Promise<void>}){
  const [oldPassword,setOld]=useState(''),[newPassword,setNew]=useState(''),[confirm,setConfirm]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
