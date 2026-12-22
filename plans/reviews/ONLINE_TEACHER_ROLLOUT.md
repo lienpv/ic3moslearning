@@ -25,3 +25,11 @@ Trước phát hành, bộ hồi quy đạt 303/303 kiểm thử. Sau sửa impo
 Luồng giải thích AI và giám sát thi đầy đủ vẫn theo các task Plan 5/6. Công tắc và API trạng thái hiệu lực đã có trong bản online.
 
 Chrome production đạt toàn luồng giáo viên tạo đề, tải PNG lên Storage private, mở luyện tập, giao nhiệm vụ. Học sinh thấy ảnh, tải lại ngoại tuyến, nộp bài bằng dialog và xem lại đạt 1000/1000. Snapshot giữ đường dẫn ảnh ổn định. Đã xóa dữ liệu và ảnh thử qua Storage API. Bằng chứng máy lưu tại .superpowers/deploy-20261222/online-settings và online-media.
+
+## Hai tab giáo viên và học sinh
+
+Bản sửa f185a06, Pages 6f539fed, đã online ngày 22/12/2026. Hai vai trò dùng cookie HttpOnly riêng. Các API chọn cookie theo đường dẫn, còn me/logout nhận vai trò từ giao diện qua Pages proxy. Quyền vẫn do phiên và RPC xác định. Phiên giáo viên cũ được chuyển sang cookie riêng khi khôi phục.
+
+Chrome cục bộ và production cùng xác nhận hai trang trong một browser context đăng nhập đúng vai trò, giữ phiên sau reload, giáo viên giữ phiên khi học sinh đăng nhập/đổi học sinh, học sinh giữ phiên khi giáo viên đăng xuất. Các kiểm thử API/DB đăng nhập, đăng xuất, tương thích cookie cũ, chặn cookie lỗi/trùng và proxy đạt. Typecheck và build đạt. Dữ liệu thử đã dọn. Kết quả máy và ảnh lưu trong .superpowers/deploy-20261222/two-tabs-local và two-tabs-online.
+
+Trình duyệt có tab cũ đang giữ service worker cần đóng các tab ứng dụng một lần rồi mở lại để kích hoạt bản cập nhật.
