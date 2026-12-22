@@ -203,3 +203,5 @@ Bổ sung NT-03 ngày 22/12/2026 — đã online phiên đăng nhập độc l�
 Sửa lỗi gợi ý tài khoản ở màn học sinh ngày 22/12/2026 — ô tìm lớp/tên được tách khỏi form PIN để tránh nhận nhầm trường đăng nhập. Đã lên online, 14 kiểm thử và Chrome production đạt. Popup trên hồ sơ Chrome có lưu mật khẩu còn chờ xác nhận trực tiếp sau khi người dùng dừng điều khiển bằng Esc. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 Sửa bổ sung NT-03 — d04ff68 đã online, xử lý yêu cầu me/logout từ tab giữ giao diện cũ. Chrome production đạt đúng tình huống học sinh mở trước, giáo viên đăng nhập sau rồi reload học sinh. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+Sửa hiển thị PIN — đã online, Chrome production đạt bật/tắt từ giáo viên, cập nhật khi quay lại tab học sinh và đăng nhập không PIN. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
