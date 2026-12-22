@@ -1,5 +1,8 @@
 # Giao diện học sinh theo mẫu — 18/12/2026
 
+Quyết định hiện hành ngày 22/12/2026 — Số máy nằm tại màn Đăng nhập học sinh, là trường tùy chọn. Bỏ trống dùng máy 0. Số máy đi theo bài nộp và báo hoàn thành, được giữ qua tải lại/ngoại tuyến; nhập lại khi bắt đầu phiên đăng nhập mới. Màn chọn test chỉ giữ các điều khiển chọn bài.
+
+
 Base b22e68e / production7305fbd. Mẫu người dùng chỉ định: https://lienpv.github.io/ic3learning/index.html; nguồn legacy/apps-script/student/Index.html. Trình duyệt đã xem màn đăng nhập thật (4.2 được chọn sẵn); không bấm Vào học dưới tên học sinh có sẵn. Đang hỏi người dùng tên học sinh thử để không ghi cảnh báo/lượt thi nhầm.
 
 Màu/tỷ lệ lấy nguyên mẫu: navy#0f2347,red#d9262c,blue#2f7de1,teal#1d5668,ink#17233b,background#e6ebf2; font system-ui/Segoe UI của Bootstrap nguồn. Header24px giữa; card60vw,min620px/max94vw,topborder4pxred,radius14px,padding48desktop/24mobile. Không thiết kế hero/phần minh họa/footer marketing hoặc thêm lời chào.

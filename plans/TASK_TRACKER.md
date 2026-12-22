@@ -205,3 +205,5 @@ Sửa lỗi gợi ý tài khoản ở màn học sinh ngày 22/12/2026 — ô t�
 Sửa bổ sung NT-03 — d04ff68 đã online, xử lý yêu cầu me/logout từ tab giữ giao diện cũ. Chrome production đạt đúng tình huống học sinh mở trước, giáo viên đăng nhập sau rồi reload học sinh. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 Sửa hiển thị PIN — đã online, Chrome production đạt bật/tắt từ giáo viên, cập nhật khi quay lại tab học sinh và đăng nhập không PIN. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+Cập nhật Số máy — đã online tại màn Đăng nhập, tùy chọn và mặc định 0. Chrome production đã đối chiếu submissions cho máy 12 qua reload/ngoại tuyến và bỏ trống thành máy 0. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
