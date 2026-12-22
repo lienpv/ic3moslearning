@@ -25,3 +25,28 @@ describe('fixed-origin Pages proxy',()=>{
   expect(response.status).toBe(503);
  });
 });
+
+it.each([
+ ['/', 'student'],
+ ['/giao-vien', 'teacher'],
+ ['/giao-vien/cau-hinh', 'teacher'],
+ ['/hoc-sinh/lam-bai/test', 'student']
+])('identifies a cached client tab from its same-origin page %s',async(page,role)=>{
+ let selected:string|null=null;
+ const upstream=(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+  selected=new Headers(init?.headers).get('X-Session-Role');
+  return Response.json({ok:true});
+ })as typeof fetch;
+ await proxyApi(new Request(env.APP_ORIGIN+'/api/auth/me',{headers:{Referer:env.APP_ORIGIN+page,Cookie:'ic3_teacher_session='+'b'.repeat(64)}}),env,upstream);
+ expect(selected).toBe(role);
+});
+it('preserves an explicit role and ignores foreign referrers',async()=>{
+ const roles:(string|null)[]=[];
+ const upstream=(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+  roles.push(new Headers(init?.headers).get('X-Session-Role'));
+  return Response.json({ok:true});
+ })as typeof fetch;
+ await proxyApi(new Request(env.APP_ORIGIN+'/api/auth/me',{headers:{Referer:env.APP_ORIGIN+'/','X-Session-Role':'teacher'}}),env,upstream);
+ await proxyApi(new Request(env.APP_ORIGIN+'/api/auth/me',{headers:{Referer:'https://foreign.example/giao-vien'}}),env,upstream);
+ expect(roles).toEqual(['teacher',null]);
+});

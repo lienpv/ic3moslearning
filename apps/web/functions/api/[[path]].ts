@@ -14,6 +14,16 @@ export async function proxyApi(request: Request, env: ProxyEnv, fetchFn: typeof 
     for (const name of ['accept', 'content-type', 'cookie', 'origin', 'if-none-match', 'x-study-owner', 'x-session-role']) {
       const value = request.headers.get(name); if (value) headers.set(name, value);
     }
+    // Cached clients identify their tab through the same-origin page referrer.
+    if (!headers.has('x-session-role') && ['/api/auth/me', '/api/auth/logout'].includes(input.pathname)) {
+      const referrer = request.headers.get('Referer');
+      let page: URL | undefined;
+      try { if (referrer) page = new URL(referrer); } catch {}
+      if (page?.origin === input.origin) {
+        const teacher = page.pathname === '/giao-vien' || page.pathname.startsWith('/giao-vien/');
+        headers.set('x-session-role', teacher ? 'teacher' : 'student');
+      }
+    }
     let body: ArrayBuffer | undefined;
     if (!['GET', 'HEAD'].includes(request.method)) {
       if (Number(request.headers.get('content-length')) > 2_000_000) return new Response(null, { status: 413 });
