@@ -1,4 +1,4 @@
-import {SLOTS,SlotCode} from './roster';
+import {SLOTS,SlotCode} from './roster.ts';
 
 export interface TimetableVersion{name:string;from:string;cells:Record<'1'|'2'|'3'|'4'|'5',string[]>}
 export function versionFor(versions:readonly TimetableVersion[],day:string):TimetableVersion|null{
@@ -41,3 +41,4 @@ export function parsePeriodRange(value:string):{start:number;end:number}|null{
  const [h1,m1,h2,m2]=m.slice(1).map(Number);if(h1>23||h2>23||m1>59||m2>59)return null;
  const start=h1*60+m1,end=h2*60+m2;return start<end?{start,end}:null;
 }
+

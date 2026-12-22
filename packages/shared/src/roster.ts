@@ -1,4 +1,4 @@
-import {isActive,Period} from './periods';
+import {isActive,Period} from './periods.ts';
 
 export type SlotCode='S1'|'S2'|'S3'|'S4'|'S5'|'C1'|'C2'|'C3';
 export const SLOTS:readonly SlotCode[]=['S1','S2','S3','S4','S5','C1','C2','C3'];
@@ -43,3 +43,4 @@ export function validateSession(input:{day:string;slot:SlotCode|'';periods:numbe
  }
  return null;
 }
+

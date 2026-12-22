@@ -1,6 +1,6 @@
-import {isActive,Period} from './periods';
-import {SLOTS,SlotCode} from './roster';
-import {daySessions,TimetableVersion,versionFor} from './timetable';
+import {isActive,Period} from './periods.ts';
+import {SLOTS,SlotCode} from './roster.ts';
+import {daySessions,TimetableVersion,versionFor} from './timetable.ts';
 
 export interface TeachingSession{day:string;className:string;slot:SlotCode|'';periods:1|2;makeUp:boolean}
 export interface TeachingGrid{
@@ -131,3 +131,4 @@ export function headcountReport(input:{month:string;classes:HeadcountClass[];not
  const initial=rows.reduce((sum,row)=>sum+row.initial,0),current=rows.reduce((sum,row)=>sum+row.current,0);
  return {rows,total:{initial,current,delta:current-initial}};
 }
+
