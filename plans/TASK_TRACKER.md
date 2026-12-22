@@ -209,3 +209,5 @@ Sửa hiển thị PIN — đã online, Chrome production đạt bật/tắt t�
 Cập nhật Số máy — đã online tại màn Đăng nhập, tùy chọn và mặc định 0. Chrome production đã đối chiếu submissions cho máy 12 qua reload/ngoại tuyến và bỏ trống thành máy 0. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 Chỉnh bố cục nhiệm vụ học sinh — đã online nút tải lại đúng khung khi chưa có nhiệm vụ, nút báo hoàn thành vừa nội dung và ghi chú cách 10px. Chrome desktop/mobile đạt cả ba trạng thái với API mô phỏng. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+Màn làm bài — đã online nhãn Tự động lưu, tick trong vòng tròn xanh, thanh cuộn Outline mảnh, dropdown giữ mở khi chuột phải và màn tải theo mã cũ. 17 kiểm thử và Chrome production assets/API mô phỏng đạt desktop/mobile. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
