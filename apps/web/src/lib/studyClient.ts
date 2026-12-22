@@ -34,7 +34,7 @@ export class StudyClient{
   const current=this.mediaRequests.get(key);
   if(current)return current;
   const work=(async()=>{
-   const result=await this.transport('/api/teacher/images?path='+encodeURIComponent(path),'GET',{});
+   const result=await this.transport('/api/student/images?path='+encodeURIComponent(path)+'&versionId='+encodeURIComponent(versionId),'GET',{});
    this.check();
    if(typeof result?.url!=='string')throw Error('Chưa nhận được địa chỉ ảnh an toàn.');
    const signed=new URL(result.url);
@@ -42,7 +42,11 @@ export class StudyClient{
     (signed.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(signed.hostname)))throw Error('Địa chỉ ảnh chưa hợp lệ.');
    const response=await fetch(signed.href,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',signal:this.abort.signal});
    if(!response.ok)throw Error('Chưa tải được ảnh. Hãy thử lại khi có kết nối.');
-   const blob=await response.blob();
+   const max=5*1024*1024,mime=response.headers.get('Content-Type')?.split(';')[0]||'';
+   if(!/^image\/(png|jpeg|webp|gif)$/.test(mime)||Number(response.headers.get('Content-Length'))>max){await response.body?.cancel();throw Error('Ảnh tải về chưa hợp lệ.');}
+   const reader=response.body?.getReader(),chunks:Uint8Array[]=[];let received=0;
+   if(reader)while(true){const {value,done}=await reader.read();if(done)break;received+=value.length;if(received>max){await reader.cancel();throw Error('Ảnh tải về chưa hợp lệ.');}chunks.push(value);}
+   const blob=new Blob(chunks as BlobPart[],{type:mime});
    if(blob.size<1||blob.size>5*1024*1024||!/^image\/(png|jpeg|webp|gif)$/.test(blob.type))throw Error('Ảnh tải về chưa hợp lệ.');
    this.check();
    this.state.media??={};
@@ -51,13 +55,18 @@ export class StudyClient{
    for(const [oldKey,item]of Object.entries(this.state.media).sort((a,b)=>a[1].createdAt-b[1].createdAt)){
     if(size<=20*1024*1024)break;
     if(oldKey===key)continue;
-    size-=item.blob.size;delete this.state.media[oldKey];
+    size-=item.blob.size;delete this.state.media[oldKey];const oldUrl=this.mediaUrls.get(oldKey);if(oldUrl){URL.revokeObjectURL(oldUrl);this.mediaUrls.delete(oldKey);}
    }
    void this.persist().catch(()=>{});
    return this.imageObjectUrl(key,blob);
   })().finally(()=>this.mediaRequests.delete(key));
   this.mediaRequests.set(key,work);
   return work;
+ }
+ async prefetchImages(attempt:Pick<StudentAttempt,'versionId'|'questions'>){
+  const paths=[...new Set(attempt.questions.flatMap(q=>[q.image,...q.options.map(o=>o.image)]).filter((p):p is string=>!!p))];let cursor=0;
+  const worker=async()=>{while(!this.stopped&&cursor<paths.length){if(Object.values(this.state.media||{}).reduce((n,m)=>n+m.blob.size,0)>=15*1024*1024)return;const path=paths[cursor++];try{await this.loadImage(path,attempt.versionId);}catch{if(this.stopped)return;}}};
+  await Promise.all([worker(),worker()]);
  }
  private imageObjectUrl(key:string,blob:Blob){const existing=this.mediaUrls.get(key);if(existing)return existing;const url=URL.createObjectURL(blob);this.mediaUrls.set(key,url);return url;}
  async loadTopics(){this.check();try{const topics=await this.transport('/api/student/topics','GET',{});this.check();if(!Array.isArray(topics)||!topics.every(t=>t&&typeof t.id==='string'&&typeof t.chude==='string'&&typeof t.test==='string'))throw Error('Danh sách bài chưa hợp lệ.');this.state.topics=topics;await this.persist();this.emit();return topics as StudentTopic[];}catch(e){if(e instanceof ApiError&&e.status===0&&this.state.topics){this.error='Đang dùng danh sách đã lưu trên máy. Kết nối lại để kiểm tra bài mới.';this.emit();return this.state.topics;}throw e;}}
@@ -93,7 +102,7 @@ export class StudyClient{
   if(conflict&&!start.fresh&&!preferServer){await this.persist();throw Error('Nháp máy chủ khác hoặc mới hơn nháp trên máy này. Em hãy mở lại từ máy chủ để đối chiếu.');}
   if(start.fresh||preferServer||!latest||latest.attempt.attemptId!==server.attemptId||server.seq>latest.seq){if(latest&&dirty)this.state.archives.push(structuredClone(latest));this.state.entries[topic]={attempt:server,answers:structuredClone(server.answers),seq:server.seq,ack:server.seq,flags:[]};}
   else{latest.attempt=server;latest.ack=Math.max(latest.ack,server.seq);if(!same(server.answers,latest.answers)&&server.seq===latest.seq){if(!dirty)latest.answers=structuredClone(server.answers);else latest.ack=Math.min(latest.ack,latest.seq-1);}}
-  await this.persist();this.error='';this.emit();return this.state.entries[topic].attempt;
+  await this.persist();this.error='';this.emit();void this.prefetchImages(this.state.entries[topic].attempt);return this.state.entries[topic].attempt;
  }
  answer(topic:string,question:string,value:number[]){this.check();const entry=this.state.entries[topic];if(!entry||this.locked(topic))return;const next={...entry.answers,[question]:[...value]};if(same(next,entry.answers))return;entry.answers=next;entry.seq++;void this.persist();this.schedule(topic);this.emit();}
  flag(topic:string,question:string){const e=this.state.entries[topic];if(!e)return;e.flags=e.flags.includes(question)?e.flags.filter(id=>id!==question):[...e.flags,question];void this.persist();this.emit();}

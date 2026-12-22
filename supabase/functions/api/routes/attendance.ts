@@ -68,7 +68,7 @@ export function registerAttendance(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
    if(lateReplay)return c.json(lateReplay);
    throw new ApiError(400,validation);
   }
-  if(makeUpFor&&off.length)throw new ApiError(400,'Không thể cho nghỉ học trong buổi học bù.');
+  if(makeUpFor&&(off.length||supplements.length))throw new ApiError(400,'Không thể cho nghỉ học trong buổi học bù.');
   const result=await db.rpc<{n:number;sessions:Session[]}>('teacher_attendance_write',{
    p_token_hash:token,p_class_id:id,p_day:input.day,p_n:input.n,p_slot:input.slot,p_periods:input.periods,
    p_make_up_for:makeUpFor,p_absent:absent,p_off:off,p_supplement:supplements,p_request_id:requestId,p_fingerprint:fingerprint

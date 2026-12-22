@@ -1,3 +1,4 @@
+import {contentMutation} from './contentMutation.ts';
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import {sessionToken,tokenHash} from '../../_shared/session.ts';
@@ -35,20 +36,21 @@ export function registerTopics(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
    (Object.hasOwn(input,'chude')&&!text(input.chude,120))||(Object.hasOwn(input,'test')&&!text(input.test,160)))
    throw new ApiError(400,'Tên chủ đề, tên bộ đề hoặc phiên bản chưa hợp lệ.');
   const changes={...(input.chude!==undefined?{chude:(input.chude as string).trim()}:{}),...(input.test!==undefined?{test:(input.test as string).trim()}:{})};
-  const result=await db.rpc<{version:number}>('teacher_topic_update',{p_token_hash:await hash(c),p_topic_id:id,p_expected_version:input.version,p_changes:changes});
+  const token=await hash(c),result=await contentMutation(db,token,input.requestId,'topic-update',{id,version:input.version,changes},()=>db.rpc<{version:number}>('teacher_topic_update',{p_token_hash:token,p_topic_id:id,p_expected_version:input.version,p_changes:changes}));
   c.header('ETag',`"${result.version}"`);return c.body(null,204);
  });
  app.post('/api/teacher/topics/rename-chude',async c=>{
   const input=await readTeacherBody(c);
   if(!Number.isInteger(input.khoi)||Number(input.khoi)<3||Number(input.khoi)>5||!text(input.from,120)||!text(input.to,120))
    throw new ApiError(400,'Tên chủ đề hoặc khối chưa hợp lệ.');
-  await db.rpc('teacher_topics_rename_subject',{p_token_hash:await hash(c),p_khoi:Number(input.khoi),p_from:(input.from as string).trim(),p_to:(input.to as string).trim()});
+  if(!uuid(input.requestId)||!input.expectedVersions||typeof input.expectedVersions!=='object'||Array.isArray(input.expectedVersions)||Object.entries(input.expectedVersions).some(([id,value])=>!topicId(id)||!version(value)))throw new ApiError(400,'Phiên bản chủ đề chưa hợp lệ.');
+  const token=await hash(c);await contentMutation(db,token,input.requestId,'subject-rename',{khoi:input.khoi,from:(input.from as string).trim(),to:(input.to as string).trim(),expectedVersions:input.expectedVersions},async()=>{throw new ApiError(400,'Mã yêu cầu chưa hợp lệ.');});
   return c.body(null,204);
  });
  app.delete('/api/teacher/topics/:id',async c=>{
   const id=validId(c),input=await readTeacherBody(c);
   if(!version(input.version))throw new ApiError(400,'Phiên bản bộ đề chưa hợp lệ.');
-  await db.rpc('teacher_topic_delete',{p_token_hash:await hash(c),p_topic_id:id,p_expected_version:input.version});
+  const token=await hash(c);await contentMutation(db,token,input.requestId,'topic-delete',{id,version:input.version},()=>db.rpc('teacher_topic_delete',{p_token_hash:token,p_topic_id:id,p_expected_version:input.version}));
   return c.body(null,204);
  });
  app.get('/api/teacher/topics/:id/usage',async c=>c.json(await db.rpc('teacher_topic_usage',{p_token_hash:await hash(c),p_topic_id:validId(c)})));

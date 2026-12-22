@@ -38,14 +38,14 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
   finally{setSaving(false);}
  }
  return <section className="regular-page regular-config">
-  <div className="regular-toolbar"><h2>Thời khóa biểu</h2><Button variant="outline" onClick={addCopy}>+ Phiên bản mới (sao chép)</Button></div>
+  <div className="regular-toolbar"><h2>Thời khóa biểu</h2><Button disabled={saving||loading} variant="outline" onClick={addCopy}>+ Phiên bản mới (sao chép)</Button></div>
   {error&&<p role="alert" className="form-error">{error}</p>}
   {loading?<p role="status">Đang tải thời khóa biểu…</p>:<div className="timetable-layout">
    <aside className="timetable-version-list"><h3>Phiên bản</h3>{versions.map(value=><button type="button" key={value.draftKey} aria-pressed={selected===value.draftKey} onClick={()=>setSelected(value.draftKey)}>{value.name}<small>Từ {value.from}</small></button>)}{!versions.length&&<p>Chưa có phiên bản.</p>}</aside>
    {selectedVersion&&<div className="timetable-editor">
-    <div className="timetable-version-fields"><label>Tên phiên bản<input aria-label="Tên phiên bản" value={selectedVersion.name} onChange={event=>updateSelected(value=>({...value,name:event.target.value}))}/></label><label>Ngày áp dụng<input aria-label="Ngày áp dụng" type="date" value={selectedVersion.from} onChange={event=>{const from=event.target.value;updateSelected(value=>({...value,from}));}}/></label><Button variant="outline" onClick={removeSelected}>Xóa phiên bản</Button></div>
+    <div className="timetable-version-fields"><label>Tên phiên bản<input disabled={saving} aria-label="Tên phiên bản" value={selectedVersion.name} onChange={event=>updateSelected(value=>({...value,name:event.target.value}))}/></label><label>Ngày áp dụng<input disabled={saving} aria-label="Ngày áp dụng" type="date" value={selectedVersion.from} onChange={event=>{const from=event.target.value;updateSelected(value=>({...value,from}));}}/></label><Button disabled={saving||loading} variant="outline" onClick={removeSelected}>Xóa phiên bản</Button></div>
     <datalist id="teacher-classes">{classes.map(value=><option key={value.id} value={value.name}/>)}</datalist>
-    <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Tiết</th>{DAYS.map(([,label])=><th key={label}>{label}</th>)}</tr></thead><tbody>{SLOTS.map((slot,index)=><tr key={slot}><th>{slot}</th>{DAYS.map(([day])=><td key={day}><input list="teacher-classes" aria-label={`${day} ${slot} lớp`} value={selectedVersion.cells[day]?.[index]||''} onChange={event=>updateSelected(value=>({...value,cells:{...value.cells,[day]:(value.cells[day]||Array(8).fill('')).map((cell,i)=>i===index?event.target.value:cell)}}))}/></td>)}</tr>)}</tbody></table></div>
+    <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Tiết</th>{DAYS.map(([,label])=><th key={label}>{label}</th>)}</tr></thead><tbody>{SLOTS.map((slot,index)=><tr key={slot}><th>{slot}</th>{DAYS.map(([day])=><td key={day}><input disabled={saving} list="teacher-classes" aria-label={`${day} ${slot} lớp`} value={selectedVersion.cells[day]?.[index]||''} onChange={event=>updateSelected(value=>({...value,cells:{...value.cells,[day]:(value.cells[day]||Array(8).fill('')).map((cell,i)=>i===index?event.target.value:cell)}}))}/></td>)}</tr>)}</tbody></table></div>
    </div>}
   </div>}
   <div className="regular-save"><Button disabled={saving||loading} onClick={()=>void save()}>{saving?'Đang lưu…':'Lưu thời khóa biểu'}</Button></div>

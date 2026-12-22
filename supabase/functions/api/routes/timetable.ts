@@ -3,6 +3,7 @@ import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import {sessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {readTeacherBody} from './teacherInput.ts';
+import {parsePeriodRange} from '../../../../packages/shared/src/timetable.ts';
 import type {TimetableVersion} from '../../../../packages/shared/src/timetable.ts';
 
 const validDay=(value:unknown):value is string=>{
@@ -33,7 +34,7 @@ export function registerTimetable(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  app.get('/api/teacher/period-times',async c=>c.json(await db.rpc<{times:string[]}>('teacher_period_times_get',{p_token_hash:await hash(c)})));
  app.put('/api/teacher/period-times',async c=>{
   const input=await readTeacherBody(c);
-  if(!Array.isArray(input.times)||input.times.length!==8||!input.times.every(value=>typeof value==='string'&&value.length<=32))
+  if(!Array.isArray(input.times)||input.times.length!==8||!input.times.every(value=>typeof value==='string'&&(!value||parsePeriodRange(value)!==null)))
    throw new ApiError(400,'Cần nhập đúng 8 khung giờ.');
   await db.rpc('teacher_period_times_save',{p_token_hash:await hash(c),p_times:input.times});
   return c.body(null,204);

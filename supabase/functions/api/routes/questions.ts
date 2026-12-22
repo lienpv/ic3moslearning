@@ -1,3 +1,4 @@
+import {contentMutation} from './contentMutation.ts';
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import type {QuestionInput} from '../../../../packages/shared/src/teacherContent.ts';
@@ -35,20 +36,20 @@ export function registerQuestions(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  app.put('/api/teacher/questions/:id',async c=>{
   const id=question(c),input=await readTeacherBody(c),q=validate(input);
   if(!version(input.version))throw new ApiError(400,'Phiên bản bộ đề chưa hợp lệ.');
-  const result=await db.rpc<{version:number}>('teacher_question_update',{p_token_hash:await hash(c),p_question_id:id,p_expected_version:input.version,p_input:q});
+  const token=await hash(c),result=await contentMutation(db,token,input.requestId,'question-update',{id,version:input.version,question:q},()=>db.rpc<{version:number}>('teacher_question_update',{p_token_hash:token,p_question_id:id,p_expected_version:input.version,p_input:q}));
   c.header('ETag',`"${result.version}"`);return c.body(null,204);
  });
  app.delete('/api/teacher/questions/:id',async c=>{
   const id=question(c),input=await readTeacherBody(c);
   if(!version(input.version))throw new ApiError(400,'Phiên bản bộ đề chưa hợp lệ.');
-  const result=await db.rpc<{version:number}>('teacher_question_delete',{p_token_hash:await hash(c),p_question_id:id,p_expected_version:input.version});
+  const token=await hash(c),result=await contentMutation(db,token,input.requestId,'question-delete',{id,version:input.version},()=>db.rpc<{version:number}>('teacher_question_delete',{p_token_hash:token,p_question_id:id,p_expected_version:input.version}));
   c.header('ETag',`"${result.version}"`);return c.body(null,204);
  });
  app.put('/api/teacher/topics/:id/questions/order',async c=>{
   const topicId=topic(c),input=await readTeacherBody(c);
   if(!version(input.version)||!Array.isArray(input.ids)||!input.ids.every(uuid)||new Set(input.ids).size!==input.ids.length)
    throw new ApiError(400,'Thứ tự câu hỏi hoặc phiên bản chưa hợp lệ.');
-  const result=await db.rpc<{version:number}>('teacher_questions_order',{p_token_hash:await hash(c),p_topic_id:topicId,p_expected_version:input.version,p_ids:input.ids});
+  const token=await hash(c),result=await contentMutation(db,token,input.requestId,'question-order',{id:topicId,version:input.version,ids:input.ids},()=>db.rpc<{version:number}>('teacher_questions_order',{p_token_hash:token,p_topic_id:topicId,p_expected_version:input.version,p_ids:input.ids}));
   c.header('ETag',`"${result.version}"`);return c.body(null,204);
  });
 }

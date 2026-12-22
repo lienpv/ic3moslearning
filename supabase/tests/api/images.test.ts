@@ -7,7 +7,7 @@ function setup(allowed=true,kind:'teacher'|'student'='teacher'){
  const calls:{name:string;args:Record<string,unknown>}[]=[],storage=vi.fn(async(input:RequestInfo|URL)=>String(input).includes('/object/sign/')
   ?new Response(JSON.stringify({signedURL:'/object/sign/ic3-quiz-media/teacher/'+actor+'/'+ 'a'.repeat(64)+'?token=short'}),{status:200,headers:{'Content-Type':'application/json'}})
   :new Response(null,{status:200}));
- const app=createApi({db:{async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{calls.push({name,args});if(name==='auth_session')return{kind,id:actor,schoolId:'school',mustChangePassword:false} as T;if(name==='teacher_media_allowed')return allowed as T;throw Error('Unexpected RPC '+name);}},config:{appOrigin:origin,supabaseUrl:'https://db.example',serviceRoleKey:'service-key',secretPepper:'x'.repeat(40)},formsFetch:storage as typeof fetch});
+ const app=createApi({db:{async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{calls.push({name,args});if(name==='auth_session')return{kind,id:actor,schoolId:'school',mustChangePassword:false} as T;if(name==='teacher_media_allowed'||name==='student_media_allowed')return allowed as T;throw Error('Unexpected RPC '+name);}},config:{appOrigin:origin,supabaseUrl:'https://db.example',serviceRoleKey:'service-key',secretPepper:'x'.repeat(40)},formsFetch:storage as typeof fetch});
  return {app,calls,storage};
 }
 
@@ -34,6 +34,15 @@ it('rejects spoofed MIME, multiple files and uploads above 2 MB',async()=>{
 it('does not sign paths that the actor is not allowed to read and supports authorized student attempts',async()=>{
  const path='teacher/'+actor+'/'+ 'a'.repeat(64),denied=setup(false),url=origin+'/api/teacher/images?path='+encodeURIComponent(path);
  expect((await denied.app.request(url,{headers:{Cookie:'ic3_session='+'1'.repeat(64)}})).status).toBe(404);expect(denied.storage).not.toHaveBeenCalled();
- const student=setup(true,'student'),response=await student.app.request(url,{headers:{Cookie:'ic3_session='+'2'.repeat(64),'X-Study-Owner':'school/'+actor}});
- expect(response.status).toBe(200);expect(student.calls.at(-1)?.name).toBe('teacher_media_allowed');
+ const student=setup(true,'student'),versionId='b6ea3f53-5fc0-4224-a88a-09d586bf7a20',response=await student.app.request(url.replace('/teacher/images','/student/images')+'&versionId='+versionId,{headers:{Cookie:'ic3_session='+'2'.repeat(64),'X-Study-Owner':'school/'+actor}});
+ expect(response.status).toBe(200);expect(student.calls.at(-1)).toMatchObject({name:'student_media_allowed',args:{p_version_id:versionId,p_path:path}});
+ expect((await student.app.request(url,{headers:{Cookie:'ic3_session='+'2'.repeat(64)}})).status).toBe(403);
+ expect((await student.app.request(url.replace('/teacher/images','/student/images')+'&versionId='+versionId,{headers:{Cookie:'ic3_session='+'2'.repeat(64),'X-Study-Owner':'school/other'}})).status).toBe(401);
+});
+
+it('stops oversized multipart input even without a Content-Length header',async()=>{
+ const {app,storage}=setup();let pulls=0,cancelled=false;
+ const body=new ReadableStream({pull(controller){pulls++;controller.enqueue(new Uint8Array(65536));if(pulls===40)controller.close();},cancel(){cancelled=true;}});
+ const response=await app.request(new Request(origin+'/api/teacher/images',{method:'POST',headers:{Origin:origin,Cookie:'ic3_session='+'e'.repeat(64),'Content-Type':'multipart/form-data; boundary=test'},body,duplex:'half'} as RequestInit));
+ expect(response.status).toBe(413);expect(cancelled).toBe(true);expect(pulls).toBeLessThan(40);expect(storage).not.toHaveBeenCalled();
 });

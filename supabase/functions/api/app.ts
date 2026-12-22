@@ -1,3 +1,4 @@
+import {registerSettings} from './routes/settings.ts';
 import { Hono } from 'hono';
 import type { ApiDb, ApiConfig } from '../_shared/db.ts';
 import {registerAuth,ApiError} from './routes/auth.ts';
@@ -33,6 +34,7 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
       return c.json({ ok: true, db: true });
     } catch { return c.json({ ok: false, db: false, error: 'Chưa kết nối được cơ sở dữ liệu.' }, 503); }
   });
+  registerSettings(app,db);
   registerAuth(app,{db,config});
   registerExcelImport(app,{db,config});
   registerRoster(app,{db,config});

@@ -30,3 +30,8 @@ it('returns eight empty default times and rejects calls without a session',async
  expect((await app.request(origin+'/api/teacher/timetable')).status).toBe(401);
  expect(calls).toHaveLength(1);
 });
+
+it('rejects invalid clock ranges that cannot be used for automatic class selection',async()=>{
+ const {app,calls}=setup();for(const value of ['08:00','24h00-25h00','08h70-09h00','09h00-08h00'])expect((await post(app,'/api/teacher/period-times',{times:[value,...Array(7).fill('')]})).status).toBe(400);
+ expect(calls).toHaveLength(0);
+});

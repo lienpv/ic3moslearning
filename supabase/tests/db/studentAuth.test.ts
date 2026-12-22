@@ -47,7 +47,7 @@ it('requires current attendance for locked classes in both the public roster and
   const pending=await app.request(`/api/public/classes/${cls}/students`);
   expect(await pending.json()).toEqual({status:'chua',students:[]});
   session=(await pool.query("insert into public.attendance_sessions(class_id,day,n,slot,periods,source,saved_at)values($1,$2,1,'S1',1,'web',clock_timestamp())returning id",[cls,today])).rows[0].id;
-  expect((await send('/api/student/login',{studentId:target,pin:targetPin})).status).toBe(401);
+  expect((await send('/api/student/login',{studentId:target,pin:targetPin})).status).toBe(200);
   await pool.query("insert into public.attendance_marks(session_id,student_id,status)values($1,$2,'absent')",[session,target]);
   const roster=await(await app.request(`/api/public/classes/${cls}/students`)).json();
   expect(roster.status).toBe('open');expect(roster.students.some((row:{id:string})=>row.id===target)).toBe(false);
@@ -97,4 +97,38 @@ it('counts failed or pending logins, but releases the reservation of a successfu
   const response=await send('/api/student/login',{studentId:student,pin:'0077'});expect(response.status).toBe(200);
   await send('/api/auth/logout',{},response.headers.get('set-cookie')!);
  }
+});
+
+it('applies school and class settings independently and restores preferences after overrides',async()=>{
+ const otherClass=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked) select school_id,teacher_id,khoi,'4.SETTINGS',false from public.classes where id=$1 returning id",[cls])).rows[0].id;
+ const set=(key:string,enabled:boolean,classId:string|null=null,cookie=teacherCookie)=>app.request('/api/teacher/settings',{
+  method:'PUT',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({key,enabled,classId})
+ });
+ const settings=async()=>await (await app.request('/api/teacher/settings',{headers:{Cookie:teacherCookie}})).json();
+ const effective=async(id:string)=>(await settings()).classes.find((row:{id:string})=>row.id===id).effective;
+ expect((await set('ai',true)).status).toBe(200);
+ expect((await set('exam',true,cls)).status).toBe(200);
+ expect(await effective(cls)).toEqual({pin:true,exam:true,ai:false});
+ expect(await effective(otherClass)).toEqual({pin:true,exam:false,ai:true});
+ expect((await set('ai',true,cls)).status).toBe(409);
+ await set('exam',true);await set('exam',true);await set('exam',false);
+ expect((await effective(cls)).exam).toBe(true);
+ expect((await effective(otherClass)).ai).toBe(true);
+ await set('exam',false,cls);expect((await effective(cls)).ai).toBe(true);
+ await set('ai',false,cls);await set('ai',false);await set('ai',true);
+ expect((await effective(cls)).ai).toBe(false);
+ expect((await set('pin',false,cls,foreignCookie)).status).toBe(403);
+ const studentId=(await pool.query("insert into public.students(class_id,full_name,name_key) values($1,'Roster test','roster-test')returning id",[cls])).rows[0].id;
+ expect((await send('/api/student/login',{studentId})).status).toBe(401);
+ await set('pin',false,otherClass);await set('pin',false);
+ const opened=await send('/api/student/login',{studentId});expect(opened.status).toBe(200);
+ const cookie=opened.headers.get('set-cookie')!;
+ expect(await(await app.request('/api/student/runtime-config',{headers:{Cookie:cookie}})).json()).toEqual({pin:false,exam:false,ai:false});
+ expect((await(await app.request('/api/public/classes/'+cls+'/students')).json()).pinRequired).toBe(false);
+ await set('pin',true);
+ expect((await app.request('/api/auth/me',{headers:{Cookie:cookie}})).status).toBe(401);
+ expect((await send('/api/student/login',{studentId})).status).toBe(401);
+ expect((await effective(otherClass)).pin).toBe(false);
+ await set('pin',false,cls);await pool.query('update public.classes set locked=true where id=$1',[cls]);
+ expect((await send('/api/student/login',{studentId})).status).toBe(401);
 });

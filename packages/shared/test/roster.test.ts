@@ -26,3 +26,11 @@ describe('validateSession',()=>{
   expect(validateSession({day:'2026-10-12',slot:'S1',periods:1,makeUpFor:'2026-10-12',others:[],self:0})).toContain('trước');
  });
 });
+
+it('uses the exact historical enrollment on the makeup-for day, including pupils who later left',()=>{
+ const old={...student,id:'old',periods:[{from:'2026-09-01',off:'2026-10-10'}]};
+ const gap={...student,id:'gap',periods:[{from:'2026-09-01',off:'2026-10-01'},{from:'2026-10-11',off:null}]};
+ const newer={...student,id:'new',periods:[{from:'2026-10-11',off:null}]};
+ const result=rosterFor({locked:true,today:'2026-10-12',students:[old,gap,newer],sessionsToday:[{...session(1,'',1),makeUpFor:'2026-10-05'}]});
+ expect(result.students.map(value=>value.id)).toEqual(['old']);
+});

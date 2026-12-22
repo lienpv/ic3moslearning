@@ -30,7 +30,7 @@ beforeAll(async()=>{
  await pool.query("insert into public.questions(topic_id,position,qtype,body,options,answer,points,required)values($1,0,'mc','Câu nguồn','[{\"text\":\"A\"},{\"text\":\"B\"}]','[0]',5,false)",[shared]);
  await pool.query("insert into public.topics(id,khoi,chude,test,kind,owner_id)values($1,4,'Riêng','Của người khác','teacher',$2)",[foreignTopic,other]);
  for(const [id,value]of [[teacher,'teacher'],[other,'other']] as const){const token=randomToken();await pool.query("insert into public.app_sessions(token_hash,kind,user_id,expires_at)values($1,'teacher',$2,now()+interval '1 hour')",[await tokenHash(token),id]);if(value==='teacher')cookie='ic3_session='+token;else otherCookie='ic3_session='+token;}
- day=(await pool.query("select (now() at time zone 'Asia/Ho_Chi_Minh')::date::text day")).rows[0].day;
+ day=(await pool.query("select (now() at time zone 'Asia/Ho_Chi_Minh')::date::text as day")).rows[0].day;
 });
 
 afterAll(async()=>{
@@ -56,7 +56,7 @@ it('replays topic and question creates, preserves required defaults and rejects 
  expect((await call('POST','/api/teacher/topics',{...createBody,test:'Khác'})).status).toBe(409);
  const questionRequest=crypto.randomUUID(),questionBody={...multipleChoice,version:1,requestId:questionRequest};
  const q1=await call('POST',`/api/teacher/topics/${topic}/questions`,questionBody),q2=await call('POST',`/api/teacher/topics/${topic}/questions`,questionBody);
- expect(await q1.json()).toEqual(await q2.json());const created=await q2.json() as {id:string};
+ const r1=await q1.json(),r2=await q2.json();expect(r1).toEqual(r2);const created=r2 as {id:string};
  let questions=await(await call('GET',`/api/teacher/topics/${topic}/questions`)).json() as {version:number;questions:{id:string;required:boolean}[]};
  expect(questions.questions[0]).toMatchObject({id:created.id,required:true});
  expect((await call('POST',`/api/teacher/topics/${topic}/questions`,{...multipleChoice,answer:[0,1],version:questions.version,requestId:crypto.randomUUID()})).status).toBe(400);
@@ -102,4 +102,36 @@ it('counts topic usage and removes only its item from an assignment',async()=>{
  expect((await call('DELETE',`/api/teacher/topics/${topic}`,{version:1})).status).toBe(204);
  const result=(await pool.query('select items from public.assignments where class_id=$1',[classId])).rows[0].items;
  expect(result).toEqual([{topicId:shared}]);
+});
+
+it.each(['update','order','delete'])('replays versioned question %s after a committed but lost response',async(action)=>{
+ const topic=await createTopic('Replay '+action);const q=await(await call('POST',`/api/teacher/topics/${topic}/questions`,{...multipleChoice,version:1,requestId:crypto.randomUUID()})).json();const id=q.id;const url=action==='order'?`/api/teacher/topics/${topic}/questions/order`:'/api/teacher/questions/'+id,method=action==='delete'?'DELETE':'PUT',body={requestId:crypto.randomUUID(),version:2,...(action==='update'?{...multipleChoice,body:'Updated'}:action==='order'?{ids:[id]}:{})};
+ const first=await call(method,url,body),again=await call(method,url,body);expect(first.status).toBe(204);expect(again.status).toBe(204);const state=await(await call('GET',`/api/teacher/topics/${topic}/questions`)).json();expect(state.version).toBe(3);expect(state.questions.length).toBe(action==='delete'?0:1);expect((await call(method,url,{...body,version:999})).status).toBe(409);
+});
+it('replays group rename and refuses an outdated member version without changing any topic',async()=>{
+ const group='Group-'+crypto.randomUUID(),ids:string[]=[];for(let i=0;i<2;i++){const result=await(await call('POST','/api/teacher/topics',{requestId:crypto.randomUUID(),khoi:4,chude:group,test:'Group '+i})).json();ids.push(result.id);ownTopics.push(result.id);}const versions=Object.fromEntries(ids.map(id=>[id,1]));await call('PUT','/api/teacher/topics/'+ids[0],{version:1,test:'Concurrent edit'});const body={requestId:crypto.randomUUID(),khoi:4,from:group,to:group+' renamed',expectedVersions:versions};expect((await call('POST','/api/teacher/topics/rename-chude',body)).status).toBe(409);expect((await pool.query('select count(*)::int n from public.topics where id=any($1)and chude=$2',[ids,group])).rows[0].n).toBe(2);const fresh={...body,requestId:crypto.randomUUID(),expectedVersions:{[ids[0]]:2,[ids[1]]:1}};expect((await call('POST','/api/teacher/topics/rename-chude',fresh)).status).toBe(204);expect((await call('POST','/api/teacher/topics/rename-chude',fresh)).status).toBe(204);
+});
+it('does not expose shared-topic usage from another teacher class',async()=>{expect(await(await call('GET',`/api/teacher/topics/${shared}/usage`,{},otherCookie)).json()).toEqual({assignments:0,submissions:0});});
+
+it('authorizes media for the exact current student version and rechecks attendance',async()=>{
+ const topic=await createTopic('Private media'),path='teacher/'+teacher+'/'+'b'.repeat(64);
+ await pool.query("insert into storage.objects(bucket_id,name)values('ic3-quiz-media',$1)",[path]);
+ const snapshot={questions:[{image:path,options:[]}]};
+ const version=(await pool.query('insert into public.topic_versions(topic_id,content_hash,question_snapshot)values($1,$2,$3)returning id',[topic,'b'.repeat(64),JSON.stringify(snapshot)])).rows[0].id;
+ const x=(await pool.query("insert into public.attempts(student_id,class_id,topic_id,version_id,day,seed,expires_at,start_request_id)values($1,$2,$3,$4,$5,1,now()+interval '1 hour',$6)returning id",[student,classId,topic,version,day,crypto.randomUUID()])).rows[0].id;
+ const raw=randomToken(),hash=await tokenHash(raw);await pool.query("insert into public.app_sessions(token_hash,kind,student_id,expires_at)values($1,'student',$2,now()+interval '1 hour')",[hash,student]);
+ const url=origin+'/api/student/images?path='+encodeURIComponent(path)+'&versionId='+version,headers={Cookie:'ic3_session='+raw,'X-Study-Owner':school+'/'+student};
+ try{
+  expect(await db.rpc('student_media_allowed',{p_token_hash:hash,p_version_id:version,p_path:path})).toBe(true);
+  expect(await db.rpc('student_media_allowed',{p_token_hash:hash,p_version_id:crypto.randomUUID(),p_path:path})).toBe(false);
+  expect((await app.request(url,{headers:{...headers,'X-Study-Owner':school+'/wrong'}})).status).toBe(401);
+  await pool.query("update public.attempts set status='cancelled' where id=$1",[x]);
+  expect(await db.rpc('student_media_allowed',{p_token_hash:hash,p_version_id:version,p_path:path})).toBe(false);
+  await pool.query("update public.attempts set status='active',day=$2::date-1 where id=$1",[x,day]);
+  expect(await db.rpc('student_media_allowed',{p_token_hash:hash,p_version_id:version,p_path:path})).toBe(false);
+  await pool.query('update public.classes set locked=true where id=$1',[classId]);
+  expect((await app.request(url,{headers})).status).toBe(403);
+  await pool.query('update public.classes set locked=false where id=$1',[classId]);
+  expect((await pool.query("select has_function_privilege('anon','public.student_media_allowed(text,uuid,text)','execute') permitted")).rows[0].permitted).toBe(false);
+ }finally{await pool.query('delete from public.app_sessions where token_hash=$1',[hash]);await pool.query('delete from public.attempts where id=$1',[x]);await pool.query("delete from storage.objects where bucket_id='ic3-quiz-media' and name=$1",[path]);}
 });

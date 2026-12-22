@@ -22,18 +22,22 @@ export function daySessions(version:TimetableVersion,day:string):{cls:string;slo
  return result;
 }
 export function autoClassFor(versions:readonly TimetableVersion[],times:readonly string[],now:Date):string|null{
- const day=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())).toISOString().slice(0,10);
+ const schoolNow=new Date(now.getTime()+7*60*60*1000),day=schoolNow.toISOString().slice(0,10);
  const version=versionFor(versions,day);
  if(!version)return null;
  const weekday=new Date(day+'T00:00:00Z').getUTCDay();
  if(weekday<1||weekday>5)return null;
- const minutes=now.getHours()*60+now.getMinutes();
+ const minutes=schoolNow.getUTCHours()*60+schoolNow.getUTCMinutes();
  const index=times.findIndex(time=>{
-  const match=/^(\d{1,2})h(\d{2})-(\d{1,2})h(\d{2})$/.exec(time);
-  if(!match)return false;
-  const start=Number(match[1])*60+Number(match[2]),end=Number(match[3])*60+Number(match[4]);
-  return minutes>=start&&minutes<=end;
+  const range=parsePeriodRange(time);
+  return !!range&&minutes>=range.start&&minutes<range.end;
  });
  if(index<0||index>=SLOTS.length)return null;
  return version.cells[String(weekday) as '1'|'2'|'3'|'4'|'5'][index]||null;
+}
+
+export function parsePeriodRange(value:string):{start:number;end:number}|null{
+ const m=/^(\d{1,2})[h:](\d{2})-(\d{1,2})[h:](\d{2})$/.exec(value);if(!m)return null;
+ const [h1,m1,h2,m2]=m.slice(1).map(Number);if(h1>23||h2>23||m1>59||m2>59)return null;
+ const start=h1*60+m1,end=h2*60+m2;return start<end?{start,end}:null;
 }

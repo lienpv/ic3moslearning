@@ -25,13 +25,19 @@ export function registerAuth(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig}){
  });
  app.get('/api/auth/me',async c=>c.json(await actor(c)));
  app.get('/api/public/classes',async c=>c.json(await db.rpc('public_classes',{})));
- app.get('/api/public/classes/:id/students',async c=>{if(!uuid(c.req.param('id')))throw new ApiError(400,'Lớp chưa hợp lệ.');return c.json(await db.rpc('public_students',{p_class_id:c.req.param('id')}));});
+ app.get('/api/public/classes/:id/students',async c=>{if(!uuid(c.req.param('id')))throw new ApiError(400,'Lớp chưa hợp lệ.');return c.json(await db.rpc('login_roster',{p_class_id:c.req.param('id')}));});
  app.post('/api/student/login',async c=>{
-  const input=await body(c);if(!uuid(input.studentId)||typeof input.pin!=='string'||!/^\d{4}$/.test(input.pin))throw new ApiError(400,'Hãy chọn tên và nhập mã PIN gồm 4 số.');
+  const input=await body(c);if(!uuid(input.studentId)||(input.pin!==undefined&&(typeof input.pin!=='string'||!/^\d{4}$/.test(input.pin))))throw new ApiError(400,'Hãy chọn tên và nhập mã PIN gồm 4 số.');
   const studentId=input.studentId.toLowerCase();
   const subject='student:'+studentId;
   const limit=await db.rpc<{allowed:boolean;window:string}>('auth_rate_check',{p_subject:subject,p_max:5});
   if(!limit.allowed)throw new ApiError(429,'Em thử lại sau ít phút nhé');
+  if(input.pin===undefined){
+   const raw=randomToken();
+   const result=await db.rpc('roster_login',{p_student_id:studentId,p_token_hash:await tokenHash(raw),p_window:limit.window});
+   c.header('Set-Cookie',sessionCookie(raw,config.appOrigin));
+   return c.json(result);
+  }
   const student=await db.rpc<{id:string;classId:string;fullName:string;pinHash:string}|null>('auth_student_lookup',{p_student_id:studentId});
   const verified=await verifySecret(input.pin,student?.pinHash||dummyHash,config.secretPepper);
   if(!student||!verified)throw new ApiError(401,'Sai mã PIN');

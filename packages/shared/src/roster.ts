@@ -17,13 +17,9 @@ export function rosterFor(input:{locked:boolean;today:string;students:RosterStud
  }).at(-1)!;
  const absent=new Set(selected.absent);
  const students=input.students.filter(student=>{
- if(absent.has(student.id)||!active(student))return false;
- if(selected.makeUpFor){
- const start=student.periods.map(period=>period.from).filter((value):value is string=>value!==null).sort()[0];
- if(start&&start>selected.makeUpFor)return false;
- if(selected.makeUpFor>=input.today)return false;
- }
- return true;
+ if(absent.has(student.id))return false;
+ if(selected.makeUpFor&&selected.makeUpFor>=input.today)return false;
+ return isActive(student.periods,selected.makeUpFor??input.today);
  }).map(({id,fullName})=>({id,fullName}));
  return {status:'open',students};
 }

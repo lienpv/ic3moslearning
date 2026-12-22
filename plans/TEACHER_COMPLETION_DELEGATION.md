@@ -65,3 +65,5 @@ Không đánh hoàn tất cả mã task nếu mới đủ một phần. Phạm v
 6. Nếu có quy tắc nghiệp vụ thiếu, gửi đúng một câu hỏi cụ thể về agent chính; không tự thêm tính năng hoặc sửa rule pending.
 
 Lệnh giao việc gợi ý: “Đọc plans/TEACHER_COMPLETION_DELEGATION.md từ commit095c9c4 và thực hiện Gói A/B/C trong worktree riêng; giữ đúng phạm vi, không deploy.”
+
+Cập nhật theo quyết định của người dùng khi tích hợp: cho phép tạo/lưu buổi học bù thủ công trong Điểm danh, bắt buộc chọn ngày được bù, danh sách theo đúng ngày đó; số tiết tính vào ngày dạy thực tế. Chỉ sinh lịch bù tự động tiếp tục pending. Quyết định này thay phần cấm tạo buổi bù mới ở Gói C.

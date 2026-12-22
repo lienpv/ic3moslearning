@@ -190,3 +190,8 @@ Ký hiệu Pn/Tm trong bảng được viết ngắn thành Pn/m; ví dụ P2/7 
 - Bộ kiểm thử nêu trong bảng là yêu cầu tương lai, chưa phải kết quả đã chạy.
 
 18/12/2026 — Tích hợp giáo viên: GV-05 phụ thuộc API lớp/lượt/chấm đã hoàn tất (GV-01, HS-02, HS-05); kho Forms hợp lệ cho phép giao bài trước trình soạn tay GV-03 và nhập lịch sử HS-07. GV-06 dùng GV-02/GV-05, không chờ trình soạn GV-04. GV-07 dùng nguồn lớp/bài nộp, không chờ màn điểm danh DD-06. Bằng chứng ở [checkpoint](reviews/TEACHER_SYNC_CHECKPOINT.md). Ảnh, nhập lịch sử và lịch bù vẫn chưa nghiệm thu; GV-09/10 giữ Đang làm. Thay đổi này chỉ tách phụ thuộc không cần thiết, giữ tiêu chí chức năng từng task.
+
+Kiểm thử Chrome phần giao và làm bài đạt cho đề thường và đề có ảnh, gồm lưu ngoại tuyến, nộp lại sau mất phản hồi và xem lại đáp án. Smoke Supabase Storage online đã đạt tải ảnh, đọc bằng URL ký, so byte, giải mã trên Chrome và xóa ảnh thử. GV-04 còn chờ nghiệm thu toàn luồng ảnh trên bản online. [Kết quả kiểm thử](reviews/ASSIGNMENT_CHROME.md).
+
+
+Cập nhật Cấu hình — 20/63 hoàn tất, 13 Đang làm. THI-06 đã có công tắc PIN/thi/AI cho trường và từng lớp, giữ lựa chọn khi áp dụng toàn trường và khôi phục AI sau thi. 303/303 kiểm thử, typecheck/build và Chrome cục bộ đạt. Còn chờ tích hợp luồng AI, giám sát thi và triển khai online. [Kiểm chứng](reviews/SETTINGS_CHECKPOINT.md).

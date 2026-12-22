@@ -75,7 +75,7 @@ it('shows save errors without clearing the selected attendance editor',async()=>
 });
 
 it('uses the current timetable and period time to select the class automatically',async()=>{
- const now=new Date(),date=day(),weekday=String(new Date(date+'T00:00:00Z').getUTCDay()),minutes=now.getHours()*60+now.getMinutes(),clock=`${String(Math.floor(minutes/60)).padStart(2,'0')}h${String(minutes%60).padStart(2,'0')}-${String(Math.floor(minutes/60)).padStart(2,'0')}h${String(minutes%60).padStart(2,'0')}`;
+ const now=new Date(),date=day(),weekday=String(new Date(date+'T00:00:00Z').getUTCDay()),minutes=Number(new Date(now.getTime()+7*3600000).toISOString().slice(11,13))*60+Number(new Date(now.getTime()+7*3600000).toISOString().slice(14,16)),clock=`${String(Math.floor(minutes/60)).padStart(2,'0')}h${String(minutes%60).padStart(2,'0')}-${String(Math.floor((minutes+1)/60)).padStart(2,'0')}h${String((minutes+1)%60).padStart(2,'0')}`;
  const requests:{path:string;body?:string}[]=[];
  vi.stubGlobal('fetch',vi.fn(async(input:string,init?:RequestInit)=>{
   const path=String(input);requests.push({path,body:init?.body as string|undefined});
@@ -87,4 +87,44 @@ it('uses the current timetable and period time to select the class automatically
  render(<AttendancePage classes={[...classes,{...classes[0],id:'class-46',name:'4.6'}]}/>);
  await waitFor(()=>expect((screen.getByRole('combobox',{name:'Lớp điểm danh'}) as HTMLSelectElement).value).toBe('class-46'));
  expect(requests.some(value=>value.path==='/api/teacher/timetable')).toBe(true);
+});
+
+it('requires an explicitly selected makeup-for date and shows that historical roster',async()=>{
+ const current=day(),historical=prior(current);
+ const students=[{id:'old',fullName:'Đã học ngày cũ',periods:[{from:null,off:current}]},{id:'new',fullName:'Mới vào hôm nay',periods:[{from:current,off:null}]}];
+ const writes:Record<string,unknown>[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(input:string,init?:RequestInit)=>{
+  if(String(input).includes('/attendance')&&init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return Response.json({});}
+  if(String(input).includes('/attendance'))return Response.json({locked:true,students,sessions:[]});
+  return Response.json(String(input).endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});
+ }));
+ render(<AttendancePage classes={classes}/>);
+ await screen.findByRole('button',{name:'Lưu điểm danh'});
+ fireEvent.click(screen.getByRole('checkbox',{name:'Buổi bù'}));
+ expect((screen.getByLabelText('Bù cho ngày') as HTMLInputElement).value).toBe('');
+ fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
+ expect(writes).toHaveLength(0);
+ fireEvent.change(screen.getByLabelText('Bù cho ngày'),{target:{value:historical}});
+ expect(screen.getByRole('checkbox',{name:'Có mặt Đã học ngày cũ'})).toBeTruthy();
+ expect(screen.queryByRole('checkbox',{name:'Có mặt Mới vào hôm nay'})).toBeNull();
+ fireEvent.click(screen.getByRole('checkbox',{name:'Có mặt Đã học ngày cũ'}));
+ fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0]).toMatchObject({day:current,makeUpFor:historical,absent:['old'],off:[],supplement:[]});
+});
+
+it('freezes an uncertain write and retries the same request rather than creating another session',async()=>{
+ const writes:any[]=[];let fail=true;
+ vi.stubGlobal('fetch',vi.fn(async(input:string,init?:RequestInit)=>{
+  if(String(input).includes('/attendance')&&init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return fail?Response.json({error:'Mất phản hồi'},{status:503}):Response.json({n:3});}
+  if(String(input).includes('/attendance'))return Response.json(fixture());
+  return Response.json(String(input).endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});
+ }));
+ render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));await screen.findByRole('alert');
+ expect((screen.getByLabelText('Ngày điểm danh') as HTMLInputElement).disabled).toBe(true);
+ expect((screen.getByLabelText('Lớp điểm danh') as HTMLSelectElement).disabled).toBe(true);
+ expect((screen.getByLabelText('Số tiết') as HTMLSelectElement).disabled).toBe(true);
+ fail=false;fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
+ await waitFor(()=>expect(writes).toHaveLength(2));expect(writes[1]).toEqual(writes[0]);
 });
