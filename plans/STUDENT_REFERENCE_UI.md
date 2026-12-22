@@ -20,3 +20,5 @@ Bằng chứng: typecheck/build:pages qua;60/60 webtests trong20files; Chrome lo
 User confirmed any learner4.2 for sample; temporary examoff window then ended. Observed sourceMC/CB/Grid/selector/history; exited to selector and closedtab with examoff, no answers/submission. User chose machineoptional atselector. Three agents supplied fixes; integrated/reviewed in STUDENT_REFERENCE_UI_CHECKPOINT.md. UI now verified206/206tests57files +typecheck/build/Chrome desktopmobile/offline. Metadata00350 still local at this point, production sync pending final rollout. History graded-answer/cross-device acceptance still open.
 
 Bổ sung màn làm bài ngày 22/12/2026 — thực hiện các chỉnh sửa người dùng yêu cầu tại bản 53c5c99. Dropdown grid đối chiếu gsel/gsp của mã cũ, giữ mở khi chuột phải; màn tải đối chiếu hàm start và progress striped; tick nằm trong vòng tròn số câu và Outline dùng thanh cuộn mảnh. [Kiểm chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+Quyết định hiển thị Toàn màn hình ngày 22/12/2026 — desktop cố định góc dưới bên phải trên mọi màn học sinh; mobile ẩn nút. Đã triển khai 21596a9 và kiểm chứng Chrome.
