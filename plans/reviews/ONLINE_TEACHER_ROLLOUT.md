@@ -33,3 +33,5 @@ Bản sửa f185a06, Pages 6f539fed, đã online ngày 22/12/2026. Hai vai trò 
 Chrome cục bộ và production cùng xác nhận hai trang trong một browser context đăng nhập đúng vai trò, giữ phiên sau reload, giáo viên giữ phiên khi học sinh đăng nhập/đổi học sinh, học sinh giữ phiên khi giáo viên đăng xuất. Các kiểm thử API/DB đăng nhập, đăng xuất, tương thích cookie cũ, chặn cookie lỗi/trùng và proxy đạt. Typecheck và build đạt. Dữ liệu thử đã dọn. Kết quả máy và ảnh lưu trong .superpowers/deploy-20261222/two-tabs-local và two-tabs-online.
 
 Trình duyệt có tab cũ đang giữ service worker cần đóng các tab ứng dụng một lần rồi mở lại để kích hoạt bản cập nhật.
+
+Bản sửa 873d2e1, Pages 9b4ef170, tách ô tìm lớp/tên ra khỏi form PIN và dùng input tìm kiếm có autocomplete off. Form giáo viên có tên và trường credential riêng. 14 kiểm thử LoginPanel/App, typecheck và Pages build đạt. Kiểm thử Chrome production xác nhận chọn lớp/tên và hai phiên độc lập vẫn hoạt động. Người dùng dừng điều khiển Chrome bằng Esc nên chưa xác nhận lại popup của trình quản lý mật khẩu trên hồ sơ Chrome đang lưu tài khoản.

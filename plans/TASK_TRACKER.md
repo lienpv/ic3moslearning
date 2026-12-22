@@ -199,3 +199,5 @@ Cập nhật Cấu hình — 20/63 hoàn tất, 13 Đang làm. THI-06 đã có c
 Đã đồng bộ production ngày 22/12/2026, gồm 9 migration, API Supabase và Pages có Functions proxy. Chrome online đạt cấu hình theo trường/lớp và tạo đề ảnh, giao bài, ngoại tuyến, nộp, xem lại. Đã cập nhật workbook với bằng chứng thật. THI-06 vẫn Đang làm do phần giải thích AI và giám sát thi còn phụ thuộc. [Hồ sơ triển khai](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 Bổ sung NT-03 ngày 22/12/2026 — đã online phiên đăng nhập độc lập cho tab giáo viên/học sinh cùng trình duyệt. Chrome production đạt đăng nhập, tải lại và đăng xuất từng vai trò. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+Sửa lỗi gợi ý tài khoản ở màn học sinh ngày 22/12/2026 — ô tìm lớp/tên được tách khỏi form PIN để tránh nhận nhầm trường đăng nhập. Đã lên online, 14 kiểm thử và Chrome production đạt. Popup trên hồ sơ Chrome có lưu mật khẩu còn chờ xác nhận trực tiếp sau khi người dùng dừng điều khiển bằng Esc. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
