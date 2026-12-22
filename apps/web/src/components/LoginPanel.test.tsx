@@ -78,12 +78,57 @@ it('keeps roster search fields outside the student credential form',async()=>{
  const search=screen.getByRole('searchbox',{name:'Tìm lớp của em'}) as HTMLInputElement;
  expect(search.form).toBeNull();
  expect(search.autocomplete).toBe('off');
+ expect(screen.queryByLabelText('Mã PIN gồm 4 số')).toBeNull();
+ fireEvent.click(screen.getByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
  const pin=screen.getByLabelText('Mã PIN gồm 4 số') as HTMLInputElement;
  expect(pin.type).toBe('password');
  expect(pin.form?.name).toBe('student-login');
  expect(pin.form?.querySelector('input[type="search"]')).toBeNull();
- fireEvent.click(screen.getByRole('option',{name:'4.2'}));
- await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
  fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
  expect((screen.getByRole('searchbox',{name:'Tìm tên của em'})as HTMLInputElement).form).toBeNull();
+});
+
+it('hides the PIN before a class policy is loaded and omits it when that class disables PIN',async()=>{
+ const calls:{path:string;body?:string}[]=[],onLogin=vi.fn();
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  calls.push({path,body:init?.body as string|undefined});
+  if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'}]);
+  if(path.endsWith('/students'))return Response.json({status:'open',pinRequired:false,students:[{id:'a',fullName:'Đặng An'}]});
+  if(path==='/api/auth/me')return Response.json({kind:'student',id:'a',schoolId:'school',displayName:'Đặng An'});
+  return Response.json({});
+ }));
+ render(<LoginPanel teacher={false}onLogin={onLogin}/>);
+ expect(screen.queryByLabelText('Mã PIN gồm 4 số')).toBeNull();
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'})as HTMLButtonElement).disabled).toBe(false));
+ expect(screen.queryByLabelText('Mã PIN gồm 4 số')).toBeNull();
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
+ fireEvent.click(screen.getByRole('option',{name:'Đặng An'}));
+ fireEvent.click(screen.getByRole('button',{name:'Vào học'}));
+ await waitFor(()=>expect(onLogin).toHaveBeenCalled());
+ expect(JSON.parse(calls.find(call=>call.path==='/api/student/login')!.body!)).toEqual({studentId:'a'});
+});
+it('refreshes the selected class PIN policy when returning from the teacher tab',async()=>{
+ let pinRequired=true;
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'}]);
+  return Response.json({status:'open',pinRequired,students:[{id:'a',fullName:'Đặng An'}]});
+ }));
+ render(<LoginPanel teacher={false}onLogin={()=>{}}/>);
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ await screen.findByLabelText('Mã PIN gồm 4 số');
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
+ fireEvent.click(screen.getByRole('option',{name:'Đặng An'}));
+ pinRequired=false;
+ fireEvent.focus(window);
+ await waitFor(()=>expect(screen.queryByLabelText('Mã PIN gồm 4 số')).toBeNull());
+ expect(screen.getByRole('combobox',{name:'Tên của em'}).textContent).toContain('Đặng An');
+ expect((screen.getByRole('button',{name:'Vào học'})as HTMLButtonElement).disabled).toBe(false);
+ pinRequired=true;
+ fireEvent.focus(window);
+ await screen.findByLabelText('Mã PIN gồm 4 số');
+ expect((screen.getByRole('button',{name:'Vào học'})as HTMLButtonElement).disabled).toBe(true);
 });
