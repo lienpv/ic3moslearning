@@ -1,17 +1,17 @@
 import type {Hono,Context} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import {hashSecret} from '../../_shared/password.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {parseImportWorkbook,planWorkbookImport,normalizeImportName,type ImportContext,type ImportScope} from '../../../../packages/shared/src/excelImport.ts';
 
 export function registerExcelImport(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig}){
  app.get('/api/teacher/catalog',async c=>{
-  const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');
+  const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');
   return c.json(await db.rpc('teacher_catalog',{p_token_hash:await tokenHash(token)}));
  });
  async function read(c:Context){
-  const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');
+  const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');
   const hash=await tokenHash(token),context=await db.rpc<ImportContext>('teacher_import_context',{p_token_hash:hash});
   // Limit the actual streamed body, not only the caller-controlled Content-Length.
   const reader=c.req.raw.body?.getReader();let size=0;const chunks:Uint8Array[]=[];

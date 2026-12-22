@@ -1,11 +1,11 @@
 import type {Context,Hono} from 'hono';
 import type {ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {readTeacherBody} from './teacherInput.ts';
 export function registerSettings(app:Hono,db:ApiDb){
  async function session(c:Context){
-  const raw=sessionToken(c.req.header('Cookie'));
+  const raw=requestSessionToken(c.req.raw);
   if(!raw)throw new ApiError(401,'Bạn cần đăng nhập lại.');
   return tokenHash(raw);
  }

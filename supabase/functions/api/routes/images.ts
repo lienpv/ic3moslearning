@@ -1,6 +1,6 @@
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {detectImageMime,isStableMediaPath,saveImageBytes,signedImageUrl} from '../forms/media.ts';
 
@@ -10,7 +10,7 @@ const MAX_MULTIPART_BYTES=MAX_UPLOAD_BYTES+64*1024;
 
 export function registerImages(app:Hono,{db,config,fetchFn=fetch}:{db:ApiDb;config:ApiConfig;fetchFn?:typeof fetch}){
  async function session(c:Context){
-  const token=sessionToken(c.req.header('Cookie'));
+  const token=requestSessionToken(c.req.raw);
   if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');
   const hash=await tokenHash(token),actor=await db.rpc<SessionActor|null>('auth_session',{p_token_hash:hash});
   if(!actor)throw new ApiError(401,'Bạn cần đăng nhập lại.');

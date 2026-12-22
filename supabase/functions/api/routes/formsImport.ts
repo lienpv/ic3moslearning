@@ -1,6 +1,6 @@
 import type {Hono,Context} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {normalizeForm} from '../forms/normalize.ts';
 import {readForm,storeImage,sealPreview,openPreview} from '../forms/source.ts';
@@ -10,7 +10,7 @@ async function body(c:Context):Promise<Record<string,unknown>>{
  }catch{throw new ApiError(400,'Thông tin nhập Forms chưa hợp lệ hoặc vượt giới hạn.');}
 }
 export function registerFormsImport(app:Hono,{db,config,fetchFn=fetch}:{db:ApiDb;config:ApiConfig;fetchFn?:typeof fetch}){
- async function session(c:Context){const value=sessionToken(c.req.header('Cookie'));if(!value)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(value);}
+ async function session(c:Context){const value=requestSessionToken(c.req.raw);if(!value)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(value);}
  const topic=(c:Context)=>{const id=c.req.param('id');if(!id||id.length>200)throw new ApiError(400,'Mã bộ đề chưa hợp lệ.');return id;};
  app.get('/api/teacher/forms/config',async c=>{await db.rpc('teacher_forms_context',{p_token_hash:await session(c),p_topic_id:null});return c.json({clientId:config.googleFormsClientId||null});});
  app.post('/api/teacher/topics/:id/forms/preview',async c=>{

@@ -1,13 +1,13 @@
 import type {Hono,Context} from 'hono';
 import type {ApiDb,ApiConfig} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {validMonth as month,readTeacherBody} from './teacherInput.ts';
 
 const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 
 export function registerStats(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function hash(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
+ async function hash(c:Context){const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
  app.get('/api/teacher/stats/teaching/source',async c=>{
   const token=await hash(c),value=c.req.query('month');
   if(!month(value))throw new ApiError(400,'Tháng chưa hợp lệ.');

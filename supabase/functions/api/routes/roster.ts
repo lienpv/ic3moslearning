@@ -1,7 +1,7 @@
 import type {Hono,Context} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import {hashSecret,verifySecret} from '../../_shared/password.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {parseStudentLine,validClassName,sortStudents} from '../../../../packages/shared/src/students.ts';
 type Payload=Record<string,unknown>;
@@ -21,7 +21,7 @@ async function read(c:Context):Promise<Payload>{
 }
 function field(input:Payload,key:string,max:number){const value=input[key];if(typeof value!=='string'||value.length>max)throw new ApiError(400,'Thông tin '+key+' chưa hợp lệ.');return clean(value);}
 export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig}){
- async function token(c:Context){const value=sessionToken(c.req.header('Cookie'));if(!value)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(value);}
+ async function token(c:Context){const value=requestSessionToken(c.req.raw);if(!value)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(value);}
  async function sign(value:string){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(config.secretPepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(value)));}
  async function pinFor(actor:string,requestId:string,index:number,counter=0){
   for(let attempt=0;;attempt++){const bytes=await sign(`roster-pin:v1:${actor}:${requestId}:${index}:${counter}:${attempt}`),view=new DataView(bytes.buffer);for(let i=0;i<8;i++){const n=view.getUint32(i*4);if(n<4294960000)return String(n%10000).padStart(4,'0');}}

@@ -132,3 +132,31 @@ it('applies school and class settings independently and restores preferences aft
  await set('pin',false,cls);await pool.query('update public.classes set locked=true where id=$1',[cls]);
  expect((await send('/api/student/login',{studentId})).status).toBe(401);
 });
+
+it('keeps teacher and student cookies independent in the same browser',async()=>{
+ const classId=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked,require_pin) select school_id,teacher_id,khoi,'4.TABS',false,false from public.classes where id=$1 returning id",[cls])).rows[0].id;
+ const id=(await pool.query("insert into public.students(class_id,full_name,name_key)values($1,'Two tab student','two-tabs')returning id",[classId])).rows[0].id;
+ const login=await send('/api/student/login',{studentId:id});
+ expect(login.status).toBe(200);
+ const studentCookie=login.headers.get('set-cookie')!.split(';')[0];
+ expect(studentCookie).toMatch(/^ic3_session=/);
+ expect(teacherCookie).toMatch(/^ic3_teacher_session=/);
+ const both=teacherCookie.split(';')[0]+'; '+studentCookie;
+ const me=(role:string,cookie=both)=>app.request('/api/auth/me',{headers:{Cookie:cookie,'X-Session-Role':role}});
+ expect((await(await me('teacher')).json()).kind).toBe('teacher');
+ expect((await(await me('student')).json()).kind).toBe('student');
+ expect((await app.request('/api/teacher/settings',{headers:{Cookie:both,'X-Session-Role':'student'}})).status).toBe(200);
+ expect((await app.request('/api/student/runtime-config',{headers:{Cookie:both,'X-Session-Role':'teacher'}})).status).toBe(200);
+ const out=await app.request('/api/auth/logout',{method:'POST',headers:{Origin:origin,Cookie:both,'X-Session-Role':'teacher'}});
+ expect(out.status).toBe(204);
+ expect(out.headers.get('set-cookie')).toContain('ic3_teacher_session=;');
+ expect(out.headers.get('set-cookie')).not.toMatch(/(?:^|,\s*)ic3_session=/);
+ expect((await me('teacher')).status).toBe(401);
+ expect((await me('student')).status).toBe(200);
+ const username=(await pool.query('select username from public.users where id=(select teacher_id from public.classes where id=$1)',[classId])).rows[0].username;
+ const again=await send('/api/auth/login',{username,password:'temporary-test'});
+ const next=again.headers.get('set-cookie')!.split(';')[0]+'; '+studentCookie;
+ await app.request('/api/auth/logout',{method:'POST',headers:{Origin:origin,Cookie:next,'X-Session-Role':'student'}});
+ expect((await me('teacher',next)).status).toBe(200);
+ expect((await me('student',next)).status).toBe(401);
+});

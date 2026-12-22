@@ -1,6 +1,6 @@
 import type {Hono,Context} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {assertQuizReady,gradeAttempt,type QuestionRow} from '../grading/grade.ts';
 import {validDay} from './teacherInput.ts';
@@ -29,7 +29,7 @@ function checkAnswers(snapshot:Snapshot,value:unknown,complete:boolean):asserts 
 }
 export function registerStudentQuiz(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  async function auth(c:Context){
-  const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Em cần đăng nhập lại.');const hash=await tokenHash(token),owner=c.req.header('X-Study-Owner');
+  const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Em cần đăng nhập lại.');const hash=await tokenHash(token),owner=c.req.header('X-Study-Owner');
   if(owner!==undefined){
    if(owner.length>100)throw new ApiError(400,'Thông tin tài khoản chưa hợp lệ.');
    // Bind the expectation to this request's immutable cookie hash, not a prior /auth/me.

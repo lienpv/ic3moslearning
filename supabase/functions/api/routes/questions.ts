@@ -2,7 +2,7 @@ import {contentMutation} from './contentMutation.ts';
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import type {QuestionInput} from '../../../../packages/shared/src/teacherContent.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {readTeacherBody} from './teacherInput.ts';
 import {validateQuestion} from '../lib/questionRules.ts';
@@ -20,7 +20,7 @@ const asQuestion=(input:Record<string,unknown>):QuestionInput=>({
 });
 
 export function registerQuestions(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function hash(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
+ async function hash(c:Context){const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
  function topic(c:Context){const id=c.req.param('id');if(!topicId(id))throw new ApiError(400,'Mã bộ đề chưa hợp lệ.');return id;}
  function question(c:Context){const id=c.req.param('id');if(!uuid(id))throw new ApiError(400,'Mã câu hỏi chưa hợp lệ.');return id.toLowerCase();}
  function validate(input:Record<string,unknown>){const q=asQuestion(input),error=validateQuestion(q);if(error)throw new ApiError(400,error);return q;}

@@ -1,7 +1,7 @@
 import {contentMutation} from './contentMutation.ts';
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {readTeacherBody} from './teacherInput.ts';
 
@@ -11,7 +11,7 @@ const version=(value:unknown):value is number=>Number.isSafeInteger(value)&&Numb
 const text=(value:unknown,max:number):value is string=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
 
 export function registerTopics(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function hash(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
+ async function hash(c:Context){const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
  function validId(c:Context){const id=c.req.param('id');if(!topicId(id))throw new ApiError(400,'Mã bộ đề chưa hợp lệ.');return id;}
 
  app.get('/api/teacher/topics',async c=>{

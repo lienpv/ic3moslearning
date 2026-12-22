@@ -1,6 +1,6 @@
 import type {Hono,Context} from 'hono';
 import type {ApiDb,ApiConfig} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {validDay as day,readTeacherBody as body} from './teacherInput.ts';
 
@@ -8,7 +8,7 @@ const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{
 
 export function registerAssignments(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  async function action(c:Context,kind:string,input:Record<string,unknown>,requestId:unknown){if(requestId!==undefined&&!uuid(requestId))throw new ApiError(400,'Mã yêu cầu chưa hợp lệ.');const fingerprint=await tokenHash(JSON.stringify({kind,input}));try{return await db.rpc('teacher_assignment_action',{p_token_hash:await hash(c),p_action:kind,p_input:input,p_request_id:requestId??crypto.randomUUID(),p_fingerprint:fingerprint});}catch(error){if(error instanceof Error&&error.message==='QUIZ_NOT_READY')throw new ApiError(400,'Bộ đề chưa đủ câu hỏi, đáp án hoặc ảnh được hỗ trợ để giao bài.');throw error;}}
- async function hash(c:Context){const token=sessionToken(c.req.header('Cookie'));if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
+ async function hash(c:Context){const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
  app.get('/api/teacher/assignments',async c=>{
   const token=await hash(c),query=c.req.query();
   if(!day(query.day))throw new ApiError(400,'Ngày nhiệm vụ chưa hợp lệ.');

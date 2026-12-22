@@ -22,7 +22,7 @@ function LearningApp(){
  const management=user?.kind==='teacher'&&!user.mustChangePassword;
  async function reload(){const generation=++authGeneration.current,actor=await apiFetch<UserSession>('/api/auth/me');if(generation!==authGeneration.current)return;setUser(actor);navigate(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien',{replace:true});}
  function loggedIn(actor:UserSession){authGeneration.current++;rememberStudent(actor);setSavedStudent(null);setOfflineMode(false);setUser(actor);navigate(actor.kind==='teacher'?(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien'):'/',{replace:true});}
- async function logout(){const generation=++authGeneration.current;try{await apiFetch('/api/auth/logout',{method:'POST',body:'{}'});if(generation!==authGeneration.current)return;forgetStudent();setSavedStudent(null);setOfflineMode(false);setUser(null);navigate('/',{replace:true});}catch(e){setSessionError(e instanceof Error?e.message:'Chưa đăng xuất được.');}}
+ async function logout(){const generation=++authGeneration.current;try{await apiFetch('/api/auth/logout',{method:'POST',body:'{}',headers:{'X-Session-Role':user?.kind??(teacher?'teacher':'student')}});if(generation!==authGeneration.current)return;forgetStudent();setSavedStudent(null);setOfflineMode(false);setUser(null);navigate(user?.kind==='teacher'?'/giao-vien':'/',{replace:true});}catch(e){setSessionError(e instanceof Error?e.message:'Chưa đăng xuất được.');}}
  async function check(){setConnection('checking');try{const response=await fetch('/api/health',{cache:'no-store'});const result=await response.json();setConnection(response.ok&&result.ok&&result.db?'ready':'offline');}catch{setConnection('offline');}}
  useEffect(()=>{
   let active=true;

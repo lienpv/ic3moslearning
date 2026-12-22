@@ -1,6 +1,6 @@
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {readTeacherBody} from './teacherInput.ts';
 import {SLOTS,validateSession,type SlotCode} from '../../../../packages/shared/src/roster.ts';
@@ -17,7 +17,7 @@ type Attendance={locked:boolean;students:{id:string;fullName:string;periods:{fro
 type Supplement={studentId:string;from:string};
 
 export function registerAttendance(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function hash(c:Context){const raw=sessionToken(c.req.header('Cookie'));if(!raw)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(raw);}
+ async function hash(c:Context){const raw=requestSessionToken(c.req.raw);if(!raw)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(raw);}
  function classId(c:Context){const id=c.req.param('classId');if(!uuid(id))throw new ApiError(400,'Mã lớp chưa hợp lệ.');return id.toLowerCase();}
  function sessionId(c:Context){const id=c.req.param('sessionId');if(!uuid(id))throw new ApiError(400,'Mã buổi học chưa hợp lệ.');return id.toLowerCase();}
 

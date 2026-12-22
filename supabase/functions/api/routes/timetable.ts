@@ -1,6 +1,6 @@
 import type {Context,Hono} from 'hono';
 import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
-import {sessionToken,tokenHash} from '../../_shared/session.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {readTeacherBody} from './teacherInput.ts';
 import {parsePeriodRange} from '../../../../packages/shared/src/timetable.ts';
@@ -20,7 +20,7 @@ function validTimetableVersion(value:unknown):value is TimetableVersion{
 }
 
 export function registerTimetable(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
- async function hash(c:Context){const raw=sessionToken(c.req.header('Cookie'));if(!raw)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(raw);}
+ async function hash(c:Context){const raw=requestSessionToken(c.req.raw);if(!raw)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(raw);}
  app.get('/api/teacher/timetable',async c=>c.json(await db.rpc<{versions:TimetableVersion[]}>('teacher_timetable_get',{p_token_hash:await hash(c)})));
  app.put('/api/teacher/timetable',async c=>{
   const input=await readTeacherBody(c);

@@ -22,7 +22,7 @@ it('authenticates the teacher with an opaque cookie and requires a real password
  const response=await send('/api/auth/login',{username,password:'temporary123'});expect(response.status).toBe(200);
  expect(await response.json()).toEqual({displayName:'Giáo viên thử',mustChangePassword:true});
  const cookie=response.headers.get('set-cookie')!;expect(cookie).toContain('HttpOnly');expect(cookie).toContain('SameSite=Lax');expect(cookie).not.toContain('temporary123');
- const token=cookie.match(/ic3_session=([^;]+)/)![1];expect(token).toMatch(/^[a-f0-9]{64}$/);
+ const token=cookie.match(/ic3_teacher_session=([^;]+)/)![1];expect(token).toMatch(/^[a-f0-9]{64}$/);
  const {rows:[session]}=await pool.query('select token_hash from public.app_sessions where user_id=(select id from public.users where username=$1)',[username]);expect(session.token_hash).not.toBe(token);
  const me=await app.request('/api/auth/me',{headers:{Cookie:cookie}});expect(me.status).toBe(200);expect((await me.json()).mustChangePassword).toBe(true);
  expect((await app.request('/api/teacher/overview',{headers:{Cookie:cookie}})).status).toBe(403);

@@ -59,7 +59,7 @@ if(values['show-temporary-password']){
  const origin='https://ic3moslearning.pages.dev';
  const response=await fetch(origin+'/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({username,password})});
  if(response.status!==200)throw Error('Teacher created; hosted login check failed. No credential reset was attempted.');
- const sessionCookie=response.headers.getSetCookie().find(value=>value.startsWith('ic3_session='));
+ const sessionCookie=response.headers.getSetCookie().find(value=>value.startsWith('ic3_teacher_session='));
  if(!sessionCookie?.includes('HttpOnly')||!sessionCookie.includes('Secure'))throw Error('Hosted cookie flags failed.');
  const cookie=sessionCookie.split(';')[0];
  const session=await fetch(origin+'/api/auth/me',{headers:{Cookie:cookie}});
