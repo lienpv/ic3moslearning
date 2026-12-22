@@ -5,7 +5,7 @@ export function createOfflineWorker(version:string,assets:string[]){
  return `const CACHE=${JSON.stringify('ic3-shell-'+version)},ASSETS=${JSON.stringify(assets)};
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const existed=(await caches.keys()).includes(CACHE);
- try{const responses=await Promise.all(ASSETS.map(async path=>{const response=await fetch(path,{cache:'reload',credentials:'omit'});if(!response.ok)throw Error('Incomplete offline build');return response;}));const cache=await caches.open(CACHE);await Promise.all(responses.map((response,index)=>cache.put(ASSETS[index],response)));}
+ try{const responses=await Promise.all(ASSETS.map(async path=>{const response=await fetch(path,{cache:'reload',credentials:'omit'});if(!response.ok)throw Error('Incomplete offline build');return response;}));const cache=await caches.open(CACHE);await Promise.all(responses.map((response,index)=>cache.put(ASSETS[index],new Response(response.body,{status:response.status,statusText:response.statusText,headers:response.headers}))));}
  catch(error){if(!existed)await caches.delete(CACHE);throw error;}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('ic3-shell-')&&key!==CACHE)await caches.delete(key);})()));
