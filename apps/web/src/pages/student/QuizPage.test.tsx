@@ -13,7 +13,7 @@ async function client(send:(path:string,data:any)=>Promise<any>,answers:Record<s
 it('sends original indices after shuffle, requires every mandatory grid row but allows a blank optional question',async()=>{
  const drafts:any[]=[];const c=await client(async(path,data)=>{if(path.includes('/drafts/'))drafts.push(data);});render(<QuizPage client={c} topicId="t1" machine="1" onClose={()=>{}} onFresh={()=>{}} onReauthenticate={()=>{}}/>);
  fireEvent.click(screen.getByRole('button',{name:/Câu .*Chọn thiết bị/}));fireEvent.click(screen.getByRole('radio',{name:'Bàn phím'}));await act(async()=>c.syncDraft('t1'));expect(drafts.at(-1).answers.mc).toEqual([1]);expect(screen.queryByRole('button',{name:'Nộp bài'})).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:/Câu .*Ghép thiết bị/}));fireEvent.change(screen.getByRole('combobox',{name:'Dòng 1'}),{target:{value:'1'}});expect(screen.queryByRole('button',{name:'Nộp bài'})).toBeNull();fireEvent.change(screen.getByRole('combobox',{name:'Dòng 2'}),{target:{value:'0'}});expect(screen.getByRole('button',{name:'Nộp bài'})).toBeTruthy();expect((screen.getByRole('combobox',{name:'Dòng 1'})as HTMLSelectElement).value).toBe('1');expect(c.view().entries.t1.answers.grid).toEqual([1,0]);
+ fireEvent.click(screen.getByRole('button',{name:/Câu .*Ghép thiết bị/}));fireEvent.click(screen.getByRole('combobox',{name:'Dòng 1'}));fireEvent.click(screen.getByRole('option',{name:'Cột B'}));expect(screen.queryByRole('button',{name:'Nộp bài'})).toBeNull();fireEvent.click(screen.getByRole('combobox',{name:'Dòng 2'}));fireEvent.click(screen.getByRole('option',{name:'Cột A'}));expect(screen.getByRole('button',{name:'Nộp bài'})).toBeTruthy();expect(screen.getByRole('combobox',{name:'Dòng 1'}).textContent).toBe('Cột B');expect(c.view().entries.t1.answers.grid).toEqual([1,0]);
 });
 it('restores drafts, keeps pending status after a lost response and shows a zero score only after server confirmation',async()=>{
  let fail=true;const c=await client(async path=>{if(path.endsWith('/attempts')){if(fail)throw new ApiError(0,'offline');return {attemptId:'a1',score:0,max:1000,passed:null,threshold:null,submittedAt:'2026-12-17T10:01:00+07:00'};}},{mc:[1],grid:[1,0]});render(<QuizPage client={c} topicId="t1" machine="1" onClose={()=>{}} onFresh={()=>{}} onReauthenticate={()=>{}}/>);
@@ -40,4 +40,19 @@ it('offers report directly on the accepted result only after every task item is 
  fireEvent.click(screen.getByRole('button',{name:'Xem lại bài làm'}));expect(review).toHaveBeenCalledWith('a1');fireEvent.click(screen.getByRole('button',{name:'Báo giáo viên đã hoàn thành'}));await waitFor(()=>expect(report).toHaveBeenCalledWith(1));expect(screen.queryByText(/Đã báo giáo viên/)).toBeNull();
  today.tasks[0].reported=true;view.rerender(<QuizPage client={c}topicId="t1"machine=""onClose={()=>{}}onFresh={()=>{}}onReauthenticate={()=>{}}onReport={report}onReview={review}/>);expect(screen.getByText(/Đã báo giáo viên/)).toBeTruthy();
  today.tasks[0].reported=false;today.tasks[0].items.push({...today.tasks[0].items[0],topicId:'other',done:0});view.rerender(<QuizPage client={c}topicId="t1"machine=""onClose={()=>{}}onFresh={()=>{}}onReauthenticate={()=>{}}onReport={report}onReview={review}/>);expect(screen.queryByRole('button',{name:'Báo giáo viên đã hoàn thành'})).toBeNull();
+});
+
+it('places the completion tick inside the outline circle and removes it when cleared',async()=>{
+ const c=await client(async()=>({}));
+ render(<QuizPage client={c}topicId="t1"machine="0"onClose={()=>{}}onFresh={()=>{}}onReauthenticate={()=>{}}/>);
+ const question=()=>screen.getByRole('button',{name:/Câu .*Câu tùy chọn/});
+ fireEvent.click(question());
+ expect(question().querySelector('span')?.textContent).not.toBe('✓');
+ fireEvent.click(screen.getByRole('checkbox',{name:'A'}));
+ expect(question().querySelector('span')?.textContent).toBe('✓');
+ expect(question().querySelector('small')).toBeNull();
+ fireEvent.click(screen.getByRole('checkbox',{name:'A'}));
+ expect(question().querySelector('span')?.textContent).not.toBe('✓');
+ await act(async()=>c.syncDraft('t1'));
+ expect(screen.getByText('Tự động lưu')).toBeTruthy();
 });

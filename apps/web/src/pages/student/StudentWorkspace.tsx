@@ -1,3 +1,4 @@
+import QuizLoading from './QuizLoading';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import type {UserSession} from '../../components/LoginPanel';
@@ -17,6 +18,7 @@ import TaskSummary from './TaskSummary';
 import './student-workspace.css';
 function topicFrom(path:string){try{const prefix='/hoc-sinh/lam-bai/';return path.startsWith(prefix)?decodeURIComponent(path.slice(prefix.length)):null;}catch{return null;}}
 export default function StudentWorkspace({user,onLogout}:{user:UserSession;onLogout:()=>void}){
+ const currentLocation=useLocation();
  const [client,setClient]=useState<StudyClient|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
  useEffect(()=>{let active=true;const owner=user.schoolId+'/'+user.id;const gate=createStudentTransport(owner,(path,method,data,expectedOwner)=>apiFetch(path,{method,headers:{'X-Study-Owner':expectedOwner},...(method==='GET'?{}:{body:JSON.stringify(data)}),signal:study.abort.signal}));const invalidate=()=>gate.invalidate();window.addEventListener('online',invalidate);window.addEventListener('offline',invalidate);const study:StudyClient=new StudyClient(owner,studyStorage,gate.send);setClient(null);setError('');void study.init().then(()=>{
   if(!active)return;
@@ -26,7 +28,7 @@ export default function StudentWorkspace({user,onLogout}:{user:UserSession;onLog
   setClient(study);
  }).catch(e=>{study.stop();if(active)setError(e.message);});return()=>{active=false;window.removeEventListener('online',invalidate);window.removeEventListener('offline',invalidate);study.stop();};},[user.schoolId,user.id,revision]);
  if(error)return <div className="study-selector"><h2>Chưa mở được góc học tập</h2><p role="alert" className="form-error">{error}</p><button className="study-blue-button" onClick={()=>setRevision(v=>v+1)}>Thử lại</button></div>;
- if(!client)return <p role="status">Đang chuẩn bị góc học tập của em…</p>;
+ if(!client)return currentLocation.pathname.startsWith('/hoc-sinh/lam-bai/')?<QuizLoading/>:<p role="status">Đang chuẩn bị góc học tập của em…</p>;
  return <StudyArea client={client} user={user} onLogout={onLogout}/>;
 }
 export function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSession;onLogout:()=>void}){
@@ -49,7 +51,7 @@ export function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSe
  async function report(no:number){setReportError('');try{await client.reportTask(no,machine);}catch(error){setReportError(error instanceof Error?error.message:'Chưa báo được nhiệm vụ hoàn thành.');}}
  function openReview(id:string){setHistoryOpen(false);setReviewData(undefined);setReviewError('');setReviewId(id);}
  function frame(content:ReactNode){return <><button className="student-history-trigger"aria-label="Lịch sử làm bài hôm nay"onClick={()=>setHistoryOpen(true)}>☰</button><div className="study-content-slot"hidden={!!reviewId}>{content}</div>{reviewId&&<SubmittedReviewPage key={reviewId}client={client}data={reviewData}error={reviewError}onClose={()=>{setReviewId(null);setReviewData(undefined);}}onRetry={()=>setReviewRevision(value=>value+1)}/>}{confirmation}{historyOpen&&<HistoryDrawer today={state.today}userName={user.displayName}jobs={state.jobs}onClose={()=>setHistoryOpen(false)}onReview={openReview}onSaved={id=>{setHistoryOpen(false);setSavedJob(id);}}onReport={report}onReload={reloadToday}error={!!loadError}reportError={reportError}/>} {savedJob&&state.jobs[savedJob]&&<SavedSubmission job={state.jobs[savedJob]}onClose={()=>setSavedJob(null)}/>}</>;}
- if(topic){if(opening)return frame(<div className="study-opening" role="status">Đang mở bài làm…</div>);if(openError)return frame(<div className="study-opening"><h2>Chưa mở được lượt làm</h2><p role="alert" className="form-error">{openError}</p><div><button className="study-blue-button" onClick={()=>begin(topic,false,true)}>Mở lại từ máy chủ</button><button className="study-red-button" onClick={()=>begin(topic,true)}>Bắt đầu lượt mới</button><button onClick={close}>Về danh sách bài</button></div></div>);return frame(<QuizPage client={client} topicId={topic} machine={machine} onClose={close} onFresh={()=>begin(topic,true)} onReauthenticate={onLogout} onReadServer={()=>begin(topic,false,true)}onReview={openReview}onReport={report}reportError={reportError}/>);}
+ if(topic){if(opening)return <QuizLoading/>;if(openError)return frame(<div className="study-opening"><h2>Chưa mở được lượt làm</h2><p role="alert" className="form-error">{openError}</p><div><button className="study-blue-button" onClick={()=>begin(topic,false,true)}>Mở lại từ máy chủ</button><button className="study-red-button" onClick={()=>begin(topic,true)}>Bắt đầu lượt mới</button><button onClick={close}>Về danh sách bài</button></div></div>);return frame(<QuizPage client={client} topicId={topic} machine={machine} onClose={close} onFresh={()=>begin(topic,true)} onReauthenticate={onLogout} onReadServer={()=>begin(topic,false,true)}onReview={openReview}onReport={report}reportError={reportError}/>);}
  const topics=state.topics||[],subjects=[...new Set(topics.map(t=>t.chude))];
  return frame(<div className="study-selector"><h2>Chọn bài test để bắt đầu</h2><p className="study-greeting">Xin chào <b>{user.displayName}</b>{state.today?.className?', lớp '+state.today.className:''}. <button onClick={onLogout}>Đổi học sinh</button></p><ol className="study-steps"><li className="done">1 Chọn môn</li><li className={course?'done':''}>2 Chọn bài</li><li className={selected?'done':''}>3 Mở bài</li></ol>
   {client.error&&<p className="study-notice">{client.error}</p>}{loadError&&<p role="alert" className="form-error">{loadError}</p>}{reportError&&!historyOpen&&<p role="alert" className="form-error">{reportError}</p>}
