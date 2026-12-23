@@ -12,6 +12,8 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 **Sửa lỗi 23/12 — Công tắc đăng nhập:** Đã tách trạng thái lưu để bật/tắt Đăng nhập theo điểm danh không làm mờ/khóa cả bảng; giữ bản nháp, vị trí cuộn và xử lý phản hồi chậm/lỗi. Toàn bộ 344 kiểm thử và Chrome production desktop/mobile đạt. [Bằng chứng](reviews/ATTENDANCE_MODE_FLICKER_20261223.md).
 
+**Sửa Điểm danh 23/12:** Hàng Nghỉ học mờ/khóa ngay và vẫn Bỏ nghỉ được; thanh thao tác cố định ở đáy khi cuộn; chặn ngày tương lai ở UI/API/DB theo giờ Việt Nam. Đã online migration 00680, API và Pages 2c6bb544; 348/348 kiểm thử, typecheck/build và Chrome production desktop/mobile đạt. [Bằng chứng](reviews/ATTENDANCE_ROWS_FOOTER_DATE_20261223.md).
+
 ## Cách dùng
 
 - [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).
