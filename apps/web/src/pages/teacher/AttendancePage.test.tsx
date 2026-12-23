@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import AttendancePage from './AttendancePage';
 import type {AttendanceData} from './attendanceModel';
 
@@ -197,4 +197,43 @@ it('groups and naturally orders classes and saves the attendance login checkbox 
  const requests=mockFetch();render(<AttendancePage classes={[{...classes[0],id:'4-10',name:'4.10'},{...classes[0],id:'3-2',grade:3,name:'3.2'},classes[0]]}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
  const select=screen.getByRole('combobox',{name:'Lớp điểm danh'});expect(within(select).getAllByRole('group').map(value=>value.getAttribute('label'))).toEqual(['Khối 3','Khối 4']);expect(within(select).getAllByRole('option').map(value=>value.textContent)).toEqual(['— Chọn lớp —','3.2','4.2','4.10']);
  fireEvent.click(screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'}));await waitFor(()=>expect(requests.some(value=>value.body&&JSON.parse(value.body).locked===false)).toBe(true));
+});
+
+it('keeps attendance editable while its login mode is being saved',async()=>{
+ let finish!:(response:Response)=>void;const reads:string[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path==='/api/teacher/classes/class-42'&&init?.method==='PUT')return new Promise<Response>(resolve=>{finish=resolve;});
+  reads.push(path);return Response.json(path.endsWith('/attendance')?fixture():path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});
+ }));
+ const view=render(<AttendancePage classes={classes}/>);const save=await screen.findByRole('button',{name:'Lưu điểm danh'}),table=view.container.querySelector('table');
+ const mode=screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'}),student=screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'});
+ fireEvent.click(mode);
+ expect(student).toHaveProperty('disabled',false);expect(save).toHaveProperty('disabled',false);expect(save.textContent).toBe('Lưu điểm danh');expect(mode).toHaveProperty('checked',false);expect(mode).toHaveProperty('disabled',true);
+ fireEvent.click(student);expect(student).toHaveProperty('checked',false);
+ await act(async()=>finish(new Response(null,{status:204})));await waitFor(()=>expect(mode).toHaveProperty('disabled',false));
+ expect(mode).toHaveProperty('checked',false);expect(student).toHaveProperty('checked',false);expect(view.container.querySelector('table')).toBe(table);expect(reads.filter(path=>path.endsWith('/attendance'))).toHaveLength(1);
+});
+it('rolls back only the login-mode checkbox when its save fails',async()=>{
+ let finish!:(response:Response)=>void;vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path==='/api/teacher/classes/class-42'&&init?.method==='PUT')return new Promise<Response>(resolve=>{finish=resolve;});
+  return Response.json(path.endsWith('/attendance')?fixture():path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});
+ }));render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ const mode=screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'});fireEvent.click(mode);expect(mode).toHaveProperty('checked',false);
+ const student=screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'});fireEvent.click(student);
+ await act(async()=>finish(Response.json({error:'Chưa lưu được chế độ đăng nhập.'},{status:409})));await screen.findByRole('alert');
+ expect(mode).toHaveProperty('checked',true);expect(student).toHaveProperty('checked',false);expect(student).toHaveProperty('disabled',false);
+});
+it('keeps the confirmed login mode when an older attendance read finishes afterward',async()=>{
+ let modeDone!:(response:Response)=>void,readDone!:(response:Response)=>void;let reads=0;
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path==='/api/teacher/classes/class-42'&&init?.method==='PUT')return new Promise<Response>(resolve=>{modeDone=resolve;});
+  if(path.endsWith('/attendance')&&init?.method==='PUT')return Response.json({n:1});
+  if(path.endsWith('/attendance')){if(++reads===1)return Response.json(fixture());return new Promise<Response>(resolve=>{readDone=resolve;});}
+  return Response.json(path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});
+ }));render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ fireEvent.click(screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'}));fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
+ await waitFor(()=>expect(reads).toBe(2));await act(async()=>modeDone(new Response(null,{status:204})));
+ const refreshed=fixture();refreshed.students.push({id:'added',fullName:'Học sinh vừa cập nhật',periods:[]});
+ await act(async()=>readDone(Response.json(refreshed)));await screen.findByRole('checkbox',{name:'Có mặt Học sinh vừa cập nhật'});
+ expect(screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'})).toHaveProperty('checked',false);
 });
