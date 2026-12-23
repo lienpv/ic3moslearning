@@ -1,0 +1,25 @@
+.teacher-menu-toggle,.teacher-menu-close{display:none}
+.management-shell .teacher-sidebar.teacher-navigation{position:sticky;top:0;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:22px 12px;gap:16px;align-self:start}
+.management-shell .teacher-navigation .teacher-brand{flex-shrink:0;margin:0 9px 10px}
+.management-shell .teacher-navigation nav{display:grid;grid-template-columns:1fr;gap:5px}
+.teacher-navigation .teacher-nav-group{min-width:0}
+.teacher-navigation .teacher-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:12px 9px;border:0;border-radius:7px;background:transparent;color:#aabbd1;font:inherit;font-size:10px;font-weight:650;letter-spacing:.025em;text-align:left;cursor:pointer}
+.teacher-navigation .teacher-nav-heading:hover{background:#203b60;color:#fff}
+.teacher-nav-heading svg{flex-shrink:0;transform:rotate(-90deg);transition:transform .18s}
+.teacher-nav-heading[aria-expanded=true] svg{transform:rotate(0)}
+.teacher-navigation .teacher-nav-links:not([hidden]){display:grid;gap:3px;padding-bottom:4px}
+.management-shell .teacher-navigation nav a{display:flex;flex-direction:row;text-align:left;white-space:normal;padding:10px 11px;font-size:12px;gap:9px;line-height:1.55}
+.teacher-navigation nav a svg{flex-shrink:0}
+.teacher-navigation button:focus-visible,.teacher-navigation a:focus-visible,.teacher-menu-toggle:focus-visible{outline:2px solid #8bb6ff;outline-offset:2px}
+.management-shell .teacher-navigation .teacher-identity{display:flex;flex-shrink:0;margin-top:auto}
+@media(max-width:1000px){
+ .management-shell .teacher-frame:has(.teacher-navigation){display:block}
+ .management-shell .teacher-sidebar.teacher-navigation{position:fixed;top:0;left:0;bottom:0;width:min(290px,calc(100vw - 48px));height:100dvh;border:0;margin:0;padding:22px 12px;z-index:81;transform:translateX(-100%);visibility:hidden;transition:transform .2s ease,visibility .2s;box-shadow:10px 0 35px #0002}
+ .management-shell .teacher-sidebar.teacher-navigation.is-open{transform:translateX(0);visibility:visible}
+ .teacher-menu-toggle{display:grid;place-items:center;position:fixed;top:12px;left:12px;z-index:60;width:36px;height:36px;padding:0;border:1px solid #dbe3ed;border-radius:8px;background:#fff;color:#19283d;cursor:pointer}
+ .teacher-menu-backdrop{position:fixed;inset:0;background:#0b1b3280;z-index:80}
+ .teacher-navigation .teacher-menu-close{display:grid;place-items:center;width:30px;height:30px;padding:0;margin-left:auto;border:0;border-radius:6px;background:transparent;color:#e7eefb;cursor:pointer}
+ .management-shell .teacher-topbar{min-height:60px;padding-left:60px}
+ .management-shell .teacher-workspace>.connection-box{margin-left:14px}
+}
+@media(prefers-reduced-motion:reduce){.teacher-nav-heading svg,.management-shell .teacher-sidebar.teacher-navigation{transition:none}}

@@ -13,7 +13,7 @@ const labels: Record<Key, string> = {
  ai: 'Trợ giúp với AI'
 };
 
-export default function SettingsPage() {
+export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
  const [config, setConfig] = useState<Configuration | null>(null);
  const [scope, setScope] = useState('');
  const [busy, setBusy] = useState(false);
@@ -61,7 +61,7 @@ export default function SettingsPage() {
     <option value="">Toàn trường</option>
     {config.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
    </select></label>
-   {(Object.keys(labels) as Key[]).map(key => {
+   {(fields??Object.keys(labels) as Key[]).map(key => {
     const examBlocksAi = key === 'ai' && settings.exam;
     const schoolOverrides = !!selectedClass && (
      key === 'pin' && !config.school.pin ||

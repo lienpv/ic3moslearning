@@ -20,7 +20,7 @@ it('shows contextual student/topic imports with search/filter computed on cached
  render(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={user}/></MemoryRouter>);
  await screen.findByText('Học sinh thử');expect(screen.getByRole('columnheader',{name:'Ghi chú'})).toBeTruthy();
  fireEvent.change(screen.getByLabelText('Tìm kiếm'),{target:{value:'không có'}});expect(screen.queryByText('Học sinh thử')).toBeNull();fireEvent.change(screen.getByLabelText('Tìm kiếm'),{target:{value:''}});
- fireEvent.click(screen.getByRole('link',{name:'Bộ đề'}));await screen.findByText('Bàn phím');expect(screen.getByRole('button',{name:'Import bộ đề'})).toBeTruthy();expect(screen.getByText('Chờ dữ liệu Forms')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'NGÂN HÀNG ĐỀ'}));fireEvent.click(screen.getByRole('link',{name:'Bộ đề'}));await screen.findByText('Bàn phím');expect(screen.getByRole('button',{name:'Import bộ đề'})).toBeTruthy();expect(screen.getByText('Chờ dữ liệu Forms')).toBeTruthy();
  await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(1));
 });
 
@@ -85,3 +85,21 @@ it('clears private catalog data immediately when the teacher owner changes',asyn
 it('closes the pending topic dialog when browser Back changes the teacher page',async()=>{let back!:(to:number)=>void;function Probe(){back=useNavigate();return null;}vi.stubGlobal('fetch',vi.fn(async()=>Response.json(catalog)));render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc','/giao-vien/bo-de']}initialIndex={1}><Probe/><TeacherWorkspace user={user}/></MemoryRouter>);fireEvent.click(await screen.findByRole('button',{name:'Thêm bộ đề'}));await screen.findByRole('dialog');await import('@testing-library/react').then(({act})=>act(async()=>back(-1)));expect(screen.queryByRole('dialog')).toBeNull();expect(await screen.findByText('4.1',{exact:true})).toBeTruthy();});
 
 it('labels an empty manual topic independently of the Google Forms import state',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...catalog,topics:[{...catalog.topics[0],formId:null}]}))); render(<MemoryRouter initialEntries={['/giao-vien/bo-de']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(await screen.findByText('Chưa có câu hỏi')).toBeTruthy();expect(screen.queryByText('Chờ dữ liệu Forms')).toBeNull();expect(screen.getByRole('button',{name:'Đổi tên chủ đề'})).toBeTruthy();});
+
+it('keeps unfinished menu destinations empty instead of showing the quiz catalog',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json(catalog)));
+ render(<MemoryRouter initialEntries={['/giao-vien/truong-trung-tam']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ expect(screen.getByRole('heading',{name:'Trường/Trung tâm'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'NGÂN HÀNG ĐỀ'}));fireEvent.click(screen.getByRole('link',{name:'Chủ đề'}));
+ expect(screen.getByRole('heading',{name:'Chủ đề'})).toBeTruthy();
+ await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(1));
+ expect(screen.queryByRole('table')).toBeNull();expect(screen.queryByText('Bàn phím')).toBeNull();expect(screen.queryByRole('button',{name:'Thêm bộ đề'})).toBeNull();
+});
+it('opens the existing exam and AI settings independently without writing configuration',async()=>{
+ const fetch=vi.fn(async(path:string,_init?:RequestInit)=>Response.json(path.includes('/settings')?{school:{pin:true,exam:false,ai:true},classes:[]}:catalog));vi.stubGlobal('fetch',fetch);
+ render(<MemoryRouter initialEntries={['/giao-vien/che-do-thi']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ expect(await screen.findByRole('switch',{name:'Chế độ thi'})).toBeTruthy();expect(screen.queryByRole('switch',{name:'Trợ giúp với AI'})).toBeNull();
+ fireEvent.click(screen.getByRole('link',{name:'AI & Tích hợp'}));
+ expect(await screen.findByRole('switch',{name:'Trợ giúp với AI'})).toBeTruthy();expect(screen.queryByRole('switch',{name:'Chế độ thi'})).toBeNull();
+ expect(fetch.mock.calls.every(call=>call.length===1||!call[1]?.method||call[1]?.method==='GET')).toBe(true);
+});
