@@ -67,7 +67,8 @@
 .attendance-counts b:nth-of-type(2){color:#dc3545}
 .attendance-counts b:nth-of-type(3){color:#343a40}
 .attendance-empty{padding:12px!important;color:#6b778c;text-align:left!important}
-.attendance-grid-actions{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid #e1e7f0;margin-top:0;padding:12px 0 2px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.attendance-footer-space{min-height:62px}
+.attendance-grid-actions{position:fixed;bottom:0;z-index:6;box-sizing:border-box;background:#fff;border-top:1px solid #e1e7f0;margin-top:0;padding:12px 0 max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .attendance-grid-actions>div{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .attendance-grid-actions>div>button:last-child{background:#e1262f;border-color:#e1262f;color:#fff}
 .attendance-save-message{color:#198754;font-size:12px}
@@ -109,3 +110,6 @@
 .attendance-reference .attendance-reference-toolbar .regular-lock{font-weight:400}
 
 .attendance-reference .attendance-grid-summary strong{font-weight:600}
+
+.attendance-reference .attendance-grid tbody tr.attendance-grid-inactive>:is(th,td){background:#f3f5f9;color:#929cab;cursor:default}
+.attendance-grid-inactive .attendance-student-note{color:inherit}

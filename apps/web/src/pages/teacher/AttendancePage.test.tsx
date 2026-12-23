@@ -155,8 +155,8 @@ it('updates the preview by clicking a row and lets the teacher undo a pending le
  mockFetch();const {container}=render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
  const row=container.querySelector('tr[data-student-id="student-c"]')!;fireEvent.click(row.querySelector('th')!);
  expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('v');expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'})).toHaveProperty('checked',false);
- fireEvent.click(within(row as HTMLElement).getByRole('button',{name:'Nghỉ học'}));expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('N');
- fireEvent.click(within(row as HTMLElement).getByRole('button',{name:'Bỏ nghỉ học'}));expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('x');
+ fireEvent.click(within(row as HTMLElement).getByRole('button',{name:'Nghỉ học'}));expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('N');expect(row.classList.contains('attendance-grid-inactive')).toBe(true);expect(within(row as HTMLElement).getByRole('checkbox')).toHaveProperty('disabled',true);
+ fireEvent.click(within(row as HTMLElement).getByRole('button',{name:'Bỏ nghỉ học'}));expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('x');expect(row.classList.contains('attendance-grid-active')).toBe(true);expect(within(row as HTMLElement).getByRole('checkbox')).toHaveProperty('disabled',false);
  expect(within(row as HTMLElement).getByRole('checkbox')).toHaveProperty('disabled',false);
 });
 it('supplements a not-yet-active student from the selected attendance date',async()=>{
@@ -236,4 +236,19 @@ it('keeps the confirmed login mode when an older attendance read finishes afterw
  const refreshed=fixture();refreshed.students.push({id:'added',fullName:'Học sinh vừa cập nhật',periods:[]});
  await act(async()=>readDone(Response.json(refreshed)));await screen.findByRole('checkbox',{name:'Có mặt Học sinh vừa cập nhật'});
  expect(screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'})).toHaveProperty('checked',false);
+});
+
+it('rejects future days from both date controls without losing the current attendance draft',async()=>{
+ const requests=mockFetch();render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ const future=new Date(Date.parse(day())+2*86400000).toISOString().slice(0,10);fireEvent.click(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'}));
+ fireEvent.change(screen.getByLabelText('Ngày điểm danh'),{target:{value:future}});expect(await screen.findByRole('alert')).toHaveProperty('textContent','Không thể điểm danh cho ngày tương lai.');
+ expect(screen.getByLabelText('Ngày điểm danh')).toHaveProperty('value',day());expect(screen.getByLabelText('Ngày điểm danh').getAttribute('max')).toBe(day());
+ fireEvent.change(screen.getByLabelText('Ngày buổi điểm danh'),{target:{value:future}});expect(screen.getByLabelText('Ngày buổi điểm danh')).toHaveProperty('value',day());expect(screen.getByLabelText('Ngày buổi điểm danh').getAttribute('max')).toBe(day());
+ expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'})).toHaveProperty('checked',false);expect(requests.filter(request=>request.body)).toHaveLength(0);
+});
+it('lets the teacher inspect a legacy future column but disables saving it',async()=>{
+ const response=fixture(),future=new Date(Date.parse(day())+2*86400000).toISOString().slice(0,10);response.sessions.push({...response.sessions[0],id:'old-future',day:future,n:3});
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.endsWith('/attendance')?response:path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')})));
+ render(<AttendancePage classes={classes}/>);fireEvent.click(await screen.findByRole('button',{name:/Sửa buổi 3/}));await screen.findByRole('heading',{name:'Sửa buổi 3'});
+ expect(screen.getByRole('button',{name:'Lưu điểm danh'})).toHaveProperty('disabled',true);expect(screen.getByRole('button',{name:'Xóa buổi này'})).toHaveProperty('disabled',false);
 });

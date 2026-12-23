@@ -98,3 +98,16 @@ it('uses historical enrollment for makeup, counts periods on actual teaching day
  expect(roster.students.map((s:{id:string})=>s.id)).not.toContain(fresh);
  expect((await call('PUT',path,{...body,requestId:crypto.randomUUID(),makeUpFor:''})).status).toBe(400);
 });
+
+it('rejects future attendance through the API before any session is created',async()=>{
+ const future=(await pool.query("select ($1::date+2)::text future_day",[today])).rows[0].future_day;
+ const response=await call('PUT','/api/teacher/classes/'+classId+'/attendance',{requestId:crypto.randomUUID(),day:future,n:0,slot:'',periods:1,makeUpFor:null,absent:[],off:[],supplement:[],today:future});
+ expect(response.status).toBe(400);expect(await response.json()).toMatchObject({error:'Không thể điểm danh cho ngày tương lai.'});
+ expect((await pool.query('select count(*)::int n from public.attendance_sessions where class_id=$1 and day=$2',[classId,future])).rows[0].n).toBe(0);
+});
+it('rejects future writes in the database even if the API validation is skipped',async()=>{
+ const future=(await pool.query("select ($1::date+3)::text future_day",[today])).rows[0].future_day;
+ const args={p_token_hash:await tokenHash(cookie.slice('ic3_session='.length)),p_class_id:classId,p_day:future,p_n:0,p_slot:'',p_periods:1,p_make_up_for:null,p_absent:[],p_off:[],p_supplement:[],p_request_id:crypto.randomUUID(),p_fingerprint:'e'.repeat(64)};
+ await expect(db.rpc('teacher_attendance_write',args)).rejects.toThrow('INVALID_INPUT');
+ expect((await pool.query('select count(*)::int n from public.attendance_sessions where class_id=$1 and day=$2',[classId,future])).rows[0].n).toBe(0);
+});

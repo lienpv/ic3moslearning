@@ -15,6 +15,7 @@
 ## Global Constraints
 
 - TypeScript `strict`; thông báo cho người dùng bằng tiếng Việt; ngày là chuỗi `yyyy-mm-dd` (múi giờ `Asia/Ho_Chi_Minh`).
+- Chỉ ghi điểm danh cho hôm nay hoặc ngày trước đó theo `Asia/Ho_Chi_Minh`; giao diện giới hạn ngày, API và DB tự kiểm tra ngày server. Không tự xóa buổi tương lai đã có trong dữ liệu cũ.
 - Tiết: `S1..S5` (sáng), `C1..C3` (chiều), hoặc rỗng `''`. Số tiết một buổi `periods` ∈ {1, 2}; buổi 2 tiết không bắt đầu ở `S5` hoặc `C3`; hai buổi cùng lớp cùng ngày không được chồng tiết.
 - Mỗi em có ba trạng thái trong buổi: **Có mặt** (mặc định), **Vắng**, **Nghỉ học**. Không có "đến muộn".
 - Em đang học vào ngày D khi có giai đoạn `from <= D` (hoặc `from` rỗng) và (`off` rỗng hoặc `D < off`). Em không có giai đoạn nào = học từ đầu, chưa nghỉ. "Nghỉ học 30/09" = bắt đầu nghỉ **từ** 30/09.

@@ -35,6 +35,7 @@ export function registerAttendance(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
    !Array.isArray(input.off)||!input.off.every(uuid)||
    !Array.isArray(input.supplement)||input.supplement.length>500)
    throw new ApiError(400,'Thông tin điểm danh chưa hợp lệ.');
+  if(input.day>new Date(Date.now()+7*3600000).toISOString().slice(0,10))throw new ApiError(400,'Không thể điểm danh cho ngày tương lai.');
   const absent=(input.absent as string[]).map(value=>value.toLowerCase()).sort(),off=(input.off as string[]).map(value=>value.toLowerCase()).sort();
   if(new Set(absent).size!==absent.length||new Set(off).size!==off.length)throw new ApiError(400,'Danh sách học sinh bị trùng.');
   const supplements:Supplement[]=[];
