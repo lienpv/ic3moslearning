@@ -547,12 +547,12 @@
       ],
       "check": "Bảng đúng lịch sử; chọn lớp/khóa lớp/sửa buổi hoạt động; lỗi không mất thao tác.",
       "source": "P3/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-23",
+      "finish": "2026-12-23",
+      "evidence": "plans/reviews/ATTENDANCE_REFERENCE_20261223.md",
+      "notes": "Khôi phục bảng theo mã cũ; lịch sử mọi ngày, cột cố định, modal và bảo vệ bản sửa. Thêm học sinh theo ngày điểm danh đã chốt. 145 web + 13 DB tests, Chrome production 5 kích thước đạt. Pages e731c3c7, migration 00660."
     },
     {
       "id": "DD-07",
