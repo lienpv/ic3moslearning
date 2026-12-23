@@ -79,7 +79,7 @@
 .attendance-grid-summary strong{position:sticky;left:267px;display:inline-block;max-width:calc(100cqw - 445px);white-space:normal;line-height:1.35}
 @media(max-width:600px){
  .attendance-grid{--attendance-editor-width:128px;--attendance-preview-width:48px}
- .attendance-grid .attendance-grid-name{width:120px;min-width:120px;max-width:120px}
+ .attendance-grid .attendance-grid-name{left:0;width:120px;min-width:120px;max-width:120px}
  .attendance-grid-summary strong{left:128px;max-width:calc(100cqw - 264px);font-size:11px}
  .attendance-grid-fields{flex-wrap:wrap}
  .attendance-grid th,.attendance-grid td{padding:5px}
