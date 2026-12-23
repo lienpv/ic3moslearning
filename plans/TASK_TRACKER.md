@@ -8,6 +8,8 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 **Phản hồi Điểm danh 23/12:** Đã online bóng liền hai bên cột, nút Nghỉ học rõ chữ, focus nhẹ, Ngày/Lớp không đậm và nhóm lớp theo khối. Đăng nhập theo điểm danh thay thế cấu hình PIN cũ theo xác nhận: bật = theo điểm danh, không PIN; tắt = bắt buộc PIN. Toàn bộ 341 kiểm thử và 7 tổ hợp Chrome production đạt. [Bằng chứng](reviews/ATTENDANCE_LOGIN_POLICY_20261223.md).
 
+**Chỉnh giao diện 23/12:** Đã bỏ KHÔNG GIAN GIẢNG DẠY/Đã sẵn sàng khỏi bố cục chung; bóng Điểm danh không phủ hàng tổng tiết, giảm độ đậm tổng và bỏ đậm Đăng nhập theo điểm danh. 35 kiểm thử, build/typecheck và Chrome production 4 tổ hợp đạt. [Bằng chứng](reviews/ATTENDANCE_LABEL_CLEANUP_20261223.md).
+
 ## Cách dùng
 
 - [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).
