@@ -99,7 +99,7 @@
 }
 
 .attendance-preview-elevation{position:absolute;top:0;z-index:4;pointer-events:none;background:transparent;box-shadow:-3px 0 5px -3px #1f314e3d,3px 0 5px -3px #1f314e3d}
-.attendance-reference-toolbar input[type=date],.attendance-reference-toolbar select{font-weight:400}
+.attendance-reference .attendance-reference-toolbar input[type=date],.attendance-reference .attendance-reference-toolbar select{font-weight:400}
 .attendance-reference :is(input:not([type=checkbox]),select):focus{outline:none;border-color:#7e9cdb;box-shadow:0 0 0 2px #315ee81a}
 .attendance-reference input[type=checkbox]:focus-visible{outline:2px solid #7e9cdb;outline-offset:2px}
 .attendance-leave{display:inline-flex;align-items:center;justify-content:center;gap:3px;font:inherit;font-size:11px;white-space:nowrap;padding:4px}
