@@ -1,0 +1,19 @@
+import {localTestPool} from './testDb';
+import {createApi} from '../../../functions/api/app';
+import type {ApiDb} from '../../../functions/_shared/db';
+import {randomToken,tokenHash} from '../../../functions/_shared/session';
+export type BankActor='admin'|'teacherA'|'teacherB'|'teacherOtherSchool';
+export async function createQuestionBankFixture(){
+ const pool=localTestPool(),nonce=crypto.randomUUID(),origin='http://localhost:5173';
+ const schools=(await pool.query("insert into public.schools(name)values($1),($2)returning id",['Bank A '+nonce,'Bank B '+nonce])).rows.map(row=>row.id as string);
+ const actors={} as Record<BankActor,{id:string;hash:string;cookie:string;schoolId:string}>;
+ const db:ApiDb={async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{if(!/^[a-z_]+$/.test(name)||Object.keys(args).some(key=>!/^p_[a-z_]+$/.test(key)))throw Error('Unsafe RPC identifier');const keys=Object.keys(args);return(await pool.query(`select public.${name}(${keys.map((key,i)=>key+'=>$'+(i+1)).join(',')}) value`,keys.map(key=>args[key]!==null&&typeof args[key]==='object'?JSON.stringify(args[key]):args[key]))).rows[0].value;}};
+ for(const key of ['admin','teacherA','teacherB','teacherOtherSchool'] as const){const schoolId=key==='teacherOtherSchool'?schools[1]:schools[0],id=(await pool.query("insert into public.users(school_id,username,password_hash,display_name,role,must_change_password)values($1,$2,'fixture-only',$3,$4,false)returning id",[schoolId,'bank-'+key+'-'+nonce,key,key==='admin'?'admin':'teacher'])).rows[0].id;const raw=randomToken(),hash=await tokenHash(raw);await pool.query("insert into public.app_sessions(token_hash,kind,user_id,expires_at)values($1,'teacher',$2,now()+interval '1 hour')",[hash,id]);actors[key]={id,hash,cookie:'ic3_session='+raw,schoolId};}
+ const tests={} as Record<'privateTest'|'otherPrivateTest'|'sharedTest'|'schoolTest',string>;
+ for(const [key,actor] of [['privateTest','teacherA'],['otherPrivateTest','teacherB'],['sharedTest',null],['schoolTest','teacherA']] as const){const id='bank-'+key+'-'+nonce;await pool.query("insert into public.topics(id,khoi,chude,test,kind,owner_id,raw_total,ready)values($1,4,$2,'Test 1',$3,$4,10,true)",[id,'Subject '+nonce,actor?'teacher':'shared',actor?actors[actor].id:null]);await pool.query("insert into public.questions(topic_id,position,qtype,body,options,answer,points)values($1,0,'mc','Fixture question','[{\"text\":\"A\"},{\"text\":\"B\"}]','[0]',10)",[id]);tests[key]=id;}
+ const app=createApi({db,config:{appOrigin:origin,secretPepper:process.env.SECRET_PEPPER||'bank-fixture-pepper',supabaseUrl:'unused',serviceRoleKey:'unused'}});
+ const rpcAs=<T=any>(actor:BankActor,name:string,args:Record<string,unknown>={})=>db.rpc<T>(name,{p_token_hash:actors[actor].hash,...args});
+ const requestAs=(actor:BankActor,method:string,path:string,body:unknown={})=>app.request(origin+path,{method,headers:{Origin:origin,Cookie:actors[actor].cookie,'Content-Type':'application/json'},...(method==='GET'?{}:{body:JSON.stringify(body)})});
+ async function cleanup(){const users=Object.values(actors).map(actor=>actor.id);const subjects=(await pool.query("select bank_subject_id id from public.topics where id=any($1)",[Object.values(tests)]).catch(()=>({rows:[]}))).rows.map(row=>row.id).filter(Boolean);await pool.query('delete from public.teacher_content_receipts where teacher_id=any($1)',[users]);await pool.query('delete from public.app_sessions where user_id=any($1)',[users]);await pool.query('delete from public.topics where owner_id=any($1) or id=any($2)',[users,Object.values(tests)]);await pool.query('delete from public.bank_subjects where id=any($1)',[subjects]).catch(()=>{});await pool.query('delete from public.users where id=any($1)',[users]);await pool.query('delete from public.schools where id=any($1)',[schools]);await pool.end();}
+ return {pool,db,actors,schools,tests,nonce,rpcAs,requestAs,cleanup};
+}

@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript strict, React, Hono, PostgreSQL, Vitest/Testing Library, headless Chrome Playwright; Cloudflare Pages + Supabase Singapore hiện tại, không thêm nền tảng hoặc thư viện runtime.
 
-**Spec:** [Quyết định đã xác nhận](2026-12-23-ngan-hang-de-quyet-dinh.md). Kế thừa Plan 0, Plan 4 và quy tắc giao/nộp bài hiện hành. Các quyết định nghiệp vụ đã được xác nhận; chờ chủ dự án review kế hoạch trước triển khai. Giữ cách thực hiện cuốn chiếu trong phiên này.
+**Spec:** [Quyết định đã xác nhận](2026-12-23-ngan-hang-de-quyet-dinh.md). Kế thừa Plan 0, Plan 4 và quy tắc giao/nộp bài hiện hành. Các quyết định và kế hoạch đã được chủ dự án duyệt; đang triển khai. Giữ cách thực hiện cuốn chiếu trong phiên này.
 
 ## Global Constraints
 
@@ -60,11 +60,11 @@
 
 **Interfaces:** Produces DTO ở trên; tables `bank_programs`, `bank_subjects`, khóa `topics.bank_subject_id`; RPC `teacher_question_bank_get(p_token_hash text)` và helpers `bank_test_can_read`, `bank_test_can_edit`, `bank_test_can_assign` nhận actor ID/test ID, trả boolean. Mọi bảng mới RLS, không grant dữ liệu trực tiếp cho anon/authenticated.
 
-- [ ] Viết test `backfill_preserves_ids_and_owner_grade_boundaries`: mã topics/questions/submissions và tổng điểm giữ nguyên; 7 nhóm theo mỗi khối; đề riêng không bị nhập vào chương trình chung. `same_names_are_scoped_by_owner_and_grade` và `school_scope_hides_other_school_and_private_siblings`.
-- [ ] Chạy `npx vitest run supabase/tests/db/questionBankHierarchy.test.ts --maxWorkers=1` trên DB 65425 trước implementation; phải thấy fail vì schema/RPC mới chưa có.
-- [ ] Tạo bảng/khóa/index và backfill ba chương trình hệ thống IC3 GS6 Spark Level 1/2/3 theo khối 3/4/5, nhóm chủ đề theo khối/chủ sở hữu/tên. Dữ liệu riêng vào chương trình riêng của chủ sở hữu; giữ ID cũ. Không xóa câu hoặc cập nhật bài nộp.
-- [ ] Bổ sung DTO và read model, scope hiệu lực/metadata cha; không cho nhánh riêng xuất hiện chỉ vì anh em được chia sẻ. Giữ chủ sở hữu khi thay đổi scope; điều chỉnh ràng buộc kind/owner cũ chỉ khi migration mới cần, không sửa migration lịch sử.
-- [ ] Chạy lại test trên, kiểm tra before/after counts và rollback transaction khi lỗi; expected toàn bộ pass. Commit `feat(bank): add hierarchical catalog and safe backfill`.
+- [x] Viết test `backfill_preserves_ids_and_owner_grade_boundaries`: mã topics/questions/submissions và tổng điểm giữ nguyên; 7 nhóm theo mỗi khối; đề riêng không bị nhập vào chương trình chung. `same_names_are_scoped_by_owner_and_grade` và `school_scope_hides_other_school_and_private_siblings`.
+- [x] Chạy `npx vitest run supabase/tests/db/questionBankHierarchy.test.ts --maxWorkers=1` trên DB 65425 trước implementation; phải thấy fail vì schema/RPC mới chưa có.
+- [x] Tạo bảng/khóa/index và backfill ba chương trình hệ thống IC3 GS6 Spark Level 1/2/3 theo khối 3/4/5, nhóm chủ đề theo khối/chủ sở hữu/tên. Dữ liệu riêng vào chương trình riêng của chủ sở hữu; giữ ID cũ. Không xóa câu hoặc cập nhật bài nộp.
+- [x] Bổ sung DTO và read model, scope hiệu lực/metadata cha; không cho nhánh riêng xuất hiện chỉ vì anh em được chia sẻ. Giữ chủ sở hữu khi thay đổi scope; điều chỉnh ràng buộc kind/owner cũ chỉ khi migration mới cần, không sửa migration lịch sử.
+- [x] Chạy lại test trên, kiểm tra before/after counts và rollback transaction khi lỗi; expected toàn bộ pass. Commit `feat(bank): add hierarchical catalog and safe backfill`.
 
 ### Task 2 / NH-02: CRUD, quyền admin, chia sẻ và Import
 

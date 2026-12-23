@@ -1,0 +1,10 @@
+import type {TeacherTopic} from './teacherCatalog';
+export type BankScope='private'|'school'|'system';
+export type BankEntityKind='programs'|'subjects'|'tests';
+export interface BankAccess {ownerId:string|null;scope:BankScope;scopeSchoolId:string|null;effectiveScope:BankScope;effectiveSchoolId:string|null;version:number;canEdit:boolean;canShare:boolean}
+export interface BankProgram extends BankAccess{id:string;title:string;grade:number}
+export interface BankSubject extends BankAccess{id:string;programId:string;title:string;grade:number}
+export type BankTest=TeacherTopic&BankAccess&{programId:string;subjectId:string;programTitle:string};
+export interface QuestionBankCatalog{programs:BankProgram[];subjects:BankSubject[];tests:BankTest[];schools?:{id:string;name:string}[]}
+export interface BankShareInput{requestId:string;kind:BankEntityKind;items:{id:string;version:number}[];scope:BankScope;schoolId?:string|null}
+export interface BankCopyInput{requestId:string;sourceVersion:number;targetSubjectId:string;title?:string}
