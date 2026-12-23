@@ -72,12 +72,12 @@
 
 **Interfaces:** Consumes NH-01 helpers/DTO. Produces CRUD/sharing contracts ở trên; CRUD/Forms/câu/ảnh cũ cùng dùng quyền hiệu lực, không còn nhánh `kind=shared` mặc định cho mọi trường. Imports nhận programId/subjectId đúng chức năng; không nhận role/publication do teacher tự khai báo.
 
-- [ ] Viết test `teacher_cannot_publish_or_edit_shared_original`, `admin_bulk_scope_is_atomic_and_replayable`, `shared_parent_forces_scope_for_new_and_existing_children`, `nonempty_parents_cannot_be_deleted`, `old_routes_do_not_bypass_school_scope`, `school_recipient_can_differ_from_creator_and_admin_school`, `invalid_or_stale_school_id_is_rejected`, `children_inherit_recipient_when_scope_changes`, `private_import_cannot_publish`, `rename_same_label_updates_only_selected_subject_id`.
-- [ ] Chạy `npx vitest run supabase/tests/api/questionBank.test.ts supabase/tests/db/questionBankPermissions.test.ts --maxWorkers=2`; expected fail trên chức năng chưa có.
-- [ ] Thực hiện CRUD và bulk chia sẻ transaction/lock theo cây, optimistic version và receipt. Danh sách trường nhận chỉ cấp admin, modal Trong trường bắt buộc chọn trường; thay sang System/Private xóa trường nhận trong dữ liệu. Teacher không chỉnh con của cha chung; admin giữ quyền sửa nội dung chung. Kiểm tra không rỗng/đã có bài nộp trước delete; không cascade xóa nội dung.
-- [ ] Đồng bộ teacher_catalog, questions, Forms context/commit, ready, media/signed URL và import RPC cũ về helper quyền thống nhất. Route kiểu cũ chỉ ánh xạ cha khi duy nhất trong kho riêng; nếu mơ hồ trả lỗi yêu cầu chọn đúng cha, không gộp tên giữa chương trình/owner.
-- [ ] Import trong từng màn: chương trình (Tên/Khối), chủ đề trong chương trình đã chọn, bộ đề trong ngữ cảnh cha với mẫu/preview/receipt hiện có. Không import âm thầm vào nhánh readonly hoặc nhánh khác trường.
-- [ ] Chạy lại nhóm test mới cùng các suite topics/questions/forms/excel/images hiện có; expected pass. Commit `feat(bank): add protected management and scoped sharing`.
+- [x] Viết test `teacher_cannot_publish_or_edit_shared_original`, `admin_bulk_scope_is_atomic_and_replayable`, `shared_parent_forces_scope_for_new_and_existing_children`, `nonempty_parents_cannot_be_deleted`, `old_routes_do_not_bypass_school_scope`, `school_recipient_can_differ_from_creator_and_admin_school`, `invalid_or_stale_school_id_is_rejected`, `children_inherit_recipient_when_scope_changes`, `private_import_cannot_publish`, `rename_same_label_updates_only_selected_subject_id`.
+- [x] Chạy `npx vitest run supabase/tests/api/questionBank.test.ts supabase/tests/db/questionBankPermissions.test.ts --maxWorkers=2`; expected fail trên chức năng chưa có.
+- [x] Thực hiện CRUD và bulk chia sẻ transaction/lock theo cây, optimistic version và receipt. Danh sách trường nhận chỉ cấp admin, modal Trong trường bắt buộc chọn trường; thay sang System/Private xóa trường nhận trong dữ liệu. Teacher không chỉnh con của cha chung; admin giữ quyền sửa nội dung chung. Kiểm tra không rỗng/đã có bài nộp trước delete; không cascade xóa nội dung.
+- [x] Đồng bộ teacher_catalog, questions, Forms context/commit, ready, media/signed URL và import RPC cũ về helper quyền thống nhất. Route kiểu cũ chỉ ánh xạ cha khi duy nhất trong kho riêng; nếu mơ hồ trả lỗi yêu cầu chọn đúng cha, không gộp tên giữa chương trình/owner.
+- [x] Import trong từng màn: chương trình (Tên/Khối), chủ đề trong chương trình đã chọn, bộ đề trong ngữ cảnh cha với mẫu/preview/receipt hiện có. Không import âm thầm vào nhánh readonly hoặc nhánh khác trường.
+- [x] Chạy lại nhóm test mới cùng các suite topics/questions/forms/excel/images hiện có; expected pass. Commit `feat(bank): add protected management and scoped sharing`.
 
 ### Task 3 / NH-03: Hoàn thiện ba trang quản lý
 

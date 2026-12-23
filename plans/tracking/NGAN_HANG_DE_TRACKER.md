@@ -5,8 +5,8 @@ Kế hoạch: [Ngân hàng đề](../2026-12-23-plan-ngan-hang-de.md). Yêu cầ
 | Mã | Công việc | Phụ thuộc | Phụ trách | Trạng thái | Bằng chứng |
 |---|---|---|---|---|---|
 | NH-01 | Danh mục ba cấp, migration giữ ID/lịch sử và read model | — | Codex | Hoàn tất cục bộ | 5/5 DB tests, typecheck; migration mới chỉ ở DB thử |
-| NH-02 | CRUD/API, quyền admin, chia sẻ kế thừa và Import | NH-01 | Codex | Đang làm | — |
-| NH-03 | Hoàn thiện ba trang quản lý, form/modal, chọn nhiều | NH-02 | Codex | Chưa làm | — |
+| NH-02 | CRUD/API, quyền admin, chia sẻ kế thừa và Import | NH-01 | Codex | Hoàn tất cục bộ | 199/199 API+DB tests, typecheck; replay/lock race RED→GREEN |
+| NH-03 | Hoàn thiện ba trang quản lý, form/modal, chọn nhiều | NH-02 | Codex | Đang làm | — |
 | NH-04 | Sao chép riêng → giao nhiệm vụ, danh mục học sinh và ảnh | NH-02, NH-03 | Codex | Chưa làm | — |
 | NH-05 | Công cụ tạo admin riêng, giữ lienpv/teacher | NH-02 | Codex | Chưa làm | Chưa có tài khoản admin; chưa tạo hoặc đổi quyền |
 | NH-06 | Review, test toàn bộ, triển khai và cập nhật tiến độ | NH-01–05 | Codex | Chưa làm | — |
