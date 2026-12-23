@@ -2,6 +2,8 @@
 
 Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đồng thời; Cloudflare Pages + Supabase, ưu tiên client.
 
+**Cập nhật 23/12 — Menu giáo viên:** Đã online đủ 7 nhóm/19 mục theo thứ tự đã chốt; accordion mặc định Hoạt động giảng dạy và menu trượt ở màn hình <=1000px. Năm mục chưa có chức năng để trang trống theo quyết định chủ dự án. Web 136/136, typecheck/Pages build và Chrome trên tài nguyên production ở 4 kích thước đạt. Ghi chú GV-02 trong workbook đã cập nhật, không đổi trạng thái các chức năng chưa hoàn thành. [Bằng chứng](reviews/TEACHER_MENU_20261223.md).
+
 ## Cách dùng
 
 - [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).
