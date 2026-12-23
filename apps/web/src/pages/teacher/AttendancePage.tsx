@@ -59,7 +59,7 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
   const node=grid.current;if(!node)return;
   const table=node.querySelector('table'),column=node.querySelector<HTMLElement>('thead .attendance-grid-preview'),elevation=node.querySelector<HTMLElement>('.attendance-preview-elevation');
   if(!table||!column||!elevation)return;
-  function update(){const bounds=column!.getBoundingClientRect();elevation!.style.left=(bounds.left-node!.getBoundingClientRect().left-node!.clientLeft+node!.scrollLeft)+'px';elevation!.style.width=bounds.width+'px';elevation!.style.height=table!.offsetHeight+'px';}
+  function update(){const bounds=column!.getBoundingClientRect(),tableBounds=table!.getBoundingClientRect();elevation!.style.left=(bounds.left-node!.getBoundingClientRect().left-node!.clientLeft+node!.scrollLeft)+'px';elevation!.style.top=(bounds.top-tableBounds.top)+'px';elevation!.style.width=bounds.width+'px';elevation!.style.height=(tableBounds.bottom-bounds.top)+'px';}
   update();const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(update);observer?.observe(node);observer?.observe(table);node.addEventListener('scroll',update,{passive:true});
   return()=>{observer?.disconnect();node.removeEventListener('scroll',update);};
  },[classId,draft.day,draft.n,!!data,history.length]);
