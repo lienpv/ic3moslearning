@@ -1,14 +1,13 @@
 import {useEffect, useState} from 'react';
 import {apiFetch} from '../../lib/api';
 
-type Key = 'pin' | 'exam' | 'ai';
+type Key = 'exam' | 'ai';
 type Flags = Record<Key, boolean>;
 interface Configuration {
  school: Flags;
  classes: {id: string; name: string; preferences: Flags; effective: Flags}[];
 }
 const labels: Record<Key, string> = {
- pin: 'Yêu cầu học sinh nhập mã PIN',
  exam: 'Chế độ thi',
  ai: 'Trợ giúp với AI'
 };
@@ -64,7 +63,6 @@ export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
    {(fields??Object.keys(labels) as Key[]).map(key => {
     const examBlocksAi = key === 'ai' && settings.exam;
     const schoolOverrides = !!selectedClass && (
-     key === 'pin' && !config.school.pin ||
      key === 'exam' && config.school.exam ||
      key === 'ai' && !config.school.ai
     );

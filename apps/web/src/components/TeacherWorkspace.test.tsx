@@ -103,3 +103,9 @@ it('opens the existing exam and AI settings independently without writing config
  expect(await screen.findByRole('switch',{name:'Trợ giúp với AI'})).toBeTruthy();expect(screen.queryByRole('switch',{name:'Chế độ thi'})).toBeNull();
  expect(fetch.mock.calls.every(call=>call.length===1||!call[1]?.method||call[1]?.method==='GET')).toBe(true);
 });
+
+it('removes the obsolete PIN switch from general configuration',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.includes('/settings')?{school:{exam:false,ai:true},classes:[]}:catalog)));
+ render(<MemoryRouter initialEntries={['/giao-vien/cau-hinh']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ await screen.findByRole('switch',{name:'Chế độ thi'});expect(screen.queryByRole('switch',{name:'Yêu cầu học sinh nhập mã PIN'})).toBeNull();expect(screen.getAllByRole('switch')).toHaveLength(2);
+});

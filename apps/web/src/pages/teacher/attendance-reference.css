@@ -1,13 +1,13 @@
 /* Attendance grid dimensions and colors follow legacy teacher/Index.html, lines 67–91. */
 .attendance-reference{gap:12px;min-width:0}
 .attendance-reference-toolbar{margin-bottom:2px}
-.attendance-reference-toolbar .regular-lock{margin-left:auto;border:0;background:transparent;padding-right:0}
+.attendance-reference-toolbar .regular-lock{margin-left:6px;border:0;background:transparent;padding:0;align-self:end}
 .attendance-reference-toolbar .regular-lock input{min-height:0;width:16px;height:16px;padding:0}
 .attendance-session-info{display:flex;align-items:center;justify-content:flex-end;gap:5px;color:#6b778c;font-size:12px;min-height:24px}
 .attendance-session-info button{height:auto;padding:3px 6px;font-size:12px}
 .attendance-copy-notice,.attendance-makeup-notice{margin:0;padding:9px 12px;border:1px solid #b6dbea;border-radius:6px;background:#e7f4fb;color:#24536e;font-size:12px;line-height:1.6}
 .attendance-makeup-notice{background:#fff6dc;color:#7e631b;border-color:#f0dfa6}
-.attendance-grid-wrap{max-width:100%;overflow-x:auto;border:1px solid #e1e7f0;border-radius:10px;background:#fff;scrollbar-width:thin;overscroll-behavior-x:contain}
+.attendance-grid-wrap{position:relative;max-width:100%;overflow-x:auto;border:1px solid #e1e7f0;border-radius:10px;background:#fff;scrollbar-width:thin;overscroll-behavior-x:contain}
 .attendance-grid-wrap:focus-visible{outline:2px solid #8bb6ff;outline-offset:2px}
 .attendance-grid{--attendance-editor-width:170px;--attendance-preview-width:58px;border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;margin:0;font-size:13px}
 .attendance-grid th,.attendance-grid td{box-sizing:border-box;padding:6px 8px;border-bottom:1px solid #e9eef6;white-space:nowrap;text-align:center;background:var(--attendance-row-background,#fff);vertical-align:middle}
@@ -35,7 +35,7 @@
 .attendance-grid [data-cell=none]{color:#b4bccb;font-weight:400}
 .attendance-grid [data-cell=unknown]{color:#b58105}
 .attendance-grid [data-cell=off]{color:#343a40;font-weight:650}
-.attendance-grid .attendance-grid-preview{position:sticky;right:var(--attendance-editor-width);z-index:2;width:var(--attendance-preview-width);min-width:var(--attendance-preview-width);max-width:var(--attendance-preview-width);padding-left:2px;padding-right:2px;border-left:1px solid #e6ebf3;box-shadow:-4px 0 7px #0002}
+.attendance-grid .attendance-grid-preview{position:sticky;right:var(--attendance-editor-width);z-index:2;width:var(--attendance-preview-width);min-width:var(--attendance-preview-width);max-width:var(--attendance-preview-width);padding-left:2px;padding-right:2px;border-left:1px solid #e6ebf3;box-shadow:none}
 .attendance-grid thead .attendance-grid-preview{z-index:3;background:#f1f5fb;color:#44526b;font-weight:600}
 .attendance-grid-preview>small,.attendance-session-title>small{display:block;font-size:12px;font-weight:400;color:#6b778c;margin-top:3px}
 .attendance-grid .attendance-grid-makeup{font-size:11px;font-weight:600;color:#8a6d0b;background:#fff3cd;border-radius:99px;padding:1px 4px;display:inline-block;margin-top:3px;max-width:100%;white-space:normal}
@@ -97,3 +97,11 @@
  .attendance-grid-fields{gap:2px}.attendance-grid-fields input[type=date]{width:96px;font-size:10px}
  .attendance-grid-fields>label{gap:2px;font-size:11px}.attendance-grid-fields input[type=checkbox]{width:12px;height:12px}
 }
+
+.attendance-preview-elevation{position:absolute;top:0;z-index:4;pointer-events:none;background:transparent;box-shadow:-3px 0 5px -3px #1f314e3d,3px 0 5px -3px #1f314e3d}
+.attendance-reference-toolbar input[type=date],.attendance-reference-toolbar select{font-weight:400}
+.attendance-reference :is(input:not([type=checkbox]),select):focus{outline:none;border-color:#7e9cdb;box-shadow:0 0 0 2px #315ee81a}
+.attendance-reference input[type=checkbox]:focus-visible{outline:2px solid #7e9cdb;outline-offset:2px}
+.attendance-leave{display:inline-flex;align-items:center;justify-content:center;gap:3px;font:inherit;font-size:11px;white-space:nowrap;padding:4px}
+.attendance-grid-person{gap:7px}
+@media(max-width:600px){.attendance-reference-toolbar .regular-lock{flex:0 1 auto;margin-left:0}.attendance-leave{font-size:10px;gap:2px;padding:3px}.attendance-grid-person{gap:5px}}

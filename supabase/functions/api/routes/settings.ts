@@ -13,7 +13,7 @@ export function registerSettings(app:Hono,db:ApiDb){
  app.put('/api/teacher/settings',async c=>{
   const token=await session(c),{classId,key,enabled}=await readTeacherBody(c);
   if((classId!==null&&(typeof classId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(classId)))||
-   typeof key!=='string'||!['pin','exam','ai'].includes(key)||typeof enabled!=='boolean')throw new ApiError(400,'Cấu hình chưa hợp lệ.');
+   typeof key!=='string'||!['exam','ai'].includes(key)||typeof enabled!=='boolean')throw new ApiError(400,'Cấu hình chưa hợp lệ.');
   return c.json(await db.rpc('teacher_settings_change',{p_token_hash:token,p_class_id:classId,p_key:key,p_enabled:enabled}));
  });
  app.get('/api/student/runtime-config',async c=>c.json(await db.rpc('student_learning_policy',{p_token_hash:await session(c)})));

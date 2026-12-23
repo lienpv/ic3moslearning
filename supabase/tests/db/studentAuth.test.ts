@@ -22,12 +22,13 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{
  await pool.query('delete from public.app_sessions where user_id in(select id from public.users where school_id=$1) or student_id in(select s.id from public.students s join public.classes c on c.id=s.class_id where c.school_id=$1)',[school]);
+ await pool.query('delete from public.attendance_sessions where class_id in(select id from public.classes where school_id=$1)',[school]);
  await pool.query('delete from public.resource_revisions where school_id=$1',[school]);await pool.query('delete from public.classes where school_id=$1',[school]);await pool.query('delete from public.users where school_id=$1',[school]);await pool.query('delete from public.schools where id=$1',[school]);await pool.end();
 });
 it('publishes names only and enforces the database rate limit before checking the correct PIN',async()=>{
  const roster=await app.request(`/api/public/classes/${cls}/students`);expect(roster.status).toBe(200);
  const rosterValue=await roster.json();expect(rosterValue.status).toBe('open');expect(rosterValue.students).toHaveLength(1);
- const value=JSON.stringify(rosterValue);expect(value).not.toMatch(/pin|hash|note|PRIVATE_NOTE/i);expect(value).toContain('Học sinh thử');
+ const value=JSON.stringify(rosterValue);expect(value).not.toMatch(/pinHash|pin_hash|note|PRIVATE_NOTE/i);expect(value).toContain('Học sinh thử');
  for(let n=0;n<5;n++)expect((await send('/api/student/login',{studentId:student,pin:'9999'})).status).toBe(401);
  expect((await send('/api/student/login',{studentId:student,pin:'0012'})).status).toBe(429);
  expect((await send('/api/student/login',{studentId:student.toUpperCase(),pin:'0012'})).status).toBe(429);
@@ -45,7 +46,7 @@ it('requires current attendance for locked classes in both the public roster and
  let session='';
  try{
   const pending=await app.request(`/api/public/classes/${cls}/students`);
-  expect(await pending.json()).toEqual({status:'chua',students:[]});
+  expect(await pending.json()).toEqual({status:'chua',students:[],pinRequired:false});
   session=(await pool.query("insert into public.attendance_sessions(class_id,day,n,slot,periods,source,saved_at)values($1,$2,1,'S1',1,'web',clock_timestamp())returning id",[cls,today])).rows[0].id;
   expect((await send('/api/student/login',{studentId:target,pin:targetPin})).status).toBe(200);
   await pool.query("insert into public.attendance_marks(session_id,student_id,status)values($1,$2,'absent')",[session,target]);
@@ -117,25 +118,15 @@ it('applies school and class settings independently and restores preferences aft
  await set('exam',false,cls);expect((await effective(cls)).ai).toBe(true);
  await set('ai',false,cls);await set('ai',false);await set('ai',true);
  expect((await effective(cls)).ai).toBe(false);
- expect((await set('pin',false,cls,foreignCookie)).status).toBe(403);
- const studentId=(await pool.query("insert into public.students(class_id,full_name,name_key) values($1,'Roster test','roster-test')returning id",[cls])).rows[0].id;
- expect((await send('/api/student/login',{studentId})).status).toBe(401);
- await set('pin',false,otherClass);await set('pin',false);
- const opened=await send('/api/student/login',{studentId});expect(opened.status).toBe(200);
- const cookie=opened.headers.get('set-cookie')!;
- expect(await(await app.request('/api/student/runtime-config',{headers:{Cookie:cookie}})).json()).toEqual({pin:false,exam:false,ai:false});
- expect((await(await app.request('/api/public/classes/'+cls+'/students')).json()).pinRequired).toBe(false);
- await set('pin',true);
- expect((await app.request('/api/auth/me',{headers:{Cookie:cookie}})).status).toBe(401);
- expect((await send('/api/student/login',{studentId})).status).toBe(401);
- expect((await effective(otherClass)).pin).toBe(false);
- await set('pin',false,cls);await pool.query('update public.classes set locked=true where id=$1',[cls]);
- expect((await send('/api/student/login',{studentId})).status).toBe(401);
+ expect((await set('exam',false,cls,foreignCookie)).status).toBe(403);
+ expect((await set('pin',false)).status).toBe(400);
+ expect((await settings()).school).not.toHaveProperty('pin');
 });
 
 it('keeps teacher and student cookies independent in the same browser',async()=>{
- const classId=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked,require_pin) select school_id,teacher_id,khoi,'4.TABS',false,false from public.classes where id=$1 returning id",[cls])).rows[0].id;
+ const classId=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked,require_pin) select school_id,teacher_id,khoi,'4.TABS',true,false from public.classes where id=$1 returning id",[cls])).rows[0].id;
  const id=(await pool.query("insert into public.students(class_id,full_name,name_key)values($1,'Two tab student','two-tabs')returning id",[classId])).rows[0].id;
+ await pool.query("insert into public.attendance_sessions(class_id,day,n,slot,periods,source,saved_at)values($1,(now() at time zone 'Asia/Ho_Chi_Minh')::date,1,'S1',1,'web',clock_timestamp())",[classId]);
  const login=await send('/api/student/login',{studentId:id});
  expect(login.status).toBe(200);
  const studentCookie=login.headers.get('set-cookie')!.split(';')[0];
@@ -159,4 +150,34 @@ it('keeps teacher and student cookies independent in the same browser',async()=>
  await app.request('/api/auth/logout',{method:'POST',headers:{Origin:origin,Cookie:next,'X-Session-Role':'student'}});
  expect((await me('teacher',next)).status).toBe(200);
  expect((await me('student',next)).status).toBe(401);
+});
+
+it('uses attendance mode as the single PIN policy and enforces both choices on direct login',async()=>{
+ const username=(await pool.query('select username from public.users where id=(select teacher_id from public.classes where id=$1)',[cls])).rows[0].username;
+ teacherCookie=(await send('/api/auth/login',{username,password:'temporary-test'})).headers.get('set-cookie')!;
+ const modeClass=(await pool.query("insert into public.classes(school_id,teacher_id,khoi,name,locked,require_pin) select school_id,teacher_id,khoi,'4.MODE',false,false from public.classes where id=$1 returning id",[cls])).rows[0].id;
+ await pool.query('update public.schools set require_pin=false where id=$1',[school]);
+ const pinHash=await hashSecret('0025',pepper),present=(await pool.query("insert into public.students(class_id,full_name,name_key,pin_hash) values($1,'Mode present','mode-present',$2) returning id",[modeClass,pinHash])).rows[0].id,absent=(await pool.query("insert into public.students(class_id,full_name,name_key,pin_hash) values($1,'Mode absent','mode-absent',$2) returning id",[modeClass,pinHash])).rows[0].id;
+ const roster=async()=>await(await app.request('/api/public/classes/'+modeClass+'/students')).json();
+ const toggle=(locked:boolean,auth=teacherCookie)=>app.request('/api/teacher/classes/'+modeClass,{method:'PUT',headers:{Origin:origin,Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify({locked})});
+ expect((await roster()).pinRequired).toBe(true);
+ expect((await send('/api/student/login',{studentId:present})).status).toBe(401);
+ expect((await send('/api/student/login',{studentId:present,pin:'1111'})).status).toBe(401);
+ expect((await send('/api/student/login',{studentId:present,pin:'0025'})).status).toBe(200);
+ expect((await toggle(true,foreignCookie)).status).toBe(403);expect((await toggle(true)).status).toBe(204);
+ expect(await roster()).toMatchObject({status:'chua',pinRequired:false,students:[]});
+ expect((await send('/api/student/login',{studentId:present})).status).toBe(401);
+ expect((await send('/api/student/login',{studentId:present,pin:'0025'})).status).toBe(401);
+ const session=(await pool.query("insert into public.attendance_sessions(class_id,day,n,slot,periods,source,saved_at)values($1,(now() at time zone 'Asia/Ho_Chi_Minh')::date,1,'S1',1,'web',clock_timestamp())returning id",[modeClass])).rows[0].id;
+ await pool.query("insert into public.attendance_marks(session_id,student_id,status)values($1,$2,'absent')",[session,absent]);
+ expect((await roster()).students.map((student:{id:string})=>student.id)).toEqual([present]);
+ expect((await send('/api/student/login',{studentId:absent})).status).toBe(401);
+ const opened=await send('/api/student/login',{studentId:present});expect(opened.status).toBe(200);const cookie=opened.headers.get('set-cookie')!;
+ expect((await app.request('/api/auth/me',{headers:{Cookie:cookie}})).status).toBe(200);
+ expect((await toggle(false)).status).toBe(204);expect((await roster()).pinRequired).toBe(true);expect((await roster()).students).toHaveLength(2);
+ expect((await app.request('/api/auth/me',{headers:{Cookie:cookie}})).status).toBe(401);
+ expect((await app.request('/api/student/runtime-config',{headers:{Cookie:cookie}})).status).toBe(401);
+ await pool.query('delete from public.login_attempts where subject=$1',['student:'+present]);
+ expect((await send('/api/student/login',{studentId:present})).status).toBe(401);
+ expect((await send('/api/student/login',{studentId:present,pin:'0025'})).status).toBe(200);
 });

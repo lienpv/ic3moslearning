@@ -192,3 +192,9 @@ it('initializes the copied draft correctly when React StrictMode repeats mount e
  mockFetch();render(<React.StrictMode><AttendancePage classes={classes}/></React.StrictMode>);await screen.findByRole('button',{name:'Lưu điểm danh'});
  expect(screen.getByText(/Đã chép danh sách vắng từ buổi S1/)).toBeTruthy();expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh vắng'})).toHaveProperty('checked',false);expect(screen.getByLabelText('Số tiết')).toHaveProperty('value','2');
 });
+
+it('groups and naturally orders classes and saves the attendance login checkbox for its own class',async()=>{
+ const requests=mockFetch();render(<AttendancePage classes={[{...classes[0],id:'4-10',name:'4.10'},{...classes[0],id:'3-2',grade:3,name:'3.2'},classes[0]]}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ const select=screen.getByRole('combobox',{name:'Lớp điểm danh'});expect(within(select).getAllByRole('group').map(value=>value.getAttribute('label'))).toEqual(['Khối 3','Khối 4']);expect(within(select).getAllByRole('option').map(value=>value.textContent)).toEqual(['— Chọn lớp —','3.2','4.2','4.10']);
+ fireEvent.click(screen.getByRole('checkbox',{name:'Đăng nhập theo điểm danh'}));await waitFor(()=>expect(requests.some(value=>value.body&&JSON.parse(value.body).locked===false)).toBe(true));
+});
