@@ -1,163 +1,144 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {UserRoundX} from 'lucide-react';
 import {apiFetch,ApiError} from '../../lib/api';
-import {attState,isActive,type Period} from '../../../../../packages/shared/src/periods';
+import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 import type {TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {useAutoClass} from '../../lib/useAutoClass';
-import {useEditorConfirm} from './components/EditorDialog';
+import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
 import {Button} from '../../components/ui/button';
+import {attendanceCell,attendanceCounts,compareSessions,displayDay,displayTime,draftCell,editAttendanceDraft,newAttendanceDraft,previousDay,todayVN,type AttendanceData,type AttendanceDraft,type AttendanceSession,type AttendanceStudent} from './attendanceModel';
 import './regular-attendance.css';
-
-interface Student{id:string;fullName:string;periods:Period[]}
-interface AttendanceSession{id:string;day:string;n:number;slot:SlotCode|'';periods:1|2;makeUpFor:string|null;absent:string[];unknown:string[];source:'web'|'import';savedAt:number}
-interface AttendanceData{locked:boolean;students:Student[];sessions:AttendanceSession[]}
-interface Props{classes:TeacherClass[];onAddStudent?:(classId:string)=>void}
-interface Supplement{studentId:string;from:string}
-const todayVN=()=>new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
-const previousDay=(day:string)=>{const date=new Date(day+'T00:00:00Z');date.setUTCDate(date.getUTCDate()-1);return date.toISOString().slice(0,10);};
-const displayDay=(day:string)=>day?`${day.slice(8,10)}/${day.slice(5,7)}`:'';
-const emptyData:AttendanceData={locked:true,students:[],sessions:[]};
-
-export default function AttendancePage({classes,onAddStudent}:Props){
+import './attendance-reference.css';
+interface Props{classes:TeacherClass[];onAddStudent?:(classId:string,day:string)=>void;revision?:number;storageKey?:string;notes?:Record<string,string>}
+function Counts({counts}:{counts:{present:number;absent:number;off:number}}){return <span className="attendance-counts" aria-label={'Có mặt '+counts.present+', Vắng '+counts.absent+(counts.off?', Nghỉ học '+counts.off:'')}><b>{counts.present}</b><span> · </span><b>{counts.absent}</b>{counts.off>0&&<><span> · </span><b>{counts.off}</b></>}</span>;}
+export default function AttendancePage({classes,onAddStudent,revision=0,storageKey='',notes={}}:Props){
  const {ask,confirmation}=useEditorConfirm();
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(classes[0]?.id||''),[data,setData]=useState<AttendanceData|null>(null);
- const [selectedN,setSelectedN]=useState(0),[slot,setSlot]=useState<SlotCode|''>(''),[periods,setPeriods]=useState<1|2>(1);
- const [makeUpFor,setMakeUpFor]=useState<string|null>(null),[present,setPresent]=useState<Record<string,boolean>>({});
- const [off,setOff]=useState<string[]>([]),[supplement,setSupplement]=useState<Supplement[]>([]);
- const [error,setError]=useState(''),[autoError,setAutoError]=useState(''),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false);
- const frozen=saving||uncertain;
- const request=useRef<{payload:string;id:string}|null>(null),manualClass=useRef(false),selectedNRef=useRef(selectedN),loadGeneration=useRef(0),rosterDayRef=useRef(day);
- rosterDayRef.current=makeUpFor??day;
- selectedNRef.current=selectedN;
- const onAutoError=useCallback((message:string|null)=>setAutoError(message||''),[]);
- const autoClass=useAutoClass(onAutoError);
+ const prefix='ic3.attendance.'+storageKey;
+ const [classId,setClassId]=useState(()=>{try{const saved=localStorage.getItem(prefix+'.class');if(classes.some(cls=>cls.id===saved))return saved!;}catch{}return classes[0]?.id||'';});
+ const [snapshot,setSnapshot]=useState<{classId:string;value:AttendanceData}|null>(null);
+ const data=snapshot?.classId===classId?snapshot.value:null;
+ const preferredPeriods=useCallback(()=>{try{return localStorage.getItem(prefix+'.periods.'+classId)==='1'?1:2;}catch{return 2;}},[prefix,classId]);
+ const [draft,setDraft]=useState<AttendanceDraft>(()=>newAttendanceDraft(null,todayVN()));
+ const [dirty,setDirty]=useState(false),[error,setError]=useState(''),[autoError,setAutoError]=useState(''),[message,setMessage]=useState(''),[loadError,setLoadError]=useState(false);
+ const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false);
+ const [returnError,setReturnError]=useState('');
+ const [returning,setReturning]=useState<{student:AttendanceStudent;day:string}|null>(null);
+ const frozen=saving||uncertain,disabled=frozen||loading;
+ const request=useRef<{payload:string;id:string}|null>(null),generation=useRef(0),owner=useRef(''),loadedOwner=useRef(''),manualClass=useRef(false),draftRef=useRef(draft),grid=useRef<HTMLDivElement>(null);
+ draftRef.current=draft;
+ const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]),autoClass=useAutoClass(onAutoError);
  const load=useCallback(async()=>{
-  if(!classId){setData(emptyData);return;}
-  const generation=++loadGeneration.current;setLoading(true);setError('');
-  try{
-   const response=await apiFetch<AttendanceData>(`/api/teacher/classes/${classId}/attendance`);if(generation!==loadGeneration.current)return;setData(response);
-   if(selectedNRef.current===0)setPresent(Object.fromEntries(response.students.map(student=>[student.id,isActive(student.periods,rosterDayRef.current)])));
-  }
-  catch(e){if(generation!==loadGeneration.current)return;setData(null);setError(e instanceof Error?e.message:'Chưa tải được dữ liệu điểm danh.');}
-  finally{if(generation===loadGeneration.current)setLoading(false);}
- },[classId,day]);
- useEffect(()=>{setData(null);setSelectedN(0);setSlot('');setPeriods(1);setMakeUpFor(null);setPresent({});setOff([]);setSupplement([]);request.current=null;void load();return()=>{loadGeneration.current++;};},[day,classId,load]);
- useEffect(()=>{if(!frozen&&!manualClass.current&&autoClass&&classes.some(value=>value.name===autoClass))setClassId(classes.find(value=>value.name===autoClass)!.id);},[autoClass,classes,frozen]);
- const sessions=useMemo(()=>data?.sessions.filter(value=>value.day===day).sort((a,b)=>a.n-b.n)||[],[data,day]);
- const selected=sessions.find(value=>value.n===selectedN)||null;
- const totalPeriods=sessions.reduce((sum,value)=>sum+value.periods,0);
- const rows=data?.students||[],rosterDay=makeUpFor??day;
- const editorRows=makeUpFor!==null?rows.filter(student=>!!makeUpFor&&isActive(student.periods,makeUpFor)):rows;
- function changeMakeUp(value:string|null){setMakeUpFor(value);setPresent(Object.fromEntries(rows.map(student=>[student.id,!!(value??day)&&isActive(student.periods,value??day)])));setOff([]);setSupplement([]);setError('');}
-
-
- function selectSession(session:AttendanceSession){
-  setSelectedN(session.n);setSlot(session.slot);setPeriods(session.periods);setMakeUpFor(session.makeUpFor);
-  const absent=new Set(session.absent),unknown=new Set(session.unknown);
-  setPresent(Object.fromEntries(rows.map(student=>[student.id,isActive(student.periods,session.makeUpFor??day)&&!absent.has(student.id)&&!unknown.has(student.id)])));
-  setOff([]);setSupplement([]);request.current=null;setError('');
- }
- function startNew(){
-  setSelectedN(0);setSlot('');setPeriods(1);setMakeUpFor(null);
-  setPresent(Object.fromEntries(rows.map(student=>[student.id,isActive(student.periods,day)])));
-  setOff([]);setSupplement([]);request.current=null;setError('');
- }
- function cell(student:Student,session:AttendanceSession){
-  const state=attState(student.periods,session.makeUpFor??session.day).state;
-  if(state!=='on')return {value:'none',label:'–'};
-  if(session.absent.includes(student.id))return {value:'absent',label:'v'};
-  if(session.unknown.includes(student.id))return {value:'none',label:'–'};
-  return {value:'present',label:'x'};
- }
+  if(!classId){setLoading(false);setError('');return null;}
+  const sequence=++generation.current;setLoading(true);setError('');setLoadError(false);
+  try{const value=await apiFetch<AttendanceData>('/api/teacher/classes/'+classId+'/attendance');if(sequence!==generation.current)return null;loadedOwner.current=classId;setSnapshot({classId,value});return value;}
+  catch(e){if(sequence===generation.current){setError(e instanceof Error?e.message:'Chưa tải được điểm danh.');setLoadError(true);}return null;}
+  finally{if(sequence===generation.current)setLoading(false);}
+ },[classId]);
+ useEffect(()=>{
+  const sameClass=owner.current===classId&&loadedOwner.current===classId;owner.current=classId;
+  if(!sameClass){setDraft(newAttendanceDraft(null,draftRef.current.day,preferredPeriods()));setDirty(false);setMessage('');setUncertain(false);request.current=null;}
+  void load().then(value=>{if(!value)return;setDraft(current=>{
+   if(!sameClass)return newAttendanceDraft(value,current.day,preferredPeriods());
+   const present={...current.present};for(const student of value.students)if(!(student.id in present))present[student.id]=isActive(student.periods,current.makeUpFor||current.day);
+   return {...current,present};
+  });});
+  return()=>{generation.current++;};
+ },[classId,revision,load,preferredPeriods]);
+ useEffect(()=>{if(!disabled&&!dirty&&!manualClass.current&&autoClass){const cls=classes.find(value=>value.name===autoClass);if(cls)setClassId(cls.id);}},[autoClass,classes,disabled,dirty]);
+ useEffect(()=>{try{if(classId)localStorage.setItem(prefix+'.class',classId);}catch{}},[classId,prefix]);
+ useEffect(()=>{if(!dirty&&!uncertain)return;const warn=(event:BeforeUnloadEvent)=>event.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,uncertain]);
+ useLayoutEffect(()=>{if(grid.current)grid.current.scrollLeft=grid.current.scrollWidth;},[classId,draft.day,draft.n,!!data]);
+ const students=data?.students??[],allSessions=useMemo(()=>[...(data?.sessions??[])].sort(compareSessions),[data]);
+ const selected=allSessions.find(session=>session.day===draft.day&&session.n===draft.n)??null;
+ const history=allSessions.filter(session=>session.id!==selected?.id);
+ const totalPeriods=allSessions.reduce((sum,session)=>sum+session.periods,0),referenceDay=draft.makeUpFor||draft.day;
+ const counts=attendanceCounts(students,student=>draftCell(student,draft));
+ async function guard(){return !dirty||await ask('Có thay đổi chưa lưu. Bỏ các thay đổi này?','Bỏ thay đổi');}
+ function replace(next:AttendanceDraft){setDraft(next);setDirty(false);setError('');setMessage('');request.current=null;}
+ function change(edit:(current:AttendanceDraft)=>AttendanceDraft){setDraft(edit);setDirty(true);setMessage('');setError('');}
+ async function changeDay(day:string){if(!day||day===draft.day||!await guard())return;replace(newAttendanceDraft(data,day,preferredPeriods()));}
+ async function changeClass(value:string){if(value===classId||!await guard())return;manualClass.current=true;setClassId(value);}
+ async function selectSession(session:AttendanceSession){if(data&&await guard())replace(editAttendanceDraft(data,session));}
+ async function startNew(){if(await guard())replace(newAttendanceDraft(data,draft.day,preferredPeriods()));}
+ function togglePresent(studentId:string){change(current=>({...current,present:{...current.present,[studentId]:!current.present[studentId]},unknown:current.unknown.filter(id=>id!==studentId)}));}
+ function toggleLeave(studentId:string){change(current=>{const leave=!current.off.includes(studentId);return {...current,off:leave?[...current.off,studentId]:current.off.filter(id=>id!==studentId),present:{...current.present,[studentId]:!leave},unknown:current.unknown.filter(id=>id!==studentId)};});}
+ function changeMakeUp(value:string|null){change(current=>{
+  if(value===null&&current.n===0){const next=newAttendanceDraft(data,current.day,current.periods);return {...current,makeUpFor:null,present:next.present,copiedFrom:next.copiedFrom,off:[],supplement:[],unknown:[]};}
+  return {...current,makeUpFor:value,present:Object.fromEntries(students.map(student=>[student.id,isActive(student.periods,value||current.day)])),off:[],supplement:[],unknown:[],copiedFrom:''};
+ });}
  async function toggleLock(){
-  if(!data||!classId)return;
-  setSaving(true);setError('');
-  try{await apiFetch(`/api/teacher/classes/${classId}`,{method:'PUT',body:JSON.stringify({locked:!data.locked})});setData({...data,locked:!data.locked});}
-  catch(e){setError(e instanceof Error?e.message:'Chưa đổi được trạng thái khóa lớp.');}
-  finally{setSaving(false);}
+  if(!data)return;setSaving(true);setError('');
+  try{await apiFetch('/api/teacher/classes/'+classId,{method:'PUT',body:JSON.stringify({locked:!data.locked})});setSnapshot({classId,value:{...data,locked:!data.locked}});}
+  catch(e){setError(e instanceof Error?e.message:'Chưa đổi được trạng thái khóa lớp.');}finally{setSaving(false);}
  }
  async function save(){
-  if(!classId)return;
-  if(makeUpFor!==null&&(!makeUpFor||makeUpFor>=day)){setError('Hãy chọn ngày được học bù trước ngày điểm danh.');return;}
-  const active=rows.filter(student=>isActive(student.periods,rosterDay));
-  const absent=active.filter(student=>!present[student.id]&&!off.includes(student.id)).map(student=>student.id);
-  const payload={day,n:selectedN,slot,periods,makeUpFor,absent,off,supplement};
-  const fingerprint=JSON.stringify(payload);
-  if(!request.current||request.current.payload!==fingerprint)request.current={payload:fingerprint,id:crypto.randomUUID()};
-  setSaving(true);setError('');
+  if(!data||!classId)return;
+  if(draft.makeUpFor!==null&&(!draft.makeUpFor||draft.makeUpFor>=draft.day)){setError('Hãy chọn ngày được học bù trước ngày điểm danh.');return;}
+  if(draft.periods===2&&(draft.slot==='S5'||draft.slot==='C3')){setError('Hai tiết liền nhau không thể bắt đầu ở tiết '+draft.slot+'. Hãy đổi Số tiết hoặc Tiết bắt đầu.');return;}
+  if(draft.off.length&&!await ask('Cho '+draft.off.length+' học sinh nghỉ học từ ngày '+displayDay(draft.day)+'? '+students.filter(student=>draft.off.includes(student.id)).map(student=>student.fullName).join(', '),'Lưu'))return;
+  const absent=students.filter(student=>isActive(student.periods,referenceDay)&&!draft.present[student.id]&&!draft.off.includes(student.id)).map(student=>student.id);
+  const payload={day:draft.day,n:draft.n,slot:draft.slot,periods:draft.periods,makeUpFor:draft.makeUpFor,absent,off:draft.off,supplement:draft.supplement};
+  const fingerprint=JSON.stringify(payload);if(!request.current||request.current.payload!==fingerprint)request.current={payload:fingerprint,id:crypto.randomUUID()};
+  setSaving(true);setError('');setMessage('');
   try{
-   const result=await apiFetch<{n:number}|null>(`/api/teacher/classes/${classId}/attendance`,{method:'PUT',body:JSON.stringify({...payload,requestId:request.current.id})});
-   if(result?.n){setSelectedN(result.n);selectedNRef.current=result.n;}setUncertain(false);request.current=null;setOff([]);setSupplement([]);await load();
+   const result=await apiFetch<{n:number;sessions?:AttendanceSession[]}|null>('/api/teacher/classes/'+classId+'/attendance',{method:'PUT',body:JSON.stringify({...payload,requestId:request.current.id})});
+   setUncertain(false);request.current=null;setDirty(false);
+   if(result?.n)setDraft(current=>({...current,n:result.n,off:[],supplement:[]}));
+   try{localStorage.setItem(prefix+'.periods.'+classId,String(draft.periods));}catch{}
+   const refreshed=await load();if(refreshed){replace(newAttendanceDraft(refreshed,draft.day,draft.periods));setMessage('Đã lưu lúc '+displayTime(Date.now()));}
   }catch(e){setUncertain(!(e instanceof ApiError)||e.status===0||e.status>=500||e.status===429);setError(e instanceof Error?e.message:'Chưa lưu được điểm danh.');}
   finally{setSaving(false);}
  }
- function leave(studentId:string){
-  setOff(value=>value.includes(studentId)?value:[...value,studentId]);
-  setPresent(value=>({...value,[studentId]:false}));
- }
- async function returnStudent(studentId:string){
-  setSaving(true);setError('');
-  try{await apiFetch(`/api/teacher/classes/${classId}/attendance/return`,{method:'POST',body:JSON.stringify({studentId,day})});await load();}
-  catch(e){setError(e instanceof Error?e.message:'Chưa ghi nhận được ngày học lại.');}
-  finally{setSaving(false);}
- }
- function addSupplement(studentId:string,from:string){
-  setSupplement(value=>[...value.filter(item=>item.studentId!==studentId),{studentId,from}]);
+ async function openReturn(student:AttendanceStudent){if(await guard()){setReturnError('');setReturning({student,day:draft.day});}}
+ async function returnStudent(){
+  if(!returning?.day)return;setSaving(true);setReturnError('');
+  try{await apiFetch('/api/teacher/classes/'+classId+'/attendance/return',{method:'POST',body:JSON.stringify({studentId:returning.student.id,day:returning.day})});setReturning(null);const refreshed=await load();if(refreshed){replace(selected?editAttendanceDraft(refreshed,selected):newAttendanceDraft(refreshed,draft.day,preferredPeriods()));setMessage('Đã cho học lại.');}}
+  catch(e){setReturnError(e instanceof Error?e.message:'Chưa ghi nhận được ngày học lại.');}finally{setSaving(false);}
  }
  async function deleteSession(){
-  if(!selected||!await ask('Xóa buổi điểm danh này?','Xóa buổi'))return;
+  if(!selected||!await ask('Xóa buổi '+(selected.slot||selected.n)+' ('+selected.periods+' tiết) ngày '+displayDay(selected.day)+'?','Xóa buổi'))return;
   setSaving(true);setError('');
-  try{await apiFetch(`/api/teacher/classes/${classId}/attendance/${selected.id}`,{method:'DELETE'});startNew();await load();}
-  catch(e){setError(e instanceof Error?e.message:'Chưa xóa được buổi điểm danh.');}
-  finally{setSaving(false);}
+  try{await apiFetch('/api/teacher/classes/'+classId+'/attendance/'+selected.id,{method:'DELETE'});const refreshed=await load();if(refreshed)replace(newAttendanceDraft(refreshed,draft.day,preferredPeriods()));}
+  catch(e){setError(e instanceof Error?e.message:'Chưa xóa được buổi điểm danh.');}finally{setSaving(false);}
  }
-
- return <section className="regular-page regular-attendance">
-  <div className="regular-toolbar">
-   <label>Ngày<input aria-label="Ngày điểm danh" type="date" value={day} disabled={frozen} onChange={event=>setDay(event.target.value)}/></label>
-   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>{manualClass.current=true;setClassId(event.target.value);}}>{classes.map(value=><option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
-   <label className="regular-lock"><input aria-label="Khóa danh sách" type="checkbox" checked={data?.locked??true} disabled={!data||frozen} onChange={()=>void toggleLock()}/>Khóa danh sách</label>
+ const info=selected?(selected.source==='import'?'Nhập từ file điểm danh cũ':'Đã lưu lúc '+displayTime(selected.savedAt)):'';
+ return <section className="regular-page attendance-reference">
+  <div className="regular-toolbar attendance-reference-toolbar">
+   <label>Ngày<input aria-label="Ngày điểm danh" type="date" value={draft.day} disabled={frozen} onChange={event=>void changeDay(event.target.value)}/></label>
+   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(classes.map(cls=>cls.grade))].sort().map(grade=><optgroup key={grade} label={'Khối '+grade}>{classes.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{cls.name}</option>)}</optgroup>)}</select></label>
+   {classId&&<label className="regular-lock"><input aria-label="Khóa danh sách" type="checkbox" checked={data?.locked??true} disabled={!data||disabled} onChange={()=>void toggleLock()}/>Khóa danh sách</label>}
   </div>
-  {error&&<p role="alert" className="form-error">{error}</p>}
+  {error&&<p role="alert" className="form-error">{error}{loadError&&classId&&<Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void load().then(value=>{if(value)replace(newAttendanceDraft(value,draft.day,preferredPeriods()));})}>Tải lại</Button>}</p>}
   {autoError&&<p role="alert" className="form-error">Chưa thể tự chọn lớp: {autoError}</p>}
   {loading&&!data&&<p role="status">Đang tải điểm danh…</p>}
-  {data&&<div className="attendance-layout">
-   <section className="attendance-history">
-    <div className="attendance-summary"><strong>Số tiết lớp đã học: <span className="attendance-total">{totalPeriods} tiết</span></strong></div>
-    <div className="attendance-table-wrap"><table className="attendance-table">
-     <thead><tr><th className="attendance-number">STT</th><th className="attendance-name">Họ và tên</th>{sessions.map(session=><th key={session.id}><button className="attendance-session-title" type="button" disabled={frozen} onClick={()=>selectSession(session)} aria-label={`Sửa buổi ${session.n}, ${displayDay(session.day)}`}>
-      {displayDay(session.day)}<small>{session.periods} tiết · {session.slot||'chưa chọn tiết'}</small>{session.makeUpFor&&<small>Bù {displayDay(session.makeUpFor)}</small>}
-     </button></th>)}</tr></thead>
-     <tbody>{rows.map((student,index)=><tr key={student.id}><td className="attendance-number">{index+1}</td><th scope="row" className="attendance-name">{student.fullName}</th>{sessions.map(session=>{const state=cell(student,session);return <td key={session.id} data-cell={state.value}>{state.label}</td>;})}</tr>)}</tbody>
-    </table></div>
-    <div className="attendance-actions"><Button size="sm" variant="outline" disabled={frozen} onClick={startNew}>+ Buổi mới</Button>{onAddStudent&&<Button size="sm" variant="outline" disabled={frozen} onClick={()=>onAddStudent(classId)}>Thêm học sinh</Button>}</div>
-   </section>
-   <aside className="attendance-editor">
-    <h2>{selected?`Sửa buổi ${selected.n}`:'Điểm danh buổi mới'}</h2>
-    <div className="attendance-session-fields">
-     <label>Số tiết<select aria-label="Số tiết" value={periods} disabled={frozen} onChange={event=>setPeriods(Number(event.target.value) as 1|2)}><option value={1}>1</option><option value={2}>2</option></select></label>
-     <label>Tiết bắt đầu<select aria-label="Tiết bắt đầu" value={slot} disabled={frozen} onChange={event=>setSlot(event.target.value as SlotCode|'')}><option value="">-</option>{SLOTS.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
-     <label className="attendance-makeup-toggle"><input type="checkbox" aria-label="Buổi bù" checked={makeUpFor!==null} disabled={frozen} onChange={event=>changeMakeUp(event.target.checked?'':null)}/>Bù</label>
-     {makeUpFor!==null&&<label>Bù cho ngày<input aria-label="Bù cho ngày" type="date" value={makeUpFor} required max={previousDay(day)} disabled={frozen} onChange={event=>changeMakeUp(event.target.value)}/></label>}
-    </div>
-    <div className="attendance-people">
-     {editorRows.map(student=>{
-      const state=attState(student.periods,rosterDay),isOff=off.includes(student.id),supplementValue=supplement.find(item=>item.studentId===student.id)?.from||day;
-      return <div key={student.id} className="attendance-person">
-       <div><strong>{student.fullName}</strong>{state.state==='off'&&<small>Nghỉ từ {displayDay(state.since)}</small>}{state.state==='pre'&&<small>Vào học {displayDay(state.since)}</small>}</div>
-       {state.state==='on'?<label className="attendance-present"><input aria-label={`Có mặt ${student.fullName}`} type="checkbox" checked={!!present[student.id]&&!isOff} disabled={frozen} onChange={event=>setPresent(value=>({...value,[student.id]:event.target.checked}))}/>Có mặt</label>:
-        state.state==='off'?<Button size="sm" variant="outline" disabled={frozen} onClick={()=>void returnStudent(student.id)}>Học lại</Button>:
-        <div className="attendance-supplement"><input aria-label={`Bổ sung từ ngày ${student.fullName}`} type="date" value={supplementValue} disabled={frozen} onChange={event=>addSupplement(student.id,event.target.value)}/><small>{supplement.some(item=>item.studentId===student.id)?'Bổ sung đã chọn':'Chưa vào học'}</small></div>}
-       {state.state==='on'&&!makeUpFor&&<Button size="sm" variant="ghost" disabled={frozen||isOff} onClick={()=>void leave(student.id)}>{isOff?'Đã chọn nghỉ':'Nghỉ học'}</Button>}
-      </div>;
-     })}
-    </div>
-    <div className="attendance-actions">
-     <Button variant="outline" disabled={frozen} onClick={()=>setPresent(Object.fromEntries(rows.filter(student=>isActive(student.periods,rosterDay)).map(student=>[student.id,true])))}>Tất cả có mặt</Button>
-     {selected&&<Button variant="outline" disabled={frozen} onClick={()=>void deleteSession()}>Xóa buổi này</Button>}
-     <Button disabled={saving||!classId} onClick={()=>void save()}>{saving?'Đang lưu…':'Lưu điểm danh'}</Button>
-    </div>
-   </aside>
-  </div>}
- {confirmation}</section>;
+  {!classId&&<p className="attendance-empty">{classes.length?'Chọn ngày và lớp để điểm danh.':'Chưa có lớp nào.'}</p>}
+  {data&&<>
+   {selected&&<div className="attendance-session-info"><span>{info}</span><Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void startNew()}>+ Buổi mới</Button></div>}
+   {draft.copiedFrom&&<p className="attendance-copy-notice">Đã chép danh sách vắng từ buổi {draft.copiedFrom} cùng ngày. Hãy sửa nếu có khác.</p>}
+   {draft.makeUpFor!==null&&<p className="attendance-makeup-notice">Học bù: danh sách tính theo ngày được bù{draft.makeUpFor?' ('+displayDay(draft.makeUpFor)+')':''}. Mặc định cả lớp có mặt; không có lựa chọn Nghỉ học.</p>}
+   <div ref={grid} className="attendance-grid-wrap" aria-busy={loading} tabIndex={0} aria-label="Bảng điểm danh">
+    <table className="attendance-grid">
+     <thead><tr className="attendance-grid-summary"><th className="attendance-grid-number" rowSpan={2} scope="col">#</th><th className="attendance-grid-name" rowSpan={2} scope="col">Học sinh</th><th colSpan={history.length+2}><strong>Số tiết lớp đã học: <span className="attendance-total">{totalPeriods} tiết</span></strong></th><th className="attendance-grid-editor" rowSpan={2} scope="col">
+      <div className="attendance-grid-fields">{selected&&<span role="heading" aria-level={2} aria-label={'Sửa buổi '+selected.n}>Sửa</span>}<input type="date" aria-label="Ngày buổi điểm danh" value={draft.day} disabled={disabled} onChange={event=>void changeDay(event.target.value)}/></div>
+      <div className="attendance-grid-fields"><select aria-label="Số tiết" title="Số tiết" value={draft.periods} disabled={disabled} onChange={event=>change(current=>({...current,periods:Number(event.target.value) as 1|2}))}><option value={1}>1</option><option value={2}>2</option></select><select aria-label="Tiết bắt đầu" title="Tiết bắt đầu" value={draft.slot} disabled={disabled} onChange={event=>change(current=>({...current,slot:event.target.value as SlotCode|''}))}><option value="">-</option>{SLOTS.map(slot=><option key={slot} value={slot}>{slot}</option>)}</select></div>
+      <div className="attendance-grid-fields"><label><input type="checkbox" aria-label="Buổi bù" checked={draft.makeUpFor!==null} disabled={disabled} onChange={event=>changeMakeUp(event.target.checked?'':null)}/>Bù</label>{draft.makeUpFor!==null&&<input type="date" aria-label="Bù cho ngày" title="Bù cho ngày (bắt buộc)" required max={previousDay(draft.day)} value={draft.makeUpFor} disabled={disabled} onChange={event=>changeMakeUp(event.target.value)}/>}</div>
+     </th></tr><tr>{history.map(session=><th key={session.id} className="attendance-grid-history" scope="col"><button className="attendance-session-title" disabled={disabled} onClick={()=>void selectSession(session)} aria-label={'Sửa buổi '+session.n+', '+displayDay(session.day)} title="Bấm để sửa buổi này"><span>{displayDay(session.day)}</span><small>{session.periods} tiết{session.slot?' · '+session.slot:''}</small>{session.makeUpFor&&<small className="attendance-grid-makeup">Bù {displayDay(session.makeUpFor)}</small>}</button></th>)}<th className="attendance-grid-preview" scope="col" title="Điểm danh đang nhập (chưa lưu)"><span>{displayDay(draft.day)}</span><small>{draft.periods} tiết{draft.slot?' · '+draft.slot:''}</small>{draft.makeUpFor&&<small className="attendance-grid-makeup">Bù {displayDay(draft.makeUpFor)}</small>}</th><th className="attendance-grid-spacer"/></tr></thead>
+     <tbody>{students.map((student,index)=>{
+      const state=attState(student.periods,referenceDay),isOff=draft.off.includes(student.id),preview=draftCell(student,draft);
+      return <tr key={student.id} data-student-id={student.id} className={state.state==='on'?'attendance-grid-active':'attendance-grid-inactive'} onClick={event=>{if(disabled||state.state!=='on'||isOff||(event.target as HTMLElement).closest('button,input,a,label,select'))return;togglePresent(student.id);}}>
+       <td className="attendance-grid-number">{index+1}</td><th scope="row" className="attendance-grid-name">{student.fullName}{notes[student.id]&&<span className="attendance-student-note"> · {notes[student.id]}</span>}</th>
+       {history.map(session=>{const cell=attendanceCell(student,session);return <td key={session.id} className="attendance-grid-mark" data-cell={cell.value} title={cell.value==='unknown'?'File cũ không có dấu cho em này ở buổi này':undefined}>{cell.label}</td>;})}
+       <td className="attendance-grid-mark attendance-grid-preview" data-cell={preview.value} title="Điểm danh hiện tại">{preview.label}</td><td className="attendance-grid-spacer"/>
+       <td className="attendance-grid-editor">{state.state==='on'?<div className="attendance-grid-person"><input type="checkbox" aria-label={'Có mặt '+student.fullName} title="Có mặt" checked={!!draft.present[student.id]&&!isOff} disabled={disabled||isOff} onChange={()=>togglePresent(student.id)}/>{draft.makeUpFor===null&&<button type="button" className={'attendance-leave'+(isOff?' is-off':'')} title={isOff?'Bỏ nghỉ học':'Nghỉ học'} aria-label={isOff?'Bỏ nghỉ học':'Nghỉ học'} aria-pressed={isOff} disabled={disabled} onClick={()=>toggleLeave(student.id)}><UserRoundX size={18}/></button>}{draft.unknown.includes(student.id)&&<span title="File cũ không có dấu cho em này ở buổi này">?</span>}</div>:draft.makeUpFor!==null?'–':state.state==='off'?<><div className="attendance-enrollment-note">Nghỉ từ {displayDay(state.since)}</div><Button size="sm" variant="outline" disabled={disabled} onClick={()=>void openReturn(student)}>Học lại</Button></>:<><div className="attendance-enrollment-note">Vào học {displayDay(state.since)}</div><label className="attendance-grid-supplement"><input type="checkbox" aria-label={'Bổ sung '+student.fullName} checked={draft.supplement.some(value=>value.studentId===student.id)} disabled={disabled} onChange={event=>{const checked=event.target.checked;change(current=>({...current,supplement:checked?[...current.supplement.filter(value=>value.studentId!==student.id),{studentId:student.id,from:current.day}]:current.supplement.filter(value=>value.studentId!==student.id)}));}}/>Bổ sung {displayDay(draft.day)}</label></>}</td>
+      </tr>;
+     })}{!students.length&&<tr><td colSpan={history.length+5} className="attendance-empty">Lớp chưa có học sinh.</td></tr>}</tbody>
+     <tfoot><tr><td className="attendance-grid-number"/><th scope="row" className="attendance-grid-name">Có mặt · Vắng</th>{history.map(session=><td key={session.id}><Counts counts={attendanceCounts(students,student=>attendanceCell(student,session))}/></td>)}<td className="attendance-grid-preview"><Counts counts={counts}/></td><td className="attendance-grid-spacer"/><td className="attendance-grid-editor"><Counts counts={counts}/></td></tr></tfoot>
+    </table>
+   </div>
+   <div className="attendance-grid-actions">{onAddStudent&&<Button size="sm" variant="outline" disabled={disabled} onClick={()=>onAddStudent(classId,draft.day)}>+ Thêm học sinh</Button>}<span role="status" className="attendance-save-message">{message}</span><div><Button variant="outline" disabled={disabled} onClick={()=>change(current=>({...current,present:Object.fromEntries(students.filter(student=>isActive(student.periods,referenceDay)).map(student=>[student.id,true])),off:[],unknown:[],copiedFrom:''}))}>Tất cả có mặt</Button>{selected&&<Button variant="outline" disabled={disabled} onClick={()=>void deleteSession()}>Xóa buổi này</Button>}<Button disabled={saving||loading||!classId} onClick={()=>void save()}>{saving?'Đang lưu…':'Lưu điểm danh'}</Button></div></div>
+  </>}
+  {returning&&<EditorDialog title={'Cho '+returning.student.fullName+' học lại từ ngày nào?'} busy={saving} onClose={()=>setReturning(null)}>{returnError&&<p role="alert" className="form-error">{returnError}</p>}<label className="attendance-return-date">Ngày học lại<input type="date" aria-label="Ngày học lại" value={returning.day} disabled={saving} onChange={event=>setReturning({...returning,day:event.target.value})}/></label><footer className="question-form-actions"><Button variant="outline" disabled={saving} onClick={()=>setReturning(null)}>Hủy</Button><Button disabled={saving||!returning.day} onClick={()=>void returnStudent()}>Học lại</Button></footer></EditorDialog>}
+  {confirmation}
+ </section>;
 }

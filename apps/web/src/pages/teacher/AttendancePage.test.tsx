@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import React from 'react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import AttendancePage from './AttendancePage';
+import type {AttendanceData} from './attendanceModel';
 
 const day=()=>new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
 const prior=(value:string)=>{const date=new Date(value+'T00:00:00Z');date.setUTCDate(date.getUTCDate()-1);return date.toISOString().slice(0,10);};
 const classes=[{id:'class-42',name:'4.2',grade:4,note:'',locked:true,students:3}];
-function fixture(){
+function fixture():AttendanceData{
  const current=day(),tomorrow=new Date(Date.parse(current+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  return {locked:true,students:[
   {id:'student-a',fullName:'Học sinh vắng',periods:[]},
@@ -30,7 +31,7 @@ function mockFetch(options:{autoClass?:boolean;failSave?:boolean}={}){
  }));
  return payloads;
 }
-beforeEach(()=>{vi.useRealTimers();});
+beforeEach(()=>{vi.useRealTimers();localStorage.clear();});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.useRealTimers();});
 
 it('shows absent and not-yet-active cells and counts periods including make-up sessions',async()=>{
@@ -44,7 +45,7 @@ it('shows absent and not-yet-active cells and counts periods including make-up s
 it('edits the selected column and sends only unchecked active students as absent',async()=>{
  const requests=mockFetch();render(<AttendancePage classes={classes}/>);
  await screen.findByRole('button',{name:/Sửa buổi 1/});
- fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 1/}));
+ fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 1/}));await screen.findByRole('heading',{name:'Sửa buổi 1'});
  fireEvent.click(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'}));
  fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
  await waitFor(()=>expect(requests.some(value=>value.path.includes('/attendance')&&value.body)).toBe(true));
@@ -55,11 +56,11 @@ it('edits the selected column and sends only unchecked active students as absent
 it('keeps off as an enrollment change and hides it for make-up attendance',async()=>{
  const requests=mockFetch();render(<AttendancePage classes={classes}/>);
  await screen.findByRole('button',{name:/Sửa buổi 2/});
- fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 2/}));
+ fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 2/}));await screen.findByRole('heading',{name:'Sửa buổi 2'});
  expect(screen.queryByRole('button',{name:'Nghỉ học'})).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:/Buổi mới/}));
+ fireEvent.click(screen.getByRole('button',{name:/Buổi mới/}));await waitFor(()=>expect(screen.queryByRole('heading',{name:'Sửa buổi 2'})).toBeNull());
  fireEvent.click(screen.getAllByRole('button',{name:'Nghỉ học'})[0]);
- fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
+ fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));await screen.findByRole('alertdialog');expect(requests.some(value=>value.body)).toBe(false);fireEvent.click(screen.getByRole('button',{name:'Lưu'}));
  await waitFor(()=>expect(requests.some(value=>value.path.includes('/attendance')&&value.body)).toBe(true));
  const write=JSON.parse(requests.find(value=>value.path.includes('/attendance')&&value.body)!.body!);
  expect(write.off).toContain('student-a');expect(write.absent).not.toContain('student-a');
@@ -68,7 +69,7 @@ it('keeps off as an enrollment change and hides it for make-up attendance',async
 it('shows save errors without clearing the selected attendance editor',async()=>{
  mockFetch({failSave:true});render(<AttendancePage classes={classes}/>);
  await screen.findByRole('button',{name:/Sửa buổi 1/});
- fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 1/}));
+ fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 1/}));await screen.findByRole('heading',{name:'Sửa buổi 1'});
  fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
  expect(await screen.findByRole('alert')).toHaveProperty('textContent','Buổi học trùng tiết.');
  expect(screen.getByRole('heading',{name:'Sửa buổi 1'})).toBeTruthy();
@@ -127,4 +128,67 @@ it('freezes an uncertain write and retries the same request rather than creating
  expect((screen.getByLabelText('Số tiết') as HTMLSelectElement).disabled).toBe(true);
  fail=false;fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
  await waitFor(()=>expect(writes).toHaveLength(2));expect(writes[1]).toEqual(writes[0]);
+});
+
+it('shows all dates, copies only the latest regular absence, and opens history without refetching',async()=>{
+ const current=day(),older=prior(current),older2=prior(older),response=fixture();response.sessions.push({...response.sessions[0],id:'old',day:older,n:3,slot:'C1',periods:2});
+ const fetch=vi.fn(async(path:string)=>Response.json(path.includes('/attendance')?response:path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')}));vi.stubGlobal('fetch',fetch);
+ const view=render(<AttendancePage classes={classes}/>);await screen.findByText(/Số tiết lớp đã học:/);
+ expect(screen.getByText('Số tiết lớp đã học:').textContent).toContain('5 tiết');expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh vắng'})).toHaveProperty('checked',false);
+ expect(screen.getByText(/Đã chép danh sách vắng từ buổi S1/)).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Sửa buổi 3, '+older.slice(8,10)+'/'+older.slice(5,7)}));await screen.findByRole('heading',{name:'Sửa buổi 3'});
+ expect(screen.getByLabelText('Ngày điểm danh')).toHaveProperty('value',older);expect(screen.getByLabelText('Ngày buổi điểm danh')).toHaveProperty('value',older);
+ expect(view.container.querySelectorAll('thead .attendance-grid-history')).toHaveLength(2);
+ fireEvent.change(screen.getByLabelText('Ngày điểm danh'),{target:{value:older2}});await waitFor(()=>expect(screen.getByLabelText('Ngày điểm danh')).toHaveProperty('value',older2));
+ expect(fetch.mock.calls.filter(([path])=>path.includes('/attendance'))).toHaveLength(1);expect(view.container.querySelectorAll('thead .attendance-grid-history')).toHaveLength(3);
+});
+it('guards unsaved edits before changing day and retains changes when the teacher stays',async()=>{
+ mockFetch();render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ fireEvent.click(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'}));
+ const older=prior(day());fireEvent.change(screen.getByLabelText('Ngày điểm danh'),{target:{value:older}});await screen.findByRole('alertdialog');
+ fireEvent.click(screen.getByRole('button',{name:'Quay lại'}));await waitFor(()=>expect(screen.queryByRole('alertdialog')).toBeNull());
+ expect(screen.getByLabelText('Ngày điểm danh')).toHaveProperty('value',day());expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'})).toHaveProperty('checked',false);
+ fireEvent.change(screen.getByLabelText('Ngày điểm danh'),{target:{value:older}});await screen.findByRole('alertdialog');fireEvent.click(screen.getByRole('button',{name:'Bỏ thay đổi'}));
+ await waitFor(()=>expect(screen.getByLabelText('Ngày điểm danh')).toHaveProperty('value',older));expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'})).toHaveProperty('checked',true);
+});
+it('updates the preview by clicking a row and lets the teacher undo a pending leave',async()=>{
+ mockFetch();const {container}=render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ const row=container.querySelector('tr[data-student-id="student-c"]')!;fireEvent.click(row.querySelector('th')!);
+ expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('v');expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'})).toHaveProperty('checked',false);
+ fireEvent.click(within(row as HTMLElement).getByRole('button',{name:'Nghỉ học'}));expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('N');
+ fireEvent.click(within(row as HTMLElement).getByRole('button',{name:'Bỏ nghỉ học'}));expect(row.querySelector('.attendance-grid-preview')?.textContent).toBe('x');
+ expect(within(row as HTMLElement).getByRole('checkbox')).toHaveProperty('disabled',false);
+});
+it('supplements a not-yet-active student from the selected attendance date',async()=>{
+ const requests=mockFetch();render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ fireEvent.click(screen.getByRole('checkbox',{name:'Bổ sung Học sinh chưa vào'}));fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
+ await waitFor(()=>expect(requests.some(value=>value.body)).toBe(true));expect(JSON.parse(requests.find(value=>value.body)!.body!)).toMatchObject({supplement:[{studentId:'student-b',from:day()}]});
+});
+it('opens a date dialog before returning an inactive student and allows canceling',async()=>{
+ const response=fixture();response.students[0].periods=[{from:null,off:prior(day())}];const writes:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{if(init?.method==='POST'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}return Response.json(path.includes('/attendance')?response:path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});}));
+ render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Học lại'});fireEvent.click(screen.getByRole('button',{name:'Học lại'}));const dialog=await screen.findByRole('dialog');
+ fireEvent.click(within(dialog).getByRole('button',{name:'Hủy'}));expect(writes).toHaveLength(0);
+ fireEvent.click(screen.getByRole('button',{name:'Học lại'}));const again=await screen.findByRole('dialog'),future=new Date(Date.parse(day())+86400000).toISOString().slice(0,10);fireEvent.change(screen.getByLabelText('Ngày học lại'),{target:{value:future}});fireEvent.click(within(again).getByRole('button',{name:'Học lại'}));
+ await waitFor(()=>expect(writes).toEqual([{studentId:'student-a',day:future}]));
+});
+it('keeps the acknowledged session number if refreshing fails, and reloads without another write',async()=>{
+ let written=false,failRead=true;const writes:any[]=[];vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path.includes('/attendance')&&init?.method==='PUT'){written=true;writes.push(JSON.parse(String(init.body)));return Response.json({n:4});}
+  if(path.includes('/attendance'))return written&&failRead?Response.json({error:'Lỗi đọc sau lưu'},{status:503}):Response.json(fixture());
+  return Response.json(path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')});
+ }));render(<AttendancePage classes={classes}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));await screen.findByRole('alert');
+ failRead=false;fireEvent.click(screen.getByRole('button',{name:'Tải lại'}));await waitFor(()=>expect(screen.queryByRole('alert')).toBeNull());expect(writes).toHaveLength(1);
+});
+it('refreshes added students without discarding an edited draft or its selected session',async()=>{
+ let response=fixture();vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.includes('/attendance')?response:path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')})));
+ const view=render(<AttendancePage classes={classes} revision={0}/>);await screen.findByRole('button',{name:'Lưu điểm danh'});fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 1/}));await screen.findByRole('heading',{name:'Sửa buổi 1'});
+ fireEvent.click(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'}));response={...response,students:[...response.students,{id:'new',fullName:'Học sinh mới thêm',periods:[]}]};
+ view.rerender(<AttendancePage classes={classes} revision={1}/>);await screen.findByRole('checkbox',{name:'Có mặt Học sinh mới thêm'});
+ expect(screen.getByRole('heading',{name:'Sửa buổi 1'})).toBeTruthy();expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh có mặt'})).toHaveProperty('checked',false);expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh mới thêm'})).toHaveProperty('checked',true);
+});
+
+it('initializes the copied draft correctly when React StrictMode repeats mount effects',async()=>{
+ mockFetch();render(<React.StrictMode><AttendancePage classes={classes}/></React.StrictMode>);await screen.findByRole('button',{name:'Lưu điểm danh'});
+ expect(screen.getByText(/Đã chép danh sách vắng từ buổi S1/)).toBeTruthy();expect(screen.getByRole('checkbox',{name:'Có mặt Học sinh vắng'})).toHaveProperty('checked',false);expect(screen.getByLabelText('Số tiết')).toHaveProperty('value','2');
 });

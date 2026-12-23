@@ -66,10 +66,11 @@ export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig})
  app.get('/api/teacher/classes/:id/students',async c=>{const rows=await db.rpc<{id:string;fullName:string;note:string}[]>('teacher_roster_students',{p_token_hash:await token(c),p_class_id:id(c)});return c.json(sortStudents(rows));});
  app.post('/api/teacher/classes/:id/students',async c=>{
   const input=await read(c),classId=id(c);if(typeof input.text!=='string'||input.text.length>32000)throw new ApiError(400,'Danh sách tối đa 32.000 ký tự.');
+  if(input.enrolledOn!==undefined&&(typeof input.enrolledOn!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.enrolledOn)||!Number.isFinite(Date.parse(input.enrolledOn+'T00:00:00Z'))||new Date(input.enrolledOn+'T00:00:00Z').toISOString().slice(0,10)!==input.enrolledOn))throw new ApiError(400,'Ngày vào học chưa hợp lệ.');
   const lines=input.text.split(/\r?\n/),parsed=lines.map(parseStudentLine),valid=parsed.filter((s):s is {fullName:string;note:string}=>s!==null),offset=input.offset??0;
   if(lines.length>500||!valid.length||valid.some(s=>s.fullName.length>120||s.note.length>1000)||typeof offset!=='number'||!Number.isInteger(offset)||offset<0||offset%5!==0||offset>=valid.length)throw new ApiError(400,'Danh sách hoặc vị trí lô nhập chưa hợp lệ.');
   if(input.offset===undefined&&valid.length>5)throw new ApiError(400,'Mỗi lô tối đa 5 học sinh.');
-  return c.json(await mutate(c,'student.add',{classId,students:valid.slice(offset,offset+5),skipped:lines.filter((_,i)=>!parsed[i])},input,null,classId),201);
+  return c.json(await mutate(c,'student.add',{classId,students:valid.slice(offset,offset+5),skipped:lines.filter((_,i)=>!parsed[i]),...(input.enrolledOn!==undefined?{enrolledOn:input.enrolledOn}:{})},input,null,classId),201);
  });
  app.put('/api/teacher/students/:id',async c=>{const input=await read(c),studentId=id(c),data:Payload={studentId};
   if('fullName'in input){data.fullName=field(input,'fullName',120);if(!data.fullName)throw new ApiError(400,'Cần nhập họ và tên.');}if('note'in input)data.note=field(input,'note',1000);

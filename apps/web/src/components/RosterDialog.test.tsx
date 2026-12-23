@@ -38,3 +38,11 @@ it('allows correcting rejected student data when validation failed before any ba
  render(<RosterDialog action={{kind:'student.create',classId:cls.id}} classes={[cls]} onClose={vi.fn()} onSaved={vi.fn()}/>);
  const input=screen.getByLabelText('Danh sách học sinh');fireEvent.change(input,{target:{value:'A'.repeat(121)}});fireEvent.click(screen.getByRole('button',{name:'Thêm học sinh'}));await screen.findByRole('alert');await waitFor(()=>expect(input.hasAttribute('disabled')).toBe(false));
 });
+
+it('binds students added from attendance to its selected day, including retries',async()=>{
+ const bodies:any[]=[];let fail=true;vi.stubGlobal('fetch',vi.fn(async(_url:string,init?:RequestInit)=>{bodies.push(JSON.parse(String(init?.body)));if(fail){fail=false;throw Error('Mất phản hồi');}return Response.json({added:[{id:'added-attendance',fullName:'Học sinh thử ngày cũ',note:'',pin:'0012'}]});}));
+ render(<RosterDialog action={{kind:'student.create',classId:cls.id,enrolledOn:'2026-10-05'}} classes={[cls]} onClose={vi.fn()} onSaved={vi.fn()}/>);
+ expect(screen.getByLabelText('Lớp nhận học sinh')).toHaveProperty('disabled',true);expect(screen.getByText(/05\/10\/2026/)).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Danh sách học sinh'),{target:{value:'Học sinh thử ngày cũ'}});fireEvent.click(screen.getByRole('button',{name:'Thêm học sinh'}));await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Thử lại, nhập tiếp'}));await screen.findByText('PIN cho 1 học sinh');
+ expect(bodies).toHaveLength(2);expect(bodies[0].enrolledOn).toBe('2026-10-05');expect(bodies[1]).toEqual(bodies[0]);
+});

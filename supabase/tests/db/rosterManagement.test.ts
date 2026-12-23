@@ -72,3 +72,14 @@ it('protects attendance history, locks out existing sessions and denies direct p
  expect((await pool.query('select count(*)::int n from public.app_sessions where student_id=$1 and revoked_at is null',[student])).rows[0].n).toBe(0);
  const privileges=(await pool.query("select has_function_privilege('anon','public.teacher_roster_context(text,text,text,uuid,uuid)','execute') as read,has_function_privilege('authenticated','public.teacher_roster_write(text,text,text,text,jsonb)','execute') as write,(select bool_and(relrowsecurity) from pg_class where oid in('public.enrollment_periods'::regclass,'public.attendance_sessions'::regclass,'public.attendance_marks'::regclass)) as rls")).rows[0];expect(privileges).toEqual({read:false,write:false,rls:true});
 });
+
+it('creates enrollment on the attendance day and cannot replay it over later enrollment edits',async()=>{
+ const body={text:'Synthetic attendance date',enrolledOn:'2026-10-05',requestId:crypto.randomUUID()};const first=await request('POST',`/api/teacher/classes/${cls}/students`,body);expect(first.status).toBe(201);const result=await first.json(),id=result.added[0].id;
+ expect((await pool.query("select from_date::text from public.enrollment_periods where student_id=$1",[id])).rows.map(row=>row.from_date)).toEqual(['2026-10-05']);
+ await pool.query("update public.enrollment_periods set off_date='2026-10-10' where student_id=$1",[id]);
+ const replay=await request('POST',`/api/teacher/classes/${cls}/students`,body);expect(await replay.json()).toEqual(result);
+ expect((await pool.query('select off_date::text from public.enrollment_periods where student_id=$1',[id])).rows[0].off_date).toBe('2026-10-10');
+ expect((await request('POST',`/api/teacher/classes/${cls}/students`,{...body,enrolledOn:'2026-10-06'})).status).toBe(409);
+ for(const enrolledOn of ['2026-02-30','not-a-date','',null,123])expect((await request('POST',`/api/teacher/classes/${cls}/students`,{text:'Invalid date',enrolledOn})).status).toBe(400);
+ expect((await request('POST',`/api/teacher/classes/${cls}/students`,{...body,requestId:crypto.randomUUID()},otherCookie)).status).toBe(403);
+});
