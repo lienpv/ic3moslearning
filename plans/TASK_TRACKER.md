@@ -6,6 +6,8 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 **Cập nhật 23/12 — DD-06 hoàn tất:** Đã khôi phục màn Điểm danh dạng lưới theo mã cũ, lịch sử đủ các ngày, cột cố định và đếm Có mặt/Vắng; thêm học sinh lấy ngày đang điểm danh theo xác nhận chủ dự án. Web 145/145, DB thử 13/13, typecheck/Pages build và Chrome production ở 5 kích thước đạt. Đã đồng bộ API, migration 00660 và Pages. [Bằng chứng](reviews/ATTENDANCE_REFERENCE_20261223.md).
 
+**Phản hồi Điểm danh 23/12:** Đã online bóng liền hai bên cột, nút Nghỉ học rõ chữ, focus nhẹ, Ngày/Lớp không đậm và nhóm lớp theo khối. Đăng nhập theo điểm danh thay thế cấu hình PIN cũ theo xác nhận: bật = theo điểm danh, không PIN; tắt = bắt buộc PIN. Toàn bộ 341 kiểm thử và 7 tổ hợp Chrome production đạt. [Bằng chứng](reviews/ATTENDANCE_LOGIN_POLICY_20261223.md).
+
 ## Cách dùng
 
 - [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).

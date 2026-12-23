@@ -20,7 +20,7 @@
 - Em đang học vào ngày D khi có giai đoạn `from <= D` (hoặc `from` rỗng) và (`off` rỗng hoặc `D < off`). Em không có giai đoạn nào = học từ đầu, chưa nghỉ. "Nghỉ học 30/09" = bắt đầu nghỉ **từ** 30/09.
 - Buổi bù (`makeUpFor`): ngày bù bắt buộc và trước ngày học bù; danh sách em tính theo **ngày được bù**; không có "Nghỉ học" ở buổi bù; buổi bù **được tính** vào số tiết lớp đã học.
 - Thêm học sinh trực tiếp từ Điểm danh: ngày vào học lấy theo **ngày đang điểm danh**, giữ nguyên xuyên các lô và retry (chủ dự án xác nhận 23/12/2026).
-- Cờ khóa lớp (`classes.locked`, mặc định bật): khóa bật mà hôm nay chưa điểm danh thì học sinh không đăng nhập được ("Lớp chưa được điểm danh hôm nay. Hãy báo giáo viên.").
+- Đăng nhập theo điểm danh (cờ classes.locked): bật thì không cần PIN, lớp phải được điểm danh hôm nay và chỉ học sinh có mặt hợp lệ được vào. Tắt thì bắt buộc đúng PIN, không yêu cầu đã điểm danh. Công tắc PIN trong Cấu hình chung được bỏ theo xác nhận chủ dự án 23/12/2026.
 - Giáo viên chỉ đọc/ghi điểm danh, thời khóa biểu của lớp mình phụ trách; thời khóa biểu thuộc từng giáo viên, giờ ra vào lớp thuộc từng trường.
 - Giai đoạn thử nghiệm: không viết hàm sửa dữ liệu cũ.
 
