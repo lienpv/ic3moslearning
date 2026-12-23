@@ -10,6 +10,8 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 **Chỉnh giao diện 23/12:** Đã bỏ KHÔNG GIAN GIẢNG DẠY/Đã sẵn sàng khỏi bố cục chung; bóng Điểm danh không phủ hàng tổng tiết, giảm độ đậm tổng và bỏ đậm Đăng nhập theo điểm danh. 35 kiểm thử, build/typecheck và Chrome production 4 tổ hợp đạt. [Bằng chứng](reviews/ATTENDANCE_LABEL_CLEANUP_20261223.md).
 
+**Sửa lỗi 23/12 — Công tắc đăng nhập:** Đã tách trạng thái lưu để bật/tắt Đăng nhập theo điểm danh không làm mờ/khóa cả bảng; giữ bản nháp, vị trí cuộn và xử lý phản hồi chậm/lỗi. Toàn bộ 344 kiểm thử và Chrome production desktop/mobile đạt. [Bằng chứng](reviews/ATTENDANCE_MODE_FLICKER_20261223.md).
+
 ## Cách dùng
 
 - [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).

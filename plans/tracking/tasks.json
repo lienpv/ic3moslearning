@@ -551,8 +551,8 @@
       "owner": "Codex",
       "start": "2026-12-23",
       "finish": "2026-12-23",
-      "evidence": "plans/reviews/ATTENDANCE_LABEL_CLEANUP_20261223.md",
-      "notes": "Khôi phục bảng theo mã cũ; lịch sử mọi ngày, cột cố định, modal và bảo vệ bản sửa. Thêm học sinh theo ngày điểm danh đã chốt. 145 web + 13 DB tests, Chrome production 5 kích thước đạt. Pages e731c3c7, migration 00660. Phản hồi 23/12: bóng liền cột, focus nhẹ, lớp theo khối; checkbox Đăng nhập theo điểm danh thay cấu hình PIN. Bật: theo điểm danh/không PIN; tắt: PIN bắt buộc. Toàn bộ 341 tests và Chrome production 7 tổ hợp đạt. Pages 464cb9c3 / migration 00670. Chỉnh tiếp 23/12: bỏ nhãn giảng dạy/sẵn sàng, giới hạn bóng dưới hàng tổng; tổng 600 và nhãn đăng nhập 400. 35 kiểm thử và Chrome production 4 tổ hợp đạt. Pages 8c11f0c2."
+      "evidence": "plans/reviews/ATTENDANCE_MODE_FLICKER_20261223.md",
+      "notes": "Khôi phục bảng theo mã cũ; lịch sử mọi ngày, cột cố định, modal và bảo vệ bản sửa. Thêm học sinh theo ngày điểm danh đã chốt. 145 web + 13 DB tests, Chrome production 5 kích thước đạt. Pages e731c3c7, migration 00660. Phản hồi 23/12: bóng liền cột, focus nhẹ, lớp theo khối; checkbox Đăng nhập theo điểm danh thay cấu hình PIN. Bật: theo điểm danh/không PIN; tắt: PIN bắt buộc. Toàn bộ 341 tests và Chrome production 7 tổ hợp đạt. Pages 464cb9c3 / migration 00670. Chỉnh tiếp 23/12: bỏ nhãn giảng dạy/sẵn sàng, giới hạn bóng dưới hàng tổng; tổng 600 và nhãn đăng nhập 400. 35 kiểm thử và Chrome production 4 tổ hợp đạt. Pages 8c11f0c2. Sửa chớp giật: tách trạng thái lưu công tắc; không khóa cả bảng, giữ bản nháp/cuộn, rollback riêng khi lỗi và chặn GET cũ ghi đè mode. 344 tests và Chrome production desktop/mobile đạt. Pages 694864e3."
     },
     {
       "id": "DD-07",
