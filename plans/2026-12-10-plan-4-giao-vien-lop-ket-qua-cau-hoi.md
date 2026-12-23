@@ -12,6 +12,10 @@
 
 **Nền tảng đã chốt:** [Cloudflare Pages + Supabase, ưu tiên client](2026-12-15-plan-0-cloudflare-supabase-client.md). Đọc Plan 0 trước khi triển khai: bảng chuyển đổi trong đó thay mọi chỉ dẫn framework/Pool/ảnh ổ đĩa/tiến trình nền cũ còn ở các tác vụ dưới đây. Chưa triển khai phần mềm.
 
+## Cập nhật Ngân hàng đề 23/12/2026
+
+Áp dụng [quyết định mới](2026-12-23-ngan-hang-de-quyet-dinh.md) và [kế hoạch NH-01..06](2026-12-23-plan-ngan-hang-de.md) sau khi review. Quy tắc kho chung readonly tiếp tục áp dụng cho giáo viên; admin có quyền sửa bản gốc và quyết định chia sẻ theo phạm vi. Giáo viên phải tạo/sao chép bộ đề riêng trước khi giao nhiệm vụ. Các mô tả giao trực tiếp từ kho chung hoặc không có phân cấp chương trình/chủ đề bên dưới là đặc tả trước cập nhật này; chưa triển khai thay đổi mới chỉ vì đã cập nhật kế hoạch.
+
 ## Global Constraints
 
 - TypeScript `strict`; thông báo bằng tiếng Việt; ngày `yyyy-mm-dd` (múi giờ `Asia/Ho_Chi_Minh`).

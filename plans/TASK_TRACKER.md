@@ -14,6 +14,8 @@ Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đ�
 
 **Sửa Điểm danh 23/12:** Hàng Nghỉ học mờ/khóa ngay và vẫn Bỏ nghỉ được; thanh thao tác cố định ở đáy khi cuộn; chặn ngày tương lai ở UI/API/DB theo giờ Việt Nam. Đã online migration 00680, API và Pages 2c6bb544; 348/348 kiểm thử, typecheck/build và Chrome production desktop/mobile đạt. [Bằng chứng](reviews/ATTENDANCE_ROWS_FOOTER_DATE_20261223.md).
 
+**Ngân hàng đề — chờ review kế hoạch 23/12:** Đã xác nhận cấu trúc Chương trình → Chủ đề → Bộ đề → Câu hỏi, chia sẻ kế thừa do admin quyết định (trong trường: admin chọn trường nhận; mặc định chia sẻ toàn hệ thống) và bắt buộc tạo/sao chép đề riêng trước giao bài. Đã lập [kế hoạch](2026-12-23-plan-ngan-hang-de.md) và [6 task con NH-01..06](tracking/NGAN_HANG_DE_TRACKER.md), chờ review; chưa tính là tính năng đã hoàn tất hoặc thay đổi tổng 63 task.
+
 ## Cách dùng
 
 - [Mở bảng Excel theo dõi](tracking/IC3_Task_Tracker.xlsx).

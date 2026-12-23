@@ -1,0 +1,14 @@
+# Theo dõi hoàn thiện Ngân hàng đề
+
+Kế hoạch: [Ngân hàng đề](../2026-12-23-plan-ngan-hang-de.md). Yêu cầu: [Quyết định](../2026-12-23-ngan-hang-de-quyet-dinh.md).
+
+| Mã | Công việc | Phụ thuộc | Phụ trách | Trạng thái | Bằng chứng |
+|---|---|---|---|---|---|
+| NH-01 | Danh mục ba cấp, migration giữ ID/lịch sử và read model | — | Codex | Chờ review kế hoạch | Kiểm kê read-only 23/12: 35 đề chung, 1 riêng |
+| NH-02 | CRUD/API, quyền admin, chia sẻ kế thừa và Import | NH-01 | Codex | Chưa làm | — |
+| NH-03 | Hoàn thiện ba trang quản lý, form/modal, chọn nhiều | NH-02 | Codex | Chưa làm | — |
+| NH-04 | Sao chép riêng → giao nhiệm vụ, danh mục học sinh và ảnh | NH-02, NH-03 | Codex | Chưa làm | — |
+| NH-05 | Công cụ tạo admin riêng, giữ lienpv/teacher | NH-02 | Codex | Chưa làm | Chưa có tài khoản admin; chưa tạo hoặc đổi quyền |
+| NH-06 | Review, test toàn bộ, triển khai và cập nhật tiến độ | NH-01–05 | Codex | Chưa làm | — |
+
+Các mã NH là task con của đợt hoàn thiện Ngân hàng đề (GV-03/GV-04 và tích hợp liên quan), không tự tăng mẫu số 63 task gốc. Chưa có thay đổi ứng dụng/DB/quyền tài khoản được triển khai từ kế hoạch này.
