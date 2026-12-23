@@ -1,0 +1,15 @@
+import type{WorkbookSheet}from'./excelImport';import type{BankEntityKind}from'./questionBank';
+export interface BankImportRow{title:string;grade?:number;formId?:string;externalId?:string}
+const key=(value:unknown)=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]/g,'');
+export function parseBankImport(sheets:WorkbookSheet[],kind:BankEntityKind,context:{grade?:number;subject?:string}={}){
+ const rows:BankImportRow[]=[],issues:string[]=[];const names=kind==='programs'?['chuongtrinh','monhoc']:kind==='subjects'?['chude']:['bode'];
+ const sheet=sheets.find(s=>names.includes(key(s.sheet)))||(sheets.length===1?sheets[0]:null);if(!sheet||!Array.isArray(sheet.data)||sheet.data.length<2)return{rows,issues:['File chưa có dữ liệu đúng chức năng.']};
+ const headers=(sheet.data[0]??[]).map(key);const column=(aliases:string[])=>headers.findIndex(h=>aliases.includes(h));
+ const titleIndex=column(kind==='programs'?['tenchuongtrinh','chuongtrinh','tenmonhoc','monhoc']:kind==='subjects'?['tenchude','chude']:['tenbode','tenbaitest','tenbai','test']);
+ const gradeIndex=column(['khoi']),subjectIndex=column(['chude','tenchude']),formIndex=column(['formid','linkforms','linkgoogleforms','linkform']),codeIndex=column(['made','mabode']);
+ if(titleIndex<0||kind==='programs'&&gradeIndex<0)return{rows,issues:['Thiếu cột tên hoặc khối theo file mẫu.']};
+ const seen=new Set<string>();for(let i=1;i<sheet.data.length;i++){const values=sheet.data[i];if(!values?.some(value=>String(value??'').trim()))continue;const errors:string[]=[];const title=String(values[titleIndex]??'').normalize('NFC').trim().replace(/\s+/g,' '),grade=Number(values[gradeIndex]);if(!title||title.length>(kind==='subjects'?120:160))errors.push('Tên chưa hợp lệ.');if(kind==='programs'&&![3,4,5].includes(grade))errors.push('Khối phải là 3, 4 hoặc 5.');if(kind!=='programs'&&gradeIndex>=0&&context.grade!==undefined&&grade!==context.grade)errors.push('Khối không khớp mục cha đã chọn.');if(kind==='tests'&&subjectIndex>=0&&context.subject&&key(values[subjectIndex])!==key(context.subject))errors.push('Chủ đề không khớp mục đang nhập.');
+ const row:BankImportRow={title,...(kind==='programs'?{grade}:{})};const form=String(values[formIndex]??'').trim();if(form){const match=form.match(/\/forms\/d\/([A-Za-z0-9_-]{10,200})(?:[/?#]|$)/)||form.match(/^([A-Za-z0-9_-]{10,200})$/);if(!match)errors.push('Link Google Forms chưa hợp lệ.');else row.formId=match[1];}if(codeIndex>=0&&String(values[codeIndex]??'').trim())row.externalId=String(values[codeIndex]).trim();
+ const identity=title.toLocaleLowerCase('vi')+'|'+(kind==='programs'?grade:'');if(seen.has(identity))errors.push('Tên bị trùng trong file.');seen.add(identity);if(errors.length)issues.push(...errors.map(error=>'Dòng '+(i+1)+': '+error));else rows.push(row);
+ }if(rows.length>200)issues.push('Mỗi lượt nhập tối đa 200 dòng.');if(!rows.length&&!issues.length)issues.push('File chưa có dòng dữ liệu.');return{rows,issues};
+}

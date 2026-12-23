@@ -4,7 +4,7 @@ import {ChevronDown,Menu,X} from 'lucide-react';
 import {teacherNavigation} from './teacher-menu';
 import './teacher-navigation.css';
 const compactQuery='(max-width: 1000px)';
-export function TeacherNavigation({displayName}:{displayName:string}){
+export function TeacherNavigation({displayName,role='teacher'}:{displayName:string;role?:'admin'|'teacher'}){
  const location=useLocation();
  const [expanded,setExpanded]=useState<string|null>('teaching');
  const [compact,setCompact]=useState(()=>window.matchMedia?.(compactQuery).matches??false);
@@ -41,7 +41,7 @@ export function TeacherNavigation({displayName}:{displayName:string}){
     <button className="teacher-nav-heading" aria-expanded={expanded===group.id} aria-controls={'teacher-group-'+group.id} onClick={()=>setExpanded(value=>value===group.id?null:group.id)}><span>{group.title}</span><ChevronDown size={15}/></button>
     <div className="teacher-nav-links" id={'teacher-group-'+group.id} hidden={expanded!==group.id}>{group.items.map(item=><NavLink key={item.path} to={item.path} end={item.path==='/giao-vien'} onClick={()=>{if(compact)close();}}><item.icon size={18}/><span>{item.title}</span></NavLink>)}</div>
    </section>)}</nav>
-   <div className="teacher-identity"><span>{displayName.slice(0,1).toUpperCase()}</span><div><b>{displayName}</b><small>Giáo viên</small></div></div>
+   <div className="teacher-identity"><span>{displayName.slice(0,1).toUpperCase()}</span><div><b>{displayName}</b><small>{role==='admin'?'Quản trị':'Giáo viên'}</small></div></div>
   </aside>
  </>;
 }

@@ -3,7 +3,7 @@ import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {Button} from './ui/button';
 import {apiFetch} from '../lib/api';
 import SearchSelect from './SearchSelect';
-export interface UserSession{kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string;machine?:string}
+export interface UserSession{role?:'admin'|'teacher';kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string;machine?:string}
 interface ClassOption{id:string;name:string}
 interface StudentOption{id:string;fullName:string}
 interface StudentRoster{pinRequired?:boolean;status:'open'|'chua';students:StudentOption[]}

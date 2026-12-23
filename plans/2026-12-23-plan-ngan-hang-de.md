@@ -85,11 +85,11 @@
 
 **Interfaces:** Consumes QuestionBankCatalog và mutation contracts NH-02. `QuestionBankPage({view:'programs'|'subjects'|'tests',user,onChanged})`; dùng cache có owner, view không tải lại catalog khi chỉ tìm/lọc/sort. Bộ đề mở editor cũ theo ID; quyền canEdit từ server hỗ trợ admin, không chỉ kiểm kind.
 
-- [ ] Viết test `each_bank_menu_has_real_crud_and_its_own_import`, `parent_selection_filters_children_without_refetch`, `only_admin_sees_bulk_sharing`, `teacher_shared_rows_are_readonly`, `failed_mutation_keeps_form_and_same_request_id`, `owner_switch_clears_cached_bank`.
-- [ ] Chạy `npx vitest run apps/web/src/pages/teacher/QuestionBankPage.test.tsx --maxWorkers=1`; expected fail vì trang mới chưa tồn tại.
-- [ ] Bỏ blank cho đúng hai menu Ngân hàng đề; tách quản lý Chủ đề khỏi thao tác đổi nhãn trên danh sách Bộ đề. Bảng full width, lọc khối/chương trình/chủ đề/phạm vi phù hợp từng màn; CRUD/modal, chọn nhiều và xác nhận chia sẻ cho admin.
-- [ ] Đổi trường Chủ đề tự gõ thành lựa chọn có ID, kế thừa khối từ cha; thông báo lỗi rõ khi chưa có cha hoặc scope bị cha khóa. Giữ soạn câu/nhập Forms/ảnh/required và bố cục chung hiện tại.
-- [ ] Chạy nhóm test mới + TeacherWorkspace/TopicDialog/editor; headless Chrome bản build ở 1440/390px, đúng chiều rộng và menu responsive. Expected pass; commit `feat(bank): complete program subject and test management pages`.
+- [x] Viết test `each_bank_menu_has_real_crud_and_its_own_import`, `parent_selection_filters_children_without_refetch`, `only_admin_sees_bulk_sharing`, `teacher_shared_rows_are_readonly`, `failed_mutation_keeps_form_and_same_request_id`, `owner_switch_clears_cached_bank`.
+- [x] Chạy `npx vitest run apps/web/src/pages/teacher/QuestionBankPage.test.tsx --maxWorkers=1`; expected fail vì trang mới chưa tồn tại.
+- [x] Bỏ blank cho đúng hai menu Ngân hàng đề; tách quản lý Chủ đề khỏi thao tác đổi nhãn trên danh sách Bộ đề. Bảng full width, lọc khối/chương trình/chủ đề/phạm vi phù hợp từng màn; CRUD/modal, chọn nhiều và xác nhận chia sẻ cho admin.
+- [x] Đổi trường Chủ đề tự gõ thành lựa chọn có ID, kế thừa khối từ cha; thông báo lỗi rõ khi chưa có cha hoặc scope bị cha khóa. Giữ soạn câu/nhập Forms/ảnh/required và bố cục chung hiện tại.
+- [x] Chạy nhóm test mới + TeacherWorkspace/TopicDialog/editor; headless Chrome bản build ở 1440/390px, đúng chiều rộng và menu responsive. Expected pass; commit `feat(bank): complete program subject and test management pages`.
 
 ### Task 4 / NH-04: Sao chép riêng, giao nhiệm vụ và danh mục học sinh
 
