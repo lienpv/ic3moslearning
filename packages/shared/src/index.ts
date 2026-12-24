@@ -40,3 +40,4 @@ export type {
  TeacherQuestion,TopicCopyInput,TopicCreateInput,TopicKind,TopicQuestionsResponse,
  TopicUsage,TopicWriteResponse,QuestionWriteResponse,VersionedWrite
 } from './teacherContent';
+export type {ExamAction,ExamSettings,ExamState,ExamViolationKind,ExamViolationRequest,ExamRedoRequest,ExamTeacherResetRequest} from './exam';

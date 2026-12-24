@@ -4,6 +4,7 @@ import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
+import ExamViolations from './ExamViolations';
 
 interface Attempt{id:string;score:number|null;passed:boolean|null;at:string;taskNo:number}
 interface ResultRow{studentId:string;fullName:string;className:string;machine:string;topic:{id:string;chude:string;test:string};attempts:Attempt[]}
@@ -36,6 +37,7 @@ export default function ResultsPage({catalog}:{catalog:TeacherCatalog}){
  const filteredReports=useMemo(()=>reports.map(report=>({...report,students:report.students.filter(student=>fold(student.fullName).includes(fold(query)))})).filter(report=>report.students.length),[reports,query]);
  async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});await Promise.all([loadRows(),loadCount(),loadReports()]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
  return <div className="results-page">
+  <ExamViolations day={day} classId={classId||undefined}/>
   <div className="teacher-filters results-filters">
    <input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
    <select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>

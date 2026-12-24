@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {apiFetch} from '../../lib/api';
+import ExamSettings from './ExamSettings';
 
 type Key = 'exam' | 'ai';
 type Flags = Record<Key, boolean>;
@@ -13,6 +14,7 @@ const labels: Record<Key, string> = {
 };
 
 export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
+ if(fields?.includes('exam'))return <ExamSettings />;
  const [config, setConfig] = useState<Configuration | null>(null);
  const [scope, setScope] = useState('');
  const [busy, setBusy] = useState(false);

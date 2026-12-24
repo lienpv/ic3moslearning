@@ -7,6 +7,7 @@ import{enqueueExamViolation,flushExamViolationQueue}from'./examViolationQueue';
 export function useExamRuntime(topicId:string,attemptId:string,enabled=true){
  const[state,setState]=useState<ExamGuardState>(()=>initialExamGuard());
  const[stateEnvelope,setEnvelope]=useState<ExamState>({now:new Date().toISOString()});
+ const[examEnabled,setExamEnabled]=useState(false);
  const lastAt=useRef(0),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;setExamHideContent(false);};},[]);
  useEffect(()=>{
@@ -19,7 +20,7 @@ export function useExamRuntime(topicId:string,attemptId:string,enabled=true){
   if(!enabled||!topicId||!attemptId)return;
   let active=true;
   const load=()=>void examClient.getStudentState(topicId).then(value=>{
-   if(active&&mounted.current){setEnvelope(value);setState(current=>reduceExamGuard(current,{type:'server',...value,action:value.action}));if(value.off)setExamHideContent(false);}
+   if(active&&mounted.current){setEnvelope(value);setExamEnabled(!value.off);setState(current=>reduceExamGuard(current,{type:'server',...value,action:value.action}));if(value.off)setExamHideContent(false);}
   }).catch(()=>{});
   load();const timer=window.setInterval(load,60000);const focus=()=>load();
   window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
@@ -40,5 +41,8 @@ export function useExamRuntime(topicId:string,attemptId:string,enabled=true){
    if(mounted.current)dispatch({type:'server',count:state.count,max:state.max,action:state.action,state:state.count>=state.max?'dead':'run'});
   }
  },[attemptId,dispatch,state.count,state.max,state.action,topicId]);
- return{state,stateEnvelope,dispatch,violate};
+ const refresh=useCallback(()=>void examClient.getStudentState(topicId).then(value=>{
+  if(mounted.current){setEnvelope(value);setExamEnabled(!value.off);setState(current=>reduceExamGuard(current,{type:'server',...value,action:value.action}));}
+ }).catch(()=>{}),[topicId]);
+ return{state,stateEnvelope,examEnabled,dispatch,violate,refresh};
 }
