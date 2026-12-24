@@ -229,3 +229,5 @@ Màn làm bài — đã online nhãn Tự động lưu, tick trong vòng tròn x
 Toàn màn hình học sinh — đã online vị trí cố định góc dưới bên phải trên desktop và ẩn trên mobile. Chrome kiểm tra đủ 6 màn ở hai kích thước đạt. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 24/12/2026 — LS-01..03 (xóa lịch sử theo bộ đề) hoàn tất online; 423/423 tests và Chrome thật đạt. [Theo dõi](tracking/HISTORY_PURGE_TRACKER.md) · [Bằng chứng](reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md).
+
+24/12/2026 — Theo yêu cầu mới của chủ dự án, sau LS-01..03 trợ lý chính chỉ review code. Các agent khác triển khai và agent D tích hợp/release. [Kế hoạch/prompt phân công](handoffs/2026-12-24-agent-plan.md) · [Bảng giao nhận](tracking/AGENT_WORK_TRACKER.md). Chưa tự giao các task mới hoặc đổi các mục pending.
