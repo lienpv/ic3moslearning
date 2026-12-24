@@ -8,3 +8,5 @@ export type BankTest=TeacherTopic&BankAccess&{programId:string;subjectId:string;
 export interface QuestionBankCatalog{programs:BankProgram[];subjects:BankSubject[];tests:BankTest[];schools?:{id:string;name:string}[]}
 export interface BankShareInput{requestId:string;kind:BankEntityKind;items:{id:string;version:number}[];scope:BankScope;schoolId?:string|null}
 export interface BankCopyInput{requestId:string;sourceVersion:number;targetSubjectId:string;title?:string}
+
+export interface BankHistoryPreview{topicId:string;title:string;version:number;ready:boolean;stateHash:string;attempts:number;activeAttempts:number;submissions:number;drafts:number;versions:number;reports:number;students:number;classes:number}
