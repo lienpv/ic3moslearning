@@ -14,3 +14,5 @@ Kế hoạch: [Ngân hàng đề](../2026-12-23-plan-ngan-hang-de.md). Yêu cầ
 Các mã NH là task con của đợt hoàn thiện Ngân hàng đề (GV-03/GV-04 và tích hợp liên quan), không tự tăng mẫu số 63 task gốc. Đã triển khai 24/12/2026. [Bằng chứng rollout](../reviews/QUESTION_BANK_ROLLOUT_20261223.md). Giữ trạng thái tổng GV-03/GV-04 theo phụ thuộc/nghiệm thu.
 
 24/12/2026 — Đã sửa thông báo xóa đề có lịch sử (migration 00720/API online). Đề có lượt làm/bài nộp báo rõ lý do; đề chưa có lịch sử vẫn xóa được. 403/403 tests + Chrome thật đạt, không thay dữ liệu thật. [Bằng chứng](../reviews/QUESTION_BANK_DELETE_HISTORY_20261224.md).
+
+24/12/2026 — LS-01..03 hoàn tất online: Xóa lịch sử có thống kê/xác nhận, quyền theo chủ đề và lớp, bảo toàn câu hỏi/dữ liệu đề khác, phục hồi lượt offline và xóa đề sau purge. [Tiến độ](HISTORY_PURGE_TRACKER.md) · [Bằng chứng](../reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md).

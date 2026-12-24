@@ -227,3 +227,5 @@ Chỉnh bố cục nhiệm vụ học sinh — đã online nút tải lại đú
 Màn làm bài — đã online nhãn Tự động lưu, tick trong vòng tròn xanh, thanh cuộn Outline mảnh, dropdown giữ mở khi chuột phải và màn tải theo mã cũ. 17 kiểm thử và Chrome production assets/API mô phỏng đạt desktop/mobile. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
 
 Toàn màn hình học sinh — đã online vị trí cố định góc dưới bên phải trên desktop và ẩn trên mobile. Chrome kiểm tra đủ 6 màn ở hai kích thước đạt. [Bằng chứng](reviews/ONLINE_TEACHER_ROLLOUT.md).
+
+24/12/2026 — LS-01..03 (xóa lịch sử theo bộ đề) hoàn tất online; 423/423 tests và Chrome thật đạt. [Theo dõi](tracking/HISTORY_PURGE_TRACKER.md) · [Bằng chứng](reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md).

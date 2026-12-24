@@ -641,8 +641,8 @@
       "owner": "Codex",
       "start": "",
       "finish": "",
-      "evidence": "plans/reviews/QUESTION_BANK_ROLLOUT_20261223.md",
-      "notes": "24/12/2026: NH-01..06 đã online; CRUD/chia sẻ/copy/import, 397/397 test đạt. Giữ Đang làm vì NT-07 chưa hoàn tất."
+      "evidence": "plans/reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md",
+      "notes": "NH-01..06 và LS-01..03 online; 423/423 tests. Quyền, stale/retry và bảo toàn dữ liệu khác đã kiểm chứng. Giữ Đang làm theo NT-07."
     },
     {
       "id": "GV-04",
@@ -659,8 +659,8 @@
       "owner": "Codex",
       "start": "",
       "finish": "",
-      "evidence": "plans/reviews/QUESTION_BANK_ROLLOUT_20261223.md",
-      "notes": "24/12/2026: Chrome production làm/nộp/xem lại bản sao có ảnh đạt 1000 sau thu hồi nguồn; fixture đã dọn. Chờ nghiệm thu dữ liệu thật."
+      "evidence": "plans/reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md",
+      "notes": "Soạn MC/CB/Grid, ảnh/required và phục hồi offline sau xóa lịch sử đã qua Chrome online. Giữ Đang làm chờ nghiệm thu/NT-07."
     },
     {
       "id": "GV-05",
