@@ -61,7 +61,7 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
     const rosterErrors:Record<string,string>={CLASS_EXISTS:'Tên lớp đã có',NAME_CONFLICT:'Tên hiển thị bị trùng. Hãy đối chiếu hoặc sửa tên trước khi tiếp tục.',CLASS_HAS_HISTORY:'Lớp đã có bài nộp hoặc điểm danh, không xóa được',STUDENT_HAS_HISTORY:'Học sinh đã có bài nộp hoặc điểm danh, không xóa được. Hãy dùng Nghỉ học ở phần điểm danh.'};
     if(error.message in rosterErrors)return c.json({error:rosterErrors[error.message]},409);
     if(error.message==='SESSION_OVERLAP')return c.json({error:'Buổi học trùng tiết với buổi khác trong cùng ngày.'},400);
-    const bankErrors:Record<string,string>={BANK_NOT_EMPTY:'Mục này còn nội dung. Hãy chuyển hoặc xóa nội dung bên trong trước.',BANK_SCOPE_INHERITED:'Phạm vi đang kế thừa từ mục cha. Hãy thay đổi ở mục cha.',BANK_NAME_EXISTS:'Tên đã có trong mục này.'};
+    const bankErrors:Record<string,string>={BANK_TEST_HAS_HISTORY:'Bộ đề đã có lượt làm hoặc bài nộp nên không thể xóa, để giữ lịch sử học sinh.',BANK_NOT_EMPTY:'Mục này còn nội dung. Hãy chuyển hoặc xóa nội dung bên trong trước.',BANK_SCOPE_INHERITED:'Phạm vi đang kế thừa từ mục cha. Hãy thay đổi ở mục cha.',BANK_NAME_EXISTS:'Tên đã có trong mục này.'};
     if(error.message in bankErrors)return c.json({error:bankErrors[error.message]},409);
     const codes:Record<string,400|401|403|404|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
     if(error.message in codes)return c.json({error:'Yêu cầu chưa hợp lệ. Hãy tải lại và thử lại.'},codes[error.message]);

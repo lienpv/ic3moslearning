@@ -1,0 +1,2 @@
+import{it,expect}from'vitest';import{createRpcDb}from'../../functions/_shared/db';
+it('preserves the safe history-protection error through the production RPC adapter',async()=>{const db=createRpcDb('https://example.supabase.co','fixture-key',async()=>Response.json({message:'BANK_TEST_HAS_HISTORY'},{status:400}));await expect(db.rpc('teacher_question_bank_mutate',{})).rejects.toThrow('BANK_TEST_HAS_HISTORY');});
