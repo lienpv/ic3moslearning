@@ -121,9 +121,9 @@
 
 **Interfaces:** Consumes mọi deliverable NH-01..05; triển khai trên Cloudflare Pages project ic3moslearning/branch feat/first-playable, Supabase rugtzfigswpodskbqflr. Không triển khai nhánh nội dung dở hoặc chỉ UI mà thiếu guard DB.
 
-- [ ] Review toàn nhánh bằng ngữ cảnh mới theo executing-plans; kiểm tra 5 Review Focus, hợp đồng DTO/RPC, nhánh API cũ và schema constraints. Critical/Important phải có regression RED→GREEN trước sửa, không chỉ đổi test để xanh.
-- [ ] Chạy `npm run typecheck`, `npm test -- --maxWorkers=2` với IC3_TEST_DATABASE_URL=127.0.0.1:65425 và `npm run build:pages`; expected exit 0 và toàn bộ suite pass. `git diff --check` sạch. Không nâng CLI theo banner.
-- [ ] Lặp inventory read-only, snapshot/backup metadata+ID cần thiết vào ignored scratch. Dry-run Supabase chỉ có migration đã review; áp DB/API rồi tạo admin bằng operator tool. Không công khai mật khẩu; hướng dẫn chủ dự án tự đọc mật khẩu tạm và đổi lần đầu.
-- [ ] Deploy đúng `npx wrangler --cwd apps/web pages deploy dist --project-name ic3moslearning --branch feat/first-playable --commit-hash HEAD --commit-dirty=false` để giữ proxy Functions.
-- [ ] Chrome production: admin CRUD/publish scope, teacher cùng/khác trường read/copy, giao bản sao, học sinh mở/nộp/xem lại với ảnh; kiểm tra nhóm read-only bằng API mô phỏng và ghi thực chỉ trên fixture ID riêng, dọn fixture đúng phạm vi. Health ok/db=true; dry-run không có migration chờ. Không viết/xóa dữ liệu lớp thật để test.
-- [ ] Cập nhật trạng thái/bằng chứng thật trong bảng theo dõi, không tính kế hoạch thành phần mềm hoàn thành. Commit, push origin HEAD; báo giới hạn hoặc hạng mục chưa đạt nếu có.
+- [x] Review toàn nhánh bằng ngữ cảnh mới theo executing-plans; kiểm tra 5 Review Focus, hợp đồng DTO/RPC, nhánh API cũ và schema constraints. Critical/Important phải có regression RED→GREEN trước sửa, không chỉ đổi test để xanh.
+- [x] Chạy `npm run typecheck`, `npm test -- --maxWorkers=2` với IC3_TEST_DATABASE_URL=127.0.0.1:65425 và `npm run build:pages`; expected exit 0 và toàn bộ suite pass. `git diff --check` sạch. Không nâng CLI theo banner.
+- [x] Lặp inventory read-only, snapshot/backup metadata+ID cần thiết vào ignored scratch. Dry-run Supabase chỉ có migration đã review; áp DB/API rồi tạo admin bằng operator tool. Không công khai mật khẩu; hướng dẫn chủ dự án tự đọc mật khẩu tạm và đổi lần đầu.
+- [x] Deploy đúng `npx wrangler --cwd apps/web pages deploy dist --project-name ic3moslearning --branch feat/first-playable --commit-hash HEAD --commit-dirty=false` để giữ proxy Functions.
+- [x] Chrome production: admin CRUD/publish scope, teacher cùng/khác trường read/copy, giao bản sao, học sinh mở/nộp/xem lại với ảnh; kiểm tra nhóm read-only bằng API mô phỏng và ghi thực chỉ trên fixture ID riêng, dọn fixture đúng phạm vi. Health ok/db=true; dry-run không có migration chờ. Không viết/xóa dữ liệu lớp thật để test.
+- [x] Cập nhật trạng thái/bằng chứng thật trong bảng theo dõi, không tính kế hoạch thành phần mềm hoàn thành. Commit, push origin HEAD; báo giới hạn hoặc hạng mục chưa đạt nếu có.

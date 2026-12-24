@@ -637,12 +637,12 @@
       ],
       "check": "Kho chung chỉ đọc/sao chép; required mặc định; thiếu đáp án không lưu.",
       "source": "P4/3",
-      "status": "Chưa làm",
-      "owner": "",
+      "status": "Đang làm",
+      "owner": "Codex",
       "start": "",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/QUESTION_BANK_ROLLOUT_20261223.md",
+      "notes": "24/12/2026: NH-01..06 đã online; CRUD/chia sẻ/copy/import, 397/397 test đạt. Giữ Đang làm vì NT-07 chưa hoàn tất."
     },
     {
       "id": "GV-04",
@@ -655,12 +655,12 @@
       ],
       "check": "Soạn MC/CB/Grid có ảnh; giữ lựa chọn khi lỗi; xem kho chung không sửa được.",
       "source": "P4/4",
-      "status": "Chưa làm",
-      "owner": "",
+      "status": "Đang làm",
+      "owner": "Codex",
       "start": "",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/QUESTION_BANK_ROLLOUT_20261223.md",
+      "notes": "24/12/2026: Chrome production làm/nộp/xem lại bản sao có ảnh đạt 1000 sau thu hồi nguồn; fixture đã dọn. Chờ nghiệm thu dữ liệu thật."
     },
     {
       "id": "GV-05",
