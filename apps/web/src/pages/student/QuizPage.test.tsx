@@ -56,3 +56,4 @@ it('places the completion tick inside the outline circle and removes it when cle
  await act(async()=>c.syncDraft('t1'));
  expect(screen.getByText('Tự động lưu')).toBeTruthy();
 });
+it('offers the existing fresh-attempt action when a queued submission refers to removed history',async()=>{const c=await client(async path=>{if(path.endsWith('/attempts'))throw new ApiError(404,'Not found');},{mc:[0],grid:[0,1]});await c.submit('t1','1');const fresh=vi.fn();render(<QuizPage client={c}topicId="t1"machine="1"onClose={()=>{}}onFresh={fresh}onReauthenticate={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:'Bắt đầu lượt mới'}));expect(fresh).toHaveBeenCalledTimes(1);expect(c.view().jobs.a1.payload.answers).toEqual({mc:[0],grid:[0,1]});});

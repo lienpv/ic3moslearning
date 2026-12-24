@@ -2,9 +2,9 @@ import type {StudentToday} from '../../../../packages/shared/src/tasks';
 import type {StudentAttempt,SubmissionResult,StudentReview} from '../../../../packages/shared/src/quiz';
 import {validateStudentAnswers} from '../../../../packages/shared/src';
 import {ApiError} from './api';
-export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'}
+export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'|'removed'}
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
-export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
+export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'removed'|'rejected'|'sent';error?:string;result?:SubmissionResult}
 export interface StudentTopic{id:string;chude:string;test:string;programId?:string;programTitle?:string}
 export interface CachedStudyImage{path:string;versionId:string;blob:Blob;createdAt:number}
 export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];today?:StudentToday;topics?:StudentTopic[];machine?:string;media?:Record<string,CachedStudyImage>}
@@ -113,7 +113,7 @@ export class StudyClient{
   if(this.syncing.has(topic))return this.syncing.get(topic)!;const entry=this.state.entries[topic];if(!entry||entry.seq<=entry.ack||this.locked(topic))return;
   const seq=entry.seq,answers=structuredClone(entry.answers),attemptId=entry.attempt.attemptId;
   const work=(async()=>{try{await this.persisted();this.check();this.syncingNow=true;this.emit();await this.transport(`/api/student/drafts/${encodeURIComponent(topic)}`,'PUT',{attemptId,seq,answers});this.check();const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId){current.ack=Math.max(current.ack,seq);await this.persist();this.error='';}}
-   catch(e){if(!this.stopped){const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId&&e instanceof ApiError&&[409,410].includes(e.status)){current.terminal=e.status===410?'expired':'conflict';await this.persist();}this.error=e instanceof ApiError&&e.status===410?'Lượt này đã hết hạn. Em cần bắt đầu lượt mới.':e instanceof ApiError&&[401,403].includes(e.status)?'Em cần đăng nhập lại để lưu nháp.':'Nháp đang giữ trên máy, chưa đồng bộ được.';}}
+   catch(e){if(!this.stopped){const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId&&e instanceof ApiError&&[404,409,410].includes(e.status)){current.terminal=e.status===404?'removed':e.status===410?'expired':'conflict';await this.persist();}this.error=e instanceof ApiError&&e.status===404?'Lượt làm không còn trên hệ thống. Em cần bắt đầu lượt mới.':e instanceof ApiError&&e.status===410?'Lượt này đã hết hạn. Em cần bắt đầu lượt mới.':e instanceof ApiError&&[401,403].includes(e.status)?'Em cần đăng nhập lại để lưu nháp.':'Nháp đang giữ trên máy, chưa đồng bộ được.';}}
    finally{this.syncing.delete(topic);this.syncingNow=this.syncing.size>0;if(!this.stopped){const current=this.state.entries[topic];if(current&&current.seq>seq&&!this.locked(topic))this.schedule(topic);this.emit();}}})();this.syncing.set(topic,work);return work;
  }
  async submit(topic:string,machine:string){this.check();const entry=this.state.entries[topic];if(!entry||!validateStudentAnswers(entry.attempt.questions,entry.answers).complete)throw Error('Em hãy trả lời đầy đủ các câu bắt buộc.');const id=entry.attempt.attemptId,old=this.state.jobs[id];
@@ -124,7 +124,7 @@ export class StudyClient{
  private async flushOnce(){await this.persist();for(const job of Object.values(this.state.jobs)){
   if(this.stopped||job.state!=='pending')continue;
   try{this.check();const result=await this.transport('/api/student/attempts','POST',structuredClone(job.payload));this.check();if(!result||result.attemptId!==job.payload.attemptId||!Number.isInteger(result.score)||result.score<0||result.score>1000)throw Error('Kết quả chưa được xác nhận.');job.result=result;job.state='sent';delete job.error;}
-  catch(e){if(this.stopped)return;const status=e instanceof ApiError?e.status:0;job.state=[401,403].includes(status)?'auth':status===410?'expired':[400,404,409].includes(status)?'rejected':'pending';job.error=e instanceof Error?e.message:'Chưa gửi được bài.';}
+  catch(e){if(this.stopped)return;const status=e instanceof ApiError?e.status:0;job.state=[401,403].includes(status)?'auth':status===404?'removed':status===410?'expired':[400,409].includes(status)?'rejected':'pending';job.error=e instanceof Error?e.message:'Chưa gửi được bài.';}
   await this.persist();this.emit();
  }}
  pending(){return Object.values(this.state.jobs).some(j=>j.state==='pending');}
