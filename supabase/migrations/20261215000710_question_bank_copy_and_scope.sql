@@ -89,4 +89,17 @@ do $$declare src text;begin
  src:=replace(src,'(kind=''shared'' or owner_id=uid)','public.bank_test_can_read(uid,id)');
  src:=replace(src,'(t.kind=''shared'' or t.owner_id=uid)','public.bank_test_can_read(uid,t.id)');execute src;
 end$$;
+
+-- Teacher history must not reveal current labels after the original sharing is withdrawn.
+do $$declare src text;begin
+ src:=pg_get_functiondef('public.teacher_assignments_get(text,date,uuid)'::regprocedure);
+ src:=replace(src,'''chude'',t.chude,''test'',t.test)', $labels$'chude',coalesce((select v.question_snapshot->'topic'->>'chude'from public.attempts a join public.topic_versions v on v.id=a.version_id where a.class_id=assn.class_id and a.day=assn.day and a.task_no=assn.task_no and a.topic_id=t.id order by a.created_at desc limit 1),case when public.bank_test_can_read(uid,t.id)then t.chude else ''end),'test',coalesce((select v.question_snapshot->'topic'->>'test'from public.attempts a join public.topic_versions v on v.id=a.version_id where a.class_id=assn.class_id and a.day=assn.day and a.task_no=assn.task_no and a.topic_id=t.id order by a.created_at desc limit 1),case when public.bank_test_can_read(uid,t.id)then t.test else t.id end))$labels$);execute src;
+ src:=pg_get_functiondef('public.teacher_results_source(text,date,uuid,text,text)'::regprocedure);
+ src:=replace(src,'t.id topic_id,t.chude,t.test,',$labels$t.id topic_id,
+ coalesce((array_agg(v.question_snapshot->'topic'->>'chude'order by sub.submitted_at desc)filter(where v.id is not null))[1],case when public.bank_test_can_read(uid,t.id)then t.chude else ''end)chude,
+ coalesce((array_agg(v.question_snapshot->'topic'->>'test'order by sub.submitted_at desc)filter(where v.id is not null))[1],case when public.bank_test_can_read(uid,t.id)then t.test else t.id end)test,$labels$);
+ src:=replace(src,'join public.topics t on t.id=sub.topic_id',$joins$join public.topics t on t.id=sub.topic_id
+ left join public.attempts a on a.id=sub.attempt_id left join public.topic_versions v on v.id=a.version_id$joins$);execute src;
+end$$;
+
 commit;
