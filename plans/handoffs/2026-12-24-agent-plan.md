@@ -12,7 +12,7 @@ Chủ dự án yêu cầu hoàn tất task hiện tại rồi chuyển trợ lý
 | D | R1-D: Tích hợp, kiểm thử và triển khai | Ghép commit A/B/C đã review; sở hữu tệp ghép, DB thử, bảng tiến độ và release | Chuẩn bị nhánh/slot DB ngay; ghép sau review PASS | Commit tích hợp, full-suite/Chrome, báo cáo và bản online sau review |
 | Trợ lý chính | R: Review | Đọc diff/kiểm chứng, chỉ ra lỗi, đánh giá hợp đồng và kết quả | Theo từng bàn giao | PASS / NEEDS_FIX / BLOCKED; không tự viết thay, merge hay deploy |
 
-Mặc định dùng **3 agent A/B/C**. Agent đã hoàn thành và được review sẽ chuyển sang vai trò **D tích hợp** trên nhánh/worktree khác; có thể tách D thành agent riêng nếu có nguồn lực. Không để quá ba agent cùng sửa code một lúc.
+Mặc định dùng **3 agent A/B/C**. Agent đã hoàn thành và được review sẽ chuyển sang vai trò **D tích hợp** trên nhánh/worktree khác; có thể tách D thành agent riêng nếu có nguồn lực. Không để quá ba agent cùng sửa code một lúc. Khi một agent kiêm D, có thể điều phối slot DB/hợp đồng từ đầu nhưng chỉ ghép code sau khi phần phát triển của mình đã được review.
 
 Prompt có thể gửi riêng: [A](AGENT_A_STORAGE.md), [B](AGENT_B_EXAM_API.md), [C](AGENT_C_EXAM_UI.md), [D](AGENT_D_INTEGRATION.md).
 
@@ -20,7 +20,7 @@ Prompt có thể gửi riêng: [A](AGENT_A_STORAGE.md), [B](AGENT_B_EXAM_API.md)
 
 - Mỗi agent một worktree/nhánh từ cùng BASE_SHA; không cùng sửa checkout hiện tại hay checkout D:\GameApps\ic3moslearning đang có công việc khác. Không reset/clean/force-push worktree của người khác.
 - Nhánh gợi ý: `codex/r1-a-media`, `codex/r1-b-exam-api`, `codex/r1-c-exam-ui`, `codex/r1-d-release`, thêm hậu tố ngày nếu trùng.
-- A/B/C chỉ sở hữu module trong prompt. **D sở hữu các tệp ghép**: `supabase/functions/api/app.ts`, `packages/shared/src/index.ts`, `packages/shared/src/quiz.ts`, `apps/web/src/lib/studyClient.ts`, `apps/web/src/lib/api.ts`, `StudentWorkspace.tsx`, `QuizPage.tsx`, `SubmittedReviewPage.tsx`, `HistoryDrawer.tsx`, `TeacherWorkspace.tsx`, `teacher-menu.ts`, `SettingsPage.tsx`, `ResultsPage.tsx`. A/B/C gửi contract và patch ghép trong báo cáo riêng, không cùng sửa các tệp này.
+- A/B/C chỉ sở hữu module trong prompt. **D sở hữu các tệp ghép**: `supabase/functions/api/app.ts`, `supabase/functions/api/routes/studentQuiz.ts`, `packages/shared/src/index.ts`, `packages/shared/src/quiz.ts`, `apps/web/src/lib/studyClient.ts`, `apps/web/src/lib/api.ts`, `StudentWorkspace.tsx`, `QuizPage.tsx`, `SubmittedReviewPage.tsx`, `HistoryDrawer.tsx`, `TeacherWorkspace.tsx`, `teacher-menu.ts`, `SettingsPage.tsx`, `ResultsPage.tsx`. A/B/C gửi contract và patch ghép trong báo cáo riêng, không cùng sửa các tệp này.
 - A sở hữu bổ sung cho `images.ts`, `forms/media.ts`, `PrivateQuizImage.tsx`, cache ảnh trong module riêng. B sở hữu module exam backend/RPC. C sở hữu module exam UI/hook/client mới. Nếu phải sửa tệp ngoài ranh giới, ghi đề nghị để D thực hiện.
 - Giữ nguyên migration đã áp. Dải **00740..00749 cho A**, **00750..00759 cho B**; C không tạo migration. Các số migration trong kế hoạch cũ đã bị sử dụng cho ngân hàng đề, tuyệt đối không dùng lại. D rà dependency và dry-run trước khi ghép.
 - DB integration hiện bị guard cố định tại **127.0.0.1:65425**. Không để các nhánh cùng áp/reset schema trên DB này. **D cấp slot và chạy migration/DB tests tuần tự**; A/B/C vẫn chạy rules/UI/API mocks độc lập. Không đổi guard sang DB thật để cho test chạy.
