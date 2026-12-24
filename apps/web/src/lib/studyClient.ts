@@ -2,11 +2,12 @@ import type {StudentToday} from '../../../../packages/shared/src/tasks';
 import type {StudentAttempt,SubmissionResult,StudentReview} from '../../../../packages/shared/src/quiz';
 import {validateStudentAnswers} from '../../../../packages/shared/src';
 import {ApiError} from './api';
+import {evictMediaCache,mediaCacheKey,normalizeMediaCache} from './mediaCache';
 export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'|'removed'}
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
 export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'removed'|'rejected'|'sent';error?:string;result?:SubmissionResult}
 export interface StudentTopic{id:string;chude:string;test:string;programId?:string;programTitle?:string}
-export interface CachedStudyImage{path:string;versionId:string;blob:Blob;createdAt:number}
+export interface CachedStudyImage{owner:string;path:string;versionId:string;blob:Blob;createdAt:number}
 export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];today?:StudentToday;topics?:StudentTopic[];machine?:string;media?:Record<string,CachedStudyImage>}
 export interface StudyStore{lock(owner:string):Promise<()=>void>;read(owner:string):Promise<StudyState|null>;write(owner:string,state:StudyState):Promise<void>}
 const same=(a:Record<string,unknown>,b:Record<string,unknown>)=>JSON.stringify(Object.entries(a).sort(([a],[b])=>a.localeCompare(b)))===JSON.stringify(Object.entries(b).sort(([a],[b])=>a.localeCompare(b)));
@@ -27,10 +28,10 @@ export class StudyClient{
  async loadImage(path:string,versionId:string):Promise<string>{
   this.check();
   if(!/^teacher\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\/[a-f0-9]{64}$/i.test(path)||!versionId)throw Error('Đường dẫn ảnh chưa hợp lệ.');
-  const key=versionId+'|'+path,existingUrl=this.mediaUrls.get(key);
+  const key=mediaCacheKey(this.owner,versionId,path),existingUrl=this.mediaUrls.get(key);
   if(existingUrl)return existingUrl;
   const cached=this.state.media?.[key];
-  if(cached?.path===path&&cached.versionId===versionId&&cached.blob instanceof Blob&&/^image\/(png|jpeg|webp|gif)$/.test(cached.blob.type))return this.imageObjectUrl(key,cached.blob);
+  if(cached?.owner===this.owner&&cached.path===path&&cached.versionId===versionId&&cached.blob instanceof Blob&&/^image\/(png|jpeg|webp|gif)$/.test(cached.blob.type))return this.imageObjectUrl(key,cached.blob);
   const current=this.mediaRequests.get(key);
   if(current)return current;
   const work=(async()=>{
@@ -50,12 +51,13 @@ export class StudyClient{
    if(blob.size<1||blob.size>5*1024*1024||!/^image\/(png|jpeg|webp|gif)$/.test(blob.type))throw Error('Ảnh tải về chưa hợp lệ.');
    this.check();
    this.state.media??={};
-   this.state.media[key]={path,versionId,blob,createdAt:Date.now()};
-   let size=Object.values(this.state.media).reduce((total,item)=>total+item.blob.size,0);
-   for(const [oldKey,item]of Object.entries(this.state.media).sort((a,b)=>a[1].createdAt-b[1].createdAt)){
-    if(size<=20*1024*1024)break;
-    if(oldKey===key)continue;
-    size-=item.blob.size;delete this.state.media[oldKey];const oldUrl=this.mediaUrls.get(oldKey);if(oldUrl){URL.revokeObjectURL(oldUrl);this.mediaUrls.delete(oldKey);}
+   this.state.media[key]={owner:this.owner,path,versionId,blob,createdAt:Date.now()};
+   evictMediaCache(this.state.media,20*1024*1024,key);
+   for(const oldKey of Object.keys(this.mediaUrls)){
+    if(!this.state.media[oldKey]){
+     URL.revokeObjectURL(this.mediaUrls.get(oldKey)!);
+     this.mediaUrls.delete(oldKey);
+    }
    }
    void this.persist().catch(()=>{});
    return this.imageObjectUrl(key,blob);
@@ -82,7 +84,7 @@ export class StudyClient{
   try{await this.transport(`/api/student/tasks/${no}/report`,'POST',{machine,expectedDay:day});this.check();this.todayLoadGeneration++;const today=this.state.today;const task=today?.day===day?today.tasks.find(task=>task.no===no):undefined;if(task)task.reported=true;await this.persist();this.emit();await this.loadToday().catch(()=>{});}
   catch(error){this.check();if(error instanceof ApiError&&[0,409].includes(error.status)){await this.loadToday().catch(()=>{});if(this.state.today?.day===day&&this.state.today.tasks.find(task=>task.no===no)?.reported)return;}throw error;}
  }
- async init(){const release=await this.store.lock(this.owner);if(this.stopped){release();return;}this.release=release;const saved=await this.store.read(this.owner);this.check();if(saved){if(saved.owner!==this.owner)throw Error('Dữ liệu không thuộc tài khoản này.');this.state=saved;this.state.media??={};for(const job of Object.values(this.state.jobs))if(job.state==='auth')job.state='pending';}this.emit();}
+ async init(){const release=await this.store.lock(this.owner);if(this.stopped){release();return;}this.release=release;const saved=await this.store.read(this.owner);this.check();if(saved){if(saved.owner!==this.owner)throw Error('Dữ liệu không thuộc tài khoản này.');this.state=saved;this.state.media=normalizeMediaCache(this.owner,this.state.media);for(const job of Object.values(this.state.jobs))if(job.state==='auth')job.state='pending';}this.emit();}
  async open(topic:string,fresh=false,preferServer=false):Promise<StudentAttempt>{
   this.check();if(this.starting.has(topic))return this.starting.get(topic)!;
   const work=this.openOnce(topic,fresh,preferServer).finally(()=>this.starting.delete(topic));this.starting.set(topic,work);return work;

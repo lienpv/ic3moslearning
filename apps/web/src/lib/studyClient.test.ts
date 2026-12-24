@@ -81,7 +81,7 @@ it('caches private image blobs per owner and version and reloads them offline',a
  const firstUrl=await first.loadImage(path,'version-1');await first.persisted();
  expect(firstUrl).toMatch(/^blob:/);expect(transport).toHaveBeenCalledTimes(1);expect(fetchMock).toHaveBeenCalledWith('https://storage.example/signed',expect.objectContaining({credentials:'omit',cache:'no-store',redirect:'error'}));first.stop();
  const offline=new StudyClient('school/A',m.store,async()=>{throw new Error('offline');});await offline.init();
- expect(await offline.loadImage(path,'version-1')).toMatch(/^blob:/);expect(offline.view().media?.['version-1|'+path]?.path).toBe(path);offline.stop();
+ expect(await offline.loadImage(path,'version-1')).toMatch(/^blob:/);expect(offline.view().media?.['school/A|version-1|'+path]?.owner).toBe('school/A');offline.stop();
  const otherVersion=new StudyClient('school/A',m.store,transport);await otherVersion.init();await otherVersion.loadImage(path,'version-2');
  expect(transport).toHaveBeenCalledTimes(2);otherVersion.stop();
  const otherOwner=new StudyClient('school/B',m.store,transport);await otherOwner.init();expect(otherOwner.view().media).toEqual({});otherOwner.stop();
