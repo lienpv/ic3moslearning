@@ -12,3 +12,5 @@ Kế hoạch: [Ngân hàng đề](../2026-12-23-plan-ngan-hang-de.md). Yêu cầ
 | NH-06 | Review, test toàn bộ, triển khai và cập nhật tiến độ | NH-01–05 | Codex | Hoàn tất online | 397/397 tests; Chrome mock + Storage/làm/nộp/xem lại thật; Pages 47a45090 |
 
 Các mã NH là task con của đợt hoàn thiện Ngân hàng đề (GV-03/GV-04 và tích hợp liên quan), không tự tăng mẫu số 63 task gốc. Đã triển khai 24/12/2026. [Bằng chứng rollout](../reviews/QUESTION_BANK_ROLLOUT_20261223.md). Giữ trạng thái tổng GV-03/GV-04 theo phụ thuộc/nghiệm thu.
+
+24/12/2026 — Đã sửa thông báo xóa đề có lịch sử (migration 00720/API online). Đề có lượt làm/bài nộp báo rõ lý do; đề chưa có lịch sử vẫn xóa được. 403/403 tests + Chrome thật đạt, không thay dữ liệu thật. [Bằng chứng](../reviews/QUESTION_BANK_DELETE_HISTORY_20261224.md).
