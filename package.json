@@ -15,6 +15,7 @@
     "dev:api": "supabase functions serve api --env-file .env.local",
     "seed:teacher": "tsx tools/scripts/seedTeacher.ts",
     "bootstrap:teacher": "tsx tools/scripts/bootstrapTeacher.ts",
+    "bootstrap:admin": "tsx tools/scripts/bootstrapAdmin.ts",
     "import:source-sheet": "tsx tools/scripts/importSourceSheet.ts",
     "seed:demo": "tsx tools/scripts/seedDemo.ts",
     "build": "npm run build --workspace @ic3/web",

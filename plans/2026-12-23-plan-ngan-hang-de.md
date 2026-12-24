@@ -110,10 +110,10 @@
 
 **Interfaces:** `npm run bootstrap:admin -- --username admin`; `--show-temporary-password` chỉ dành cho chủ dự án chạy tại terminal riêng. Operator không in mật khẩu/pepper/token vào log mặc định, không đưa credential vào Git hoặc frontend.
 
-- [ ] Viết test `creates_admin_without_touching_existing_teachers`, `refuses_to_promote_or_reset_existing_username`, `requires_first_password_change`, `only_targets_configured_production_project`.
-- [ ] Chạy `npx vitest run tools/scripts/adminAccountSql.test.ts --maxWorkers=1`; expected fail trước implementation.
-- [ ] Chuẩn bị tool tạo admin nếu username chưa có, không reset/promote user hiện hữu. Mật khẩu tạm ngẫu nhiên lưu Credential Manager, must_change_password=true; lienpv/teacher và phiên/mật khẩu hiện tại giữ nguyên.
-- [ ] Chạy test và bootstrap trên DB fixture trước. Expected pass; commit `feat(admin): add safe initial administrator provisioning`. Chỉ chạy lên online ở NH-06 theo tài khoản admin đã được chủ dự án chốt.
+- [x] Viết test `creates_admin_without_touching_existing_teachers`, `refuses_to_promote_or_reset_existing_username`, `requires_first_password_change`, `only_targets_configured_production_project`.
+- [x] Chạy `npx vitest run tools/scripts/adminAccountSql.test.ts --maxWorkers=1`; expected fail trước implementation.
+- [x] Chuẩn bị tool tạo admin nếu username chưa có, không reset/promote user hiện hữu. Mật khẩu tạm ngẫu nhiên lưu Credential Manager, must_change_password=true; lienpv/teacher và phiên/mật khẩu hiện tại giữ nguyên.
+- [x] Chạy test và bootstrap trên DB fixture trước. Expected pass; commit `feat(admin): add safe initial administrator provisioning`. Chỉ chạy lên online ở NH-06 theo tài khoản admin đã được chủ dự án chốt.
 
 ### Task 6 / NH-06: Review, kiểm chứng và đồng bộ online
 
