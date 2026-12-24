@@ -1,0 +1,5 @@
+#exam-overlay.exam-overlay{position:fixed;inset:0;z-index:2147483647;background:#fff;color:#183932;display:grid;place-items:center;padding:24px}
+.exam-overlay section{max-width:520px;text-align:center;display:grid;gap:16px;justify-items:center}
+.exam-overlay h2{margin:0;font-size:28px}.exam-overlay p,.exam-overlay small{color:#648278;line-height:1.7}
+.exam-overlay strong{font-size:34px;color:#147d72}
+body.exh>*:not(#exam-overlay){visibility:hidden!important}
