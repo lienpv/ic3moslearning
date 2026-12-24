@@ -1,3 +1,4 @@
+import type {TeacherCatalog} from '../../../../packages/shared/src/teacherCatalog.ts';
 import type {Hono,Context} from 'hono';
 import type {ApiDb,ApiConfig} from '../../_shared/db.ts';
 import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
@@ -21,8 +22,8 @@ export function registerAssignments(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
   if(input.no!==null&&(!Number.isInteger(input.no)||Number(input.no)<1))throw new ApiError(400,'Số nhiệm vụ chưa hợp lệ.');
   if(!Array.isArray(input.items)||input.items.length<1||input.items.length>50)throw new ApiError(400,'Nhiệm vụ cần ít nhất một bộ đề.');
   const classIds=(input.classIds as string[]).map(id=>id.toLowerCase());
-  const catalog=await db.rpc<{classes:{id:string;name:string;grade:number}[];topics:{id:string;grade:number;kind:string;ready:boolean}[]}>('teacher_catalog',{p_token_hash:token});
-  const classes=classIds.map(id=>catalog.classes.find(cls=>cls.id===id)).filter((cls):cls is {id:string;name:string;grade:number}=>Boolean(cls));
+  const catalog=await db.rpc<TeacherCatalog>('teacher_catalog',{p_token_hash:token});
+  const classes=classIds.map(id=>catalog.classes.find(cls=>cls.id===id)).filter((cls):cls is NonNullable<typeof cls>=>Boolean(cls));
   if(classes.length!==classIds.length)throw new ApiError(403,'Bạn không có quyền giao bài cho lớp này.');
   for(const raw of input.items){
    if(!raw||typeof raw!=='object'||(typeof (raw as Record<string,unknown>).topicId!=='string'||((raw as Record<string,unknown>).topicId as string).length>200))throw new ApiError(400,'Mục nhiệm vụ chưa hợp lệ.');
@@ -31,9 +32,10 @@ export function registerAssignments(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
    if((input.items as Record<string,unknown>[]).filter(value=>value.topicId===topicId).length!==1)throw new ApiError(400,'Mỗi bộ đề chỉ xuất hiện một lần trong nhiệm vụ.');
    const topic=catalog.topics.find(row=>row.id===topicId);
    if(!topic)throw new ApiError(400,'Bộ đề không thuộc quyền quản lý của bạn.');
+   if(topic.kind!=='teacher'||topic.effectiveScope!==undefined&&topic.effectiveScope!=='private'||catalog.actorId&&topic.ownerId!==catalog.actorId)throw new ApiError(403,'Hãy sao chép bộ đề vào kho riêng trước khi giao bài.');
    const mismatch=classes.find(cls=>cls.grade!==topic.grade);
    if(mismatch){const name=catalog.classes.find(cls=>cls.id===mismatch.id)?.name||'Lớp đã chọn';throw new ApiError(400,`Lớp ${name} không cùng khối với bộ đề ${topicId}.`);}
-   // Full readiness is checked again inside the assignment transaction for private and shared topics.
+   // Full readiness is checked again inside the assignment transaction for the teacher’s private topics.
   }
   const items=(input.items as Record<string,unknown>[]).map(item=>({topicId:item.topicId,times:item.times,thr:item.thr}));
   await action(c,'put',{day:input.day,classIds:[...new Set(classIds)].sort(),no:input.no===null?null:Number(input.no),items},input.requestId);

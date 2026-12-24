@@ -97,12 +97,12 @@
 
 **Interfaces:** Produces copy contract ở trên. StudentTopic thêm `programId,programTitle`; StudyClient giữ metadata qua today/loadTopics/persist. Giao nhiệm vụ mới chỉ nhận ID đề private do chính giáo viên sở hữu, ready và cùng khối; admin dùng bản sao của mình khi giao bài cho lớp mình.
 
-- [ ] Viết test `copy_has_new_test_and_question_ids_and_independent_content`, `copy_survives_source_scope_revocation_with_images`, `direct_shared_assignment_is_rejected_in_api_and_rpc`, `teacher_only_assigns_own_ready_grade_matched_copy`, `student_course_picker_uses_actual_assigned_program_and_survives_offline`.
-- [ ] Chạy nhóm copy/assignments/StudyClient trước thay đổi, expected fail với rule mới.
-- [ ] Dialog sao chép chọn chương trình/chủ đề riêng cùng khối; lưu mã mới và nguồn sao chép, cùng requestId không tạo hai bản. Ảnh tham chiếu bản sao đọc được dù bản gốc bị thu hồi; thay/sửa bản gốc không sửa bản sao. Bản sao ready=true chỉ khi nguồn ready và kiểm tra đáp án/ảnh đạt; các trường hợp khác ready=false.
-- [ ] Chặn đề chung ở API/RPC giao bài và sao chép nhiệm vụ mới, không chỉ lọc UI. Không retarget assignment/submission cũ; lặp kiểm kê trước rollout và báo rõ nếu tình trạng direct-shared assignment đã thay đổi.
-- [ ] Điền chương trình thực vào ô Môn học hiện có, chỉ cho học sinh thấy các đề private đã được giao. Giữ tương thích cache legacy khi chưa có metadata và chủ phiên tách biệt; không thêm bước/chữ/trang học sinh.
-- [ ] Chạy lại các nhóm mới, lưu/nộp/review/offline/ảnh hiện có. Expected pass; commit `feat(bank): require private copies before assignments`.
+- [x] Viết test `copy_has_new_test_and_question_ids_and_independent_content`, `copy_survives_source_scope_revocation_with_images`, `direct_shared_assignment_is_rejected_in_api_and_rpc`, `teacher_only_assigns_own_ready_grade_matched_copy`, `student_course_picker_uses_actual_assigned_program_and_survives_offline`.
+- [x] Chạy nhóm copy/assignments/StudyClient trước thay đổi, expected fail với rule mới.
+- [x] Dialog sao chép chọn chương trình/chủ đề riêng cùng khối; lưu mã mới và nguồn sao chép, cùng requestId không tạo hai bản. Ảnh tham chiếu bản sao đọc được dù bản gốc bị thu hồi; thay/sửa bản gốc không sửa bản sao. Bản sao ready=true chỉ khi nguồn ready và kiểm tra đáp án/ảnh đạt; các trường hợp khác ready=false.
+- [x] Chặn đề chung ở API/RPC giao bài và sao chép nhiệm vụ mới, không chỉ lọc UI. Không retarget assignment/submission cũ; lặp kiểm kê trước rollout và báo rõ nếu tình trạng direct-shared assignment đã thay đổi.
+- [x] Điền chương trình thực vào ô Môn học hiện có, chỉ cho học sinh thấy các đề private đã được giao. Giữ tương thích cache legacy khi chưa có metadata và chủ phiên tách biệt; không thêm bước/chữ/trang học sinh.
+- [x] Chạy lại các nhóm mới, lưu/nộp/review/offline/ảnh hiện có. Expected pass; commit `feat(bank): require private copies before assignments`.
 
 ### Task 5 / NH-05: Tài khoản admin riêng, không đổi lienpv
 

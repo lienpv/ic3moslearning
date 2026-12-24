@@ -5,7 +5,7 @@ import {ApiError} from './api';
 export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'}
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
 export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
-export interface StudentTopic{id:string;chude:string;test:string}
+export interface StudentTopic{id:string;chude:string;test:string;programId?:string;programTitle?:string}
 export interface CachedStudyImage{path:string;versionId:string;blob:Blob;createdAt:number}
 export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];today?:StudentToday;topics?:StudentTopic[];machine?:string;media?:Record<string,CachedStudyImage>}
 export interface StudyStore{lock(owner:string):Promise<()=>void>;read(owner:string):Promise<StudyState|null>;write(owner:string,state:StudyState):Promise<void>}
@@ -74,7 +74,7 @@ export class StudyClient{
   this.check();const generation=++this.todayLoadGeneration;try{const value=await this.transport('/api/student/today','GET',{});this.check();if(!value||typeof value.day!=='string'||!Array.isArray(value.tasks)||!Array.isArray(value.history)||!Array.isArray(value.topics))throw Error('Không tải được nhiệm vụ bài học.');
    if(!value.tasks.every((task:any)=>Number.isInteger(task.no)&&task.no>0&&typeof task.reported==='boolean'&&Array.isArray(task.items)&&task.items.every((item:any)=>typeof item.topicId==='string'&&typeof item.chude==='string'&&typeof item.test==='string'&&Number.isInteger(item.times)&&item.times>0&&Number.isInteger(item.thr)&&item.thr>=0&&item.thr<=1000&&Number.isInteger(item.done)&&item.done>=0&&item.done<=item.times)))throw Error('Không tải được nhiệm vụ bài học.');
    if(generation!==this.todayLoadGeneration&&this.state.today)return this.state.today;
-   this.state.today=structuredClone(value);this.state.topics=value.topics.map((topic:StudentTopic)=>({id:topic.id,chude:topic.chude,test:topic.test}));await this.persist();this.emit();return this.state.today!;
+   this.state.today=structuredClone(value);this.state.topics=value.topics.map((topic:StudentTopic)=>({id:topic.id,chude:topic.chude,test:topic.test,...(typeof topic.programId==='string'&&typeof topic.programTitle==='string'?{programId:topic.programId,programTitle:topic.programTitle}:{})}));await this.persist();this.emit();return this.state.today!;
   }catch(error){this.check();if(generation!==this.todayLoadGeneration){if(this.state.today)return this.state.today;throw error;}if(error instanceof ApiError&&error.status===0&&this.state.today)return this.state.today;throw error;}
  }
  async reportTask(no:number,machine:string){

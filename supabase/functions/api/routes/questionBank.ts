@@ -27,6 +27,12 @@ export function registerQuestionBank(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  async function hash(c:Context){const token=requestSessionToken(c.req.raw);if(!token)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(token);}
  async function mutate(c:Context,requestId:unknown,action:string,payload:Record<string,unknown>){if(!uuid(requestId))throw new ApiError(400,'Mã yêu cầu chưa hợp lệ.');return db.rpc('teacher_question_bank_mutate',{p_token_hash:await hash(c),p_request_id:requestId,p_fingerprint:await tokenHash('question-bank:v1:'+JSON.stringify({action,payload})),p_action:action,p_input:payload});}
  app.get(root,async c=>c.json(await db.rpc('teacher_question_bank_get',{p_token_hash:await hash(c)})));
+ app.post(root+'/tests/:id/copy',async c=>{
+  const input=await readTeacherBody(c),sourceId=c.req.param('id');requireKeys(input,['requestId','sourceVersion','targetSubjectId','title']);
+  if(!id(sourceId)||!uuid(input.requestId)||!version(input.sourceVersion)||!uuid(input.targetSubjectId)||(input.title!==undefined&&!title(input.title)))throw new ApiError(400,'Thông tin sao chép chưa hợp lệ.');
+  const payload={sourceId,sourceVersion:input.sourceVersion,targetSubjectId:input.targetSubjectId,title:input.title===undefined?null:canonical(input.title as string)};
+  return c.json(await db.rpc('teacher_question_bank_copy',{p_token_hash:await hash(c),p_request_id:input.requestId,p_fingerprint:await tokenHash('question-bank-copy:v1:'+JSON.stringify(payload)),p_source_id:sourceId,p_source_version:input.sourceVersion,p_target_subject_id:input.targetSubjectId,p_title:payload.title}),201);
+ });
  app.post(root+'/sharing',async c=>{
   const input=await readTeacherBody(c);requireKeys(input,['requestId','kind','items','scope','schoolId']);
   if(!kind(input.kind)||!['private','school','system'].includes(input.scope as string)||!Array.isArray(input.items)||input.items.length<1||input.items.length>200)throw new ApiError(400,'Phạm vi hoặc danh sách chọn chưa hợp lệ.');

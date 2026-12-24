@@ -33,7 +33,7 @@ function TaskDialog({open,catalog,day,classId,task,onClose,onSaved}:TaskDialogPr
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false);
  const pending=useRef<Record<string,unknown>|null>(null);
  useEffect(()=>{const node=dialog.current;if(open&&node){if(typeof node.showModal==='function'){if(!node.open)node.showModal();}else node.setAttribute('open','');}return()=>{if(node?.open){if(typeof node.close==='function')node.close();else node.removeAttribute('open');}};},[open]);
- const currentClass=catalog.classes.find(cls=>cls.id===classId),topics=catalog.topics.filter(topic=>topic.ready&&topic.questions>0&&(!currentClass||topic.grade===currentClass.grade)),locked=busy||uncertain;
+ const currentClass=catalog.classes.find(cls=>cls.id===classId),topics=catalog.topics.filter(topic=>topic.kind==='teacher'&&(topic.effectiveScope===undefined||topic.effectiveScope==='private')&&(!catalog.actorId||topic.ownerId===catalog.actorId)&&topic.ready&&topic.questions>0&&(!currentClass||topic.grade===currentClass.grade)),locked=busy||uncertain;
  function close(){if(busy)return;if(uncertain&&!window.confirm('Chưa xác nhận kết quả lưu. Đóng cửa sổ và tải lại danh sách để kiểm tra?'))return;onClose();}
  async function submit(){
   if(!day||!selectedClasses.length||items.some(item=>!item.topicId)){setError('Chọn lớp và bộ đề trước khi lưu.');return;}if(new Set(items.map(item=>item.topicId)).size!==items.length){setError('Mỗi bộ đề chỉ xuất hiện một lần trong nhiệm vụ.');return;}

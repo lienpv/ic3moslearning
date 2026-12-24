@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';import{it,expect,vi,afterEach}from'vitest';import{render,screen,fireEvent,cleanup,waitFor,within}from'@testing-library/react';import AssignmentsPage from'./AssignmentsPage';
-const catalog={classes:[{id:'c',name:'4.A',grade:4}],topics:[{id:'t1',grade:4,ready:true,questions:1,subject:'Thử',title:'Bài 1'},{id:'t2',grade:4,ready:true,questions:1,subject:'Thử',title:'Bài 2'}],students:[]}as any;
+const catalog={classes:[{id:'c',name:'4.A',grade:4}],topics:[{id:'t1',grade:4,kind:'teacher',ready:true,questions:1,subject:'Thử',title:'Bài 1'},{id:'t2',grade:4,kind:'teacher',ready:true,questions:1,subject:'Thử',title:'Bài 2'}],students:[]}as any;
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 it('keeps all items and the zero threshold while editing a multi-topic task',async()=>{
  const writes:any[]=[];vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{if(init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}return Response.json({tasks:[{no:1,items:[{topicId:'t1',chude:'Thử',test:'Bài 1',times:1,thr:0},{topicId:'t2',chude:'Thử',test:'Bài 2',times:3,thr:900}]}]});}));
