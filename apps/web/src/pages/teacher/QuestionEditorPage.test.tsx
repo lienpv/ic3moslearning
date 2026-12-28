@@ -19,10 +19,11 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 
 it('loads shared questions read-only and previews choices with correct answer markers',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({version:1,questions})));
- render(<MemoryRouter><QuestionEditorPage topic={{...topic,kind:'shared',canEdit:false}} onChanged={()=>{}}/></MemoryRouter>);
+ render(<MemoryRouter><QuestionEditorPage topic={{...topic,kind:'shared',canEdit:false,formId:'FORM_SHARED_12345'}} onChanged={()=>{}}/></MemoryRouter>);
  await screen.findByText('Đáp án A');
  expect(screen.getByText('Đáp án B')).toBeTruthy();
  expect(screen.getAllByText('Đúng').length).toBeGreaterThanOrEqual(1);
+ expect(screen.getByRole('button',{name:'Nhập từ Google Forms'})).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Xem câu hỏi 1'}));
  expect(screen.getByLabelText('Câu hỏi').matches(':disabled')).toBe(true);
  expect(screen.queryByRole('button',{name:'Lưu câu hỏi'})).toBeNull();
