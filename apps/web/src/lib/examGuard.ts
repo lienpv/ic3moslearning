@@ -17,7 +17,9 @@ export function reduceExamGuard(state:ExamGuardState,event:ExamGuardEvent):ExamG
  if(event.type==='server'){
   if(event.off)return initialExamGuard(state.action);
   const count=event.count??state.count,max=event.max??state.max,dead=event.state==='dead'||count>=max;
-  return{...state,phase:dead?'dead':'warn',count,max,action:event.action??state.action,lockUntil:event.lockUntil??null,warnSeconds:dead?state.warnSeconds:5};
+  const warned=count>state.count;
+  const phase=dead?'dead':count<state.count?'idle':warned?'warn':state.phase==='busy'?'idle':state.phase==='dead'?'idle':state.phase;
+  return{...state,phase,count,max,action:event.action??state.action,lockUntil:event.lockUntil??null,warnSeconds:warned?5:state.warnSeconds};
  }
  if(event.type==='warnTick')return state.phase==='warn'?{...state,warnSeconds:Math.max(0,state.warnSeconds-1)}:state;
  if(event.type==='understood')return state.phase==='warn'&&state.warnSeconds===0?{...state,phase:'idle'}:state;

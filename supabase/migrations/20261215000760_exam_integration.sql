@@ -1,113 +1,48 @@
 begin;
-
-create or replace function public.exam_student_state(p_token_hash text,p_topic_id text) returns jsonb
-language plpgsql stable security definer set search_path='' as $$
-declare actor jsonb:=public.student_actor(p_token_hash);cid uuid;sid uuid;today date;es public.exam_settings;x public.exam_state;
-begin
- cid:=(actor->>'classId')::uuid;
- select c.school_id into sid from public.classes c where c.id=cid;
- today:=(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh')::date;
- if not public.exam_effective(cid) then
-  return jsonb_build_object('off',true,'now',clock_timestamp());
- end if;
- select * into es from public.exam_settings where school_id=sid;
- select * into x from public.exam_state where student_id=(actor->>'id')::uuid and topic_id=p_topic_id and day=today;
- if es.school_id is null then es.max_violations:=3;es.lock_minutes:=5;es.action:='redo';es.fullscreen:=false;end if;
- return jsonb_build_object('count',coalesce(x.count,0),'max',es.max_violations,'state',coalesce(x.state,'run'),
-  'lockUntil',x.lock_until,'action',es.action,'fullscreen',es.fullscreen,'now',clock_timestamp());
+create function public.exam_assert_start(p_token_hash text,p_topic_id text)returns void language plpgsql security definer set search_path='' as $$
+declare actor jsonb:=public.student_actor(p_token_hash);x public.exam_state;action text;begin
+ perform pg_advisory_xact_lock(hashtextextended('attempt:'||(actor->>'id')||':'||p_topic_id,0));
+ if not public.exam_effective((actor->>'classId')::uuid)then return;end if;
+ select *into x from public.exam_state where student_id=(actor->>'id')::uuid and topic_id=p_topic_id and day=(clock_timestamp()at time zone 'Asia/Ho_Chi_Minh')::date for update;
+ if x.state='dead'then
+ select e.action into action from public.exam_settings e join public.classes c on c.school_id=e.school_id where c.id=(actor->>'classId')::uuid;
+ if action='close'then raise exception 'EXAM_CLOSED';end if;
+ if action='lock'and(x.lock_until is null or clock_timestamp()<x.lock_until)then raise exception 'EXAM_LOCKED';end if;
+ raise exception 'EXAM_ATTEMPT_CANCELLED';end if;
 end$$;
-
--- Existing teacher settings routes must obey the same effective exam/AI policy.
-create or replace function public.exam_sync_school_setting() returns trigger
-language plpgsql security definer set search_path='' as $$
-declare es public.exam_settings;
-begin
- select * into es from public.exam_settings where school_id=NEW.id;
- if NEW.exam_enabled and not OLD.exam_enabled then
-  if es.school_id is null then
-   insert into public.exam_settings(school_id,on,ai_enabled_before_exam)
-   values(NEW.id,true,OLD.ai_enabled);
-  else
-   update public.exam_settings set on=true,
-    ai_enabled_before_exam=coalesce(es.ai_enabled_before_exam,OLD.ai_enabled),
-    updated_at=clock_timestamp() where school_id=NEW.id;
-  end if;
-  update public.schools set ai_enabled=false where id=NEW.id;
- elsif not NEW.exam_enabled and OLD.exam_enabled then
-  if not exists(select 1 from public.classes c where c.school_id=NEW.id and c.exam_enabled) then
-   if es.school_id is not null and es.ai_enabled_before_exam is not null then
-    update public.schools set ai_enabled=es.ai_enabled_before_exam where id=NEW.id;
-   end if;
-   update public.exam_settings set on=false,ai_enabled_before_exam=null,updated_at=clock_timestamp()
-   where school_id=NEW.id;
-  else
-   update public.exam_settings set on=true,updated_at=clock_timestamp() where school_id=NEW.id;
-  end if;
- end if;
- return NEW;
+revoke all on function public.exam_assert_start(text,text)from public,anon,authenticated;
+grant execute on function public.exam_assert_start(text,text)to service_role;
+do $$declare src text;needle text;begin
+ select pg_get_functiondef('public.student_start(text,text,boolean,uuid,text)'::regprocedure)into src;
+ needle:='perform pg_advisory_xact_lock_shared(hashtextextended(''bank:history:''||p_topic_id,0));';
+ if position(needle in src)=0 then raise exception 'student_start purge lock not found';end if;
+ src:=replace(src,needle,needle||' perform public.exam_assert_start(p_token_hash,p_topic_id);');execute src;
+ select pg_get_functiondef('public.teacher_question_bank_history_purge(text,text,uuid,text,boolean)'::regprocedure)into src;
+ needle:='delete from public.submissions where topic_id=p_topic_id;';
+ if position(needle in src)=0 then raise exception 'history purge insertion point not found';end if;
+ src:=replace(src,needle,'delete from public.exam_log where topic_id=p_topic_id;delete from public.exam_state where topic_id=p_topic_id;'||needle);execute src;
 end$$;
-
-create or replace function public.exam_sync_class_setting() returns trigger
-language plpgsql security definer set search_path='' as $$
-declare school public.schools;es public.exam_settings;
-begin
- select * into school from public.schools where id=NEW.school_id;
- select * into es from public.exam_settings where school_id=NEW.school_id;
- if NEW.exam_enabled and not OLD.exam_enabled then
-  if es.school_id is null then
-   insert into public.exam_settings(school_id,on,ai_enabled_before_exam)
-   values(NEW.school_id,true,school.ai_enabled);
-  else
-   update public.exam_settings set on=true,
-    ai_enabled_before_exam=coalesce(es.ai_enabled_before_exam,school.ai_enabled),
-    updated_at=clock_timestamp() where school_id=NEW.school_id;
-  end if;
-  update public.schools set ai_enabled=false where id=NEW.school_id;
- elsif not NEW.exam_enabled and OLD.exam_enabled then
-  if not school.exam_enabled and not exists(select 1 from public.classes c where c.school_id=NEW.school_id and c.exam_enabled) then
-   if es.school_id is not null and es.ai_enabled_before_exam is not null then
-    update public.schools set ai_enabled=es.ai_enabled_before_exam where id=NEW.school_id;
-   end if;
-   update public.exam_settings set on=false,ai_enabled_before_exam=null,updated_at=clock_timestamp()
-   where school_id=NEW.school_id;
-  else
-   update public.exam_settings set on=true,updated_at=clock_timestamp() where school_id=NEW.school_id;
-  end if;
- else
-  update public.exam_settings set on=(school.exam_enabled or exists(select 1 from public.classes c where c.school_id=NEW.school_id and c.exam_enabled)),
-   updated_at=clock_timestamp() where school_id=NEW.school_id;
- end if;
- return NEW;
-end$$;
-
--- Cancelled attempts and exam state remain separate from task totals and history purge.
-create or replace function public.exam_ai_read_allowed(p_token_hash text) returns boolean
-language sql stable security definer set search_path='' as $$
- select not public.exam_effective((public.student_actor(p_token_hash)->>'classId')::uuid)
+-- Include exam-only rows in permission checks and preview concurrency detection.
+create or replace function public.bank_history_classes(p_topic text)returns setof uuid language sql stable security definer set search_path='' as $$
+ select class_id from public.attempts where topic_id=p_topic union select class_id from public.submissions where topic_id=p_topic
+ union select class_id from public.assignments a where exists(select 1 from jsonb_array_elements(a.items)i where i->>'topicId'=p_topic)
+ union select st.class_id from public.exam_state x join public.students st on st.id=x.student_id where x.topic_id=p_topic
+ union select st.class_id from public.exam_log x join public.students st on st.id=x.student_id where x.topic_id=p_topic
 $$;
-
-do $$declare f record;src text;needle text;begin
- select p.oid into f from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-  where n.nspname='public' and p.proname='teacher_question_bank_history_purge';
- if f.oid is not null then
-  src:=pg_get_functiondef(f.oid);
-  if position('delete from public.exam_log' in src)=0 then
-   needle:='delete from public.topic_versions where topic_id=p_topic_id;';
-   if position(needle in src)>0 then
-    src:=replace(src,needle,
-     'delete from public.exam_log where topic_id=p_topic_id;delete from public.exam_state where topic_id=p_topic_id;'||needle);
-    execute src;
-   end if;
-  end if;
- end if;
-end$$;
-
-do $$declare f regprocedure;begin
- foreach f in array array[
- 'public.exam_sync_school_setting()'::regprocedure,
- 'public.exam_sync_class_setting()'::regprocedure] loop
-  execute format('revoke all on function %s from public,anon,authenticated',f);
- end loop;
+do $$declare src text;needle text;begin
+ select pg_get_functiondef('public.bank_history_state(text)'::regprocedure)into src;
+ needle:='return stats||jsonb_build_object';
+ if position(needle in src)=0 then raise exception 'preview insertion point not found';end if;
+ src:=replace(src,needle,$fragment$
+ stats:=stats||jsonb_build_object('examEvents',(select count(*)from public.exam_log where topic_id=p_topic));
+ state:=state||jsonb_build_object('examState',(select coalesce(jsonb_agg(to_jsonb(exam_entry)order by student_id,day),'[]')from public.exam_state exam_entry where topic_id=p_topic),
+ 'examLog',(select coalesce(jsonb_agg(to_jsonb(log_entry)order by id),'[]')from public.exam_log log_entry where topic_id=p_topic));
+ return stats||jsonb_build_object$fragment$);execute src;
+ -- Result/history displays distinguish cancellation from an ungraded accepted score.
+ select pg_get_functiondef('public.student_today(text)'::regprocedure)into src;
+ src:=replace(src,'''score'',s.score','''status'',s.status,''score'',s.score');execute src;
+ select pg_get_functiondef('public.teacher_results_source(text,date,uuid,text,text)'::regprocedure)into src;
+ src:=replace(src,'''score'',sub.score','''status'',sub.status,''score'',sub.score');execute src;
 end$$;
 
 commit;

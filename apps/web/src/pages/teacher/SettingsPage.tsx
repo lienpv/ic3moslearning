@@ -14,7 +14,6 @@ const labels: Record<Key, string> = {
 };
 
 export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
- if(fields?.includes('exam'))return <ExamSettings />;
  const [config, setConfig] = useState<Configuration | null>(null);
  const [scope, setScope] = useState('');
  const [busy, setBusy] = useState(false);
@@ -80,5 +79,6 @@ export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
     </label>;
    })}
   </>}
+  {fields?.includes('exam')&&<ExamSettings controlsOnly/>}
  </section>;
 }

@@ -13,9 +13,9 @@ export default function ExamViolations({day,classId}:{day:string;classId?:string
  return<section className="exam-violations">
   {error&&<p role="alert" className="exam-error">{error}</p>}
   {loading?<p role="status">Đang tải vi phạm…</p>:!rows.length?<p className="exam-empty">Chưa có vi phạm.</p>:<div className="exam-violation-list">{rows.map(row=>{
-   const kinds=row.log.reduce((map,item)=>({...map,[item.kind]:((map as Record<string,number>)[item.kind]||0)+1}),{} as Record<string,number>);
+   const kinds=row.log.filter(item=>item.counted!==false).reduce((map,item)=>({...map,[item.kind]:((map as Record<string,number>)[item.kind]||0)+1}),{} as Record<string,number>);
    const labels:{[key:string]:string}={roi_trang:'rời trang',chuot_phai:'chuột phải',toan_man_hinh:'thoát toàn màn hình',phim_tat:'phím/chụp màn hình'};
-   return<article key={row.studentId+'/'+row.topicId}><div><b>{row.name}</b>{row.state==='dead'?<span className="exam-cancelled">Bị hủy {row.count} lần</span>:<span>⚠ {row.count} lần · {row.topicId}</span>}<small>{Object.entries(kinds).map(([kind,count])=>`${labels[kind]||kind} ×${count}`).join(', ')}</small></div>{row.state==='dead'&&<Button size="sm"variant="outline"disabled={resetting}onClick={()=>void reset(row)}>Mở khóa</Button>}</article>;
+   return<article key={row.studentId+'/'+row.topicId}><div><b>{row.name}</b>{row.state==='dead'?<span className="exam-cancelled">Bị hủy · {row.count} vi phạm</span>:<span>⚠ {row.count} lần · {row.topicId}</span>}<small>{Object.entries(kinds).map(([kind,count])=>`${labels[kind]||kind} ×${count}`).join(', ')}</small></div>{row.state==='dead'&&<Button size="sm"variant="outline"disabled={resetting}onClick={()=>void reset(row)}>Mở khóa</Button>}</article>;
   })}</div>}
   {confirmation}
  </section>;

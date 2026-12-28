@@ -6,6 +6,14 @@ import{enqueueExamViolation,flushExamViolationQueue,readExamQueue,EXAM_QUEUE_KEY
 afterEach(()=>{document.body.className='';localStorage.clear();vi.restoreAllMocks();});
 
 describe('exam guard state',()=>{
+ it('does not warn on initial policy load or repeat an acknowledged warning on polling',()=>{
+  let state=reduceExamGuard(initialExamGuard(),{type:'server',count:0,max:3,state:'run'});
+  expect(state.phase).toBe('idle');
+  state=reduceExamGuard(state,{type:'server',count:1,max:3,state:'run'});
+  for(let i=0;i<5;i++)state=reduceExamGuard(state,{type:'warnTick'});
+  state=reduceExamGuard(state,{type:'understood'});
+  expect(reduceExamGuard(state,{type:'server',count:1,max:3,state:'run'}).phase).toBe('idle');
+ });
  it('moves idle to busy, warn and dead from server results',()=>{
   let state=reduceExamGuard(initialExamGuard(),'skip' as never);
   state=reduceExamGuard(state,{type:'violation',at:1000});
@@ -51,6 +59,14 @@ describe('exam browser guard',()=>{
 });
 
 describe('exam violation replay queue',()=>{
+ it('keeps ownership separate and preserves new events appended during a flush',async()=>{
+  const one={eventId:'e1',attemptId:'a1',topicId:'t1',kind:'roi_trang'as const};
+  const two={...one,eventId:'e2'};
+  enqueueExamViolation(one,localStorage,'school/A');enqueueExamViolation(two,localStorage,'school/B');
+  await flushExamViolationQueue(async()=>{enqueueExamViolation({...one,eventId:'e3'},localStorage,'school/A');},localStorage,'school/A');
+  expect(readExamQueue(localStorage,'school/A').map(row=>row.eventId)).toEqual(['e3']);
+  expect(readExamQueue(localStorage,'school/B')).toEqual([two]);
+ });
  it('queues and flushes in order',async()=>{
   const one={eventId:'e1',attemptId:'a1',topicId:'t1',kind:'roi_trang'as const};
   const two={eventId:'e2',attemptId:'a1',topicId:'t1',kind:'chuot_phai'as const};

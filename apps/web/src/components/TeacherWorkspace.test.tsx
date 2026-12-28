@@ -88,9 +88,9 @@ it('keeps unfinished menu destinations empty instead of showing the quiz catalog
 it('opens the existing exam and AI settings independently without writing configuration',async()=>{
  const fetch=vi.fn(async(path:string,_init?:RequestInit)=>Response.json(path.includes('/api/teacher/exam')?{on:false,maxViolations:3,lockMinutes:5,action:'redo',fullscreen:false,aiEnabledBeforeExam:null,updatedAt:null}:path.includes('/settings')?{school:{pin:true,exam:false,ai:true},classes:[]}:catalog));vi.stubGlobal('fetch',fetch);
  render(<MemoryRouter initialEntries={['/giao-vien/che-do-thi']}><TeacherWorkspace user={user}/></MemoryRouter>);
- expect(await screen.findByRole('switch',{name:'Bật chế độ thi'})).toBeTruthy();expect(screen.queryByRole('switch',{name:'Trợ giúp với AI'})).toBeNull();
+ expect(await screen.findByRole('switch',{name:'Chế độ thi'})).toBeTruthy();expect(screen.getByLabelText('Phạm vi')).toBeTruthy();expect(screen.queryByRole('switch',{name:'Trợ giúp với AI'})).toBeNull();
  fireEvent.click(screen.getByRole('link',{name:'AI & Tích hợp'}));
- expect(await screen.findByRole('switch',{name:'Trợ giúp với AI'})).toBeTruthy();expect(screen.queryByRole('switch',{name:'Bật chế độ thi'})).toBeNull();
+ expect(await screen.findByRole('switch',{name:'Trợ giúp với AI'})).toBeTruthy();expect(screen.queryByRole('switch',{name:'Chế độ thi'})).toBeNull();
  expect(fetch.mock.calls.every(call=>call.length===1||!call[1]?.method||call[1]?.method==='GET')).toBe(true);
 });
 
