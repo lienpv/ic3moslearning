@@ -1,9 +1,9 @@
-import type{Hono,Context}from'hono';
-import type{ApiDb}from'../../_shared/db.ts';
-import{requestSessionToken,tokenHash}from'../../_shared/session.ts';
-import{ApiError}from'./auth.ts';
-import{clampSettings}from'../lib/exam.ts';
-import type{ExamSettings}from'../../../../packages/shared/src/exam.ts';
+import type {Hono,Context} from 'hono';
+import type {ApiDb} from '../../_shared/db.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
+import {ApiError} from './auth.ts';
+import {clampSettings} from '../lib/exam.ts';
+import type {ExamSettings} from '../../../../packages/shared/src/exam.ts';
 const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 const validDay=(value:unknown):value is string=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
 async function body(c:Context):Promise<Record<string,unknown>>{try{const value=await c.req.json();if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value as Record<string,unknown>;}catch{throw new ApiError(400,'Thông tin chưa hợp lệ.');}}

@@ -1,8 +1,8 @@
-import type{Hono,Context}from'hono';
-import type{ApiDb}from'../../_shared/db.ts';
-import{requestSessionToken,tokenHash}from'../../_shared/session.ts';
-import{ApiError}from'./auth.ts';
-import type{ExamState,ExamViolationKind}from'../../../../packages/shared/src/exam.ts';
+import type {Hono,Context} from 'hono';
+import type {ApiDb} from '../../_shared/db.ts';
+import {requestSessionToken,tokenHash} from '../../_shared/session.ts';
+import {ApiError} from './auth.ts';
+import type {ExamState,ExamViolationKind} from '../../../../packages/shared/src/exam.ts';
 const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 const kinds=new Set<ExamViolationKind>(['chuot_phai','roi_trang','toan_man_hinh','phim_tat']);
 async function body(c:Context):Promise<Record<string,unknown>>{try{const value=await c.req.json();if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value as Record<string,unknown>;}catch{throw new ApiError(400,'Thông tin chưa hợp lệ.');}}

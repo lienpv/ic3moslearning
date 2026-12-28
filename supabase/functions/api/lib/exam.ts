@@ -1,4 +1,4 @@
-import type{ExamAction,ExamSettings}from'../../../../packages/shared/src/exam.ts';
+import type {ExamAction,ExamSettings} from '../../../../packages/shared/src/exam.ts';
 export interface RawExamSettings{on?:unknown;maxViolations?:unknown;lockMinutes?:unknown;action?:unknown;fullscreen?:unknown;aiEnabledBeforeExam?:unknown;updatedAt?:unknown}
 export interface ExamRuntimeState{count:number;state:'run'|'dead';lockUntil:string|null;lastAt?:string|null}
 export const clamp=(value:number,min:number,max:number,fallback:number)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.trunc(value))):fallback;
