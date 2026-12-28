@@ -16,6 +16,8 @@ import {registerTopics} from './routes/topics.ts';
 import {registerQuestions} from './routes/questions.ts';
 import {registerAttendance} from './routes/attendance.ts';
 import {registerTimetable} from './routes/timetable.ts';
+import {registerStudentExam} from './routes/studentExam.ts';
+import {registerTeacherExam} from './routes/teacherExam.ts';
 
 
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
@@ -51,6 +53,8 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerQuestions(app,{db,config});
   registerAttendance(app,{db,config});
   registerTimetable(app,{db,config});
+  registerStudentExam(app,{db});
+  registerTeacherExam(app,{db});
 
 
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
@@ -64,6 +68,17 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
     if(error.message==='BANK_HISTORY_SCOPE')return c.json({error:'Bộ đề có dữ liệu hoặc nhiệm vụ của lớp ngoài quyền quản lý. Hãy nhờ admin xử lý.'},403);
     const bankErrors:Record<string,string>={BANK_HISTORY_CHANGED:'Lịch sử vừa thay đổi. Hãy tải lại thống kê và xác nhận lại.',BANK_TEST_HAS_HISTORY:'Bộ đề đã có lượt làm hoặc bài nộp nên không thể xóa, để giữ lịch sử học sinh.',BANK_NOT_EMPTY:'Mục này còn nội dung. Hãy chuyển hoặc xóa nội dung bên trong trước.',BANK_SCOPE_INHERITED:'Phạm vi đang kế thừa từ mục cha. Hãy thay đổi ở mục cha.',BANK_NAME_EXISTS:'Tên đã có trong mục này.'};
     if(error.message in bankErrors)return c.json({error:bankErrors[error.message]},409);
+    const examErrors:Record<string,{status:400|403|409|410;message:string}>={
+     EXAM_LOCKED:{status:409,message:'Bài đang bị khóa. Hãy chờ đến thời gian cho phép hoặc nhờ thầy cô mở khóa.'},
+     EXAM_CLOSED:{status:409,message:'Bài thi đã đóng. Hãy nhờ thầy cô mở khóa trước khi làm lại.'},
+     EXAM_ATTEMPT_CANCELLED:{status:409,message:'Bài làm này đã bị hủy do vi phạm quy chế thi'},
+     EXAM_ATTEMPT_EXPIRED:{status:410,message:'Lượt làm đã hết hạn trong ngày. Em cần bắt đầu lượt mới.'},
+     EXAM_ATTEMPT_FINISHED:{status:409,message:'Lượt này đã nộp. Em có thể bắt đầu lượt mới.'},
+     EXAM_FORBIDDEN:{status:403,message:'Em không có quyền làm thao tác này.'},
+     EXAM_INVALID_INPUT:{status:400,message:'Thông tin chế độ thi chưa hợp lệ.'},
+     EXAM_CONFLICT:{status:409,message:'Cấu hình chế độ thi vừa thay đổi. Hãy tải lại và thử lại.'}
+    };
+    if(error.message in examErrors){const value=examErrors[error.message];return c.json({error:value.message,code:error.message},value.status);}
     const codes:Record<string,400|401|403|404|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
     if(error.message in codes)return c.json({error:'Yêu cầu chưa hợp lệ. Hãy tải lại và thử lại.'},codes[error.message]);
     return c.json({error:'Chưa xử lý được yêu cầu. Vui lòng thử lại.'},500);

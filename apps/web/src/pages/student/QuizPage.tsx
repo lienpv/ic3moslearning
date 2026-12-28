@@ -11,11 +11,33 @@ import './student-quiz.css';
 import {useConfirmDialog} from './ConfirmationDialog';
 import ResultTaskReport from './ResultTaskReport';
 import PrivateQuizImage from './PrivateQuizImage';
+import ExamOverlay from '../../components/ExamOverlay';
+import {examClient} from '../../lib/examClient';
+import {attachExamGuard,isFullscreenActive} from '../../lib/examGuard';
+import {useExamRuntime} from '../../lib/useExamRuntime';
 export interface QuizPageProps{client:StudyClient;topicId:string;machine:string;onClose:()=>void;onFresh:()=>void;onReauthenticate:()=>void;onReadServer?:()=>void;onReview?:(id:string)=>void;onReport?:(no:number)=>Promise<void>;reportError?:string}
 function ImageZoom({client,versionId,path,onClose}:{client:StudyClient;versionId:string;path:string;onClose:()=>void}){const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{dialog.current?.showModal();return()=>dialog.current?.close();},[]);return <dialog ref={dialog} className="study-zoom" onCancel={e=>{e.preventDefault();onClose();}}><button aria-label="Đóng ảnh" onClick={onClose}><X/></button><PrivateQuizImage client={client}versionId={versionId}path={path}alt="Ảnh câu hỏi phóng to"className=""/></dialog>;}
 export default function QuizPage({client,topicId,machine,onClose,onFresh,onReauthenticate,onReadServer,onReview,onReport,reportError}:QuizPageProps){
  const {ask,confirmation}=useConfirmDialog();
  const state=useStudyState(client),entry=state.entries[topicId],attempt=entry?.attempt,[position,setPosition]=useState(0),[outline,setOutline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[zoom,setZoom]=useState<string|null>(null);
+ const exam=useExamRuntime(topicId,attempt?.attemptId||'',!!attempt);
+ const[gateOpen,setGateOpen]=useState(false);
+ useEffect(()=>{
+  if(!exam.examEnabled||!attempt)return;
+  const fullscreen=exam.stateEnvelope.fullscreen===true;
+  const syncGate=()=>setGateOpen(isFullscreenActive(document,window));
+  syncGate();
+  document.addEventListener('fullscreenchange',syncGate);
+  window.addEventListener('resize',syncGate);
+  if(fullscreen&&!isFullscreenActive(document,window))exam.dispatch({type:'enterGate'});
+  return()=>{
+   document.removeEventListener('fullscreenchange',syncGate);window.removeEventListener('resize',syncGate);
+  };
+ },[exam.examEnabled,attempt?.attemptId,exam.stateEnvelope.fullscreen]);
+ useEffect(()=>{
+  if(!exam.examEnabled||!attempt)return attachExamGuard({enabled:false,fullscreen:false,onViolation:()=>{}});
+  return attachExamGuard({enabled:true,fullscreen:exam.stateEnvelope.fullscreen===true,onViolation:kind=>void exam.violate(kind)});
+ },[exam.examEnabled,attempt?.attemptId,exam.stateEnvelope.fullscreen]);
  const questions=useMemo(()=>shuffleWithSeed(attempt?.questions||[],attempt?.seed||0),[attempt?.attemptId,attempt?.versionId,attempt?.seed]);
  useEffect(()=>{setPosition(0);setError('');},[attempt?.attemptId]);
  if(!entry||!attempt)return <QuizLoading/>;
@@ -24,6 +46,8 @@ export default function QuizPage({client,topicId,machine,onClose,onFresh,onReaut
  function choose(value:number[]){client.answer(topicId,q.id,value);setError('');}
  async function send(retry=false){if(busy)return;if(!retry&&!await ask({message:'Em đã kiểm tra bài và muốn nộp bây giờ?',confirmLabel:'NỘP BÀI',cancelLabel:'QUAY LẠI BÀI LÀM'}))return;setBusy(true);setError('');try{if(retry)await client.flush();else await client.submit(topicId,machine);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  function jump(index:number){setPosition(index);setOutline(false);}
+ async function enterFullscreen(){try{await document.documentElement.requestFullscreen();setGateOpen(true);exam.dispatch({type:'exitGate'});}catch{setGateOpen(false);}}
+ async function redoExam(){try{await examClient.redo(topicId);exam.dispatch({type:'reset'});onFresh();}catch(e){setError(e instanceof Error?e.message:'Chưa làm lại được bài thi.');}}
  const task=state.today?.day===attempt.day?state.today.tasks.find(task=>task.no===attempt.taskNo)?.items.find(item=>item.topicId===topicId):undefined;
  const latestTask=state.today?.day===attempt.day?state.today.tasks.at(-1):undefined;
  const allDone=!!latestTask?.items.length&&latestTask.items.every(item=>item.done>=item.times);
@@ -32,6 +56,7 @@ export default function QuizPage({client,topicId,machine,onClose,onFresh,onReaut
  if(job?.result){const bad=job.result.passed===false,title=bad?'Rất tiếc bạn đã không đạt!':job.result.score===1000?'Bạn quá xuất sắc!':job.result.passed===true?'Bạn làm rất tốt!':'Bạn đã hoàn thành bài làm!';return <div className="study-runner"><header className="reference-hero"><b>Bộ câu hỏi ôn luyện IC3/MOS</b></header><section className={'study-result reference-card '+(bad?'result-fail':'')}role="status"aria-label="Đã nộp bài thành công"><svg className="study-result-icon"viewBox="0 0 100 100"aria-hidden="true"><circle cx="50"cy="50"r="48"fill={bad?'#f06548':'#6cbf1e'}/>{bad?<path d="M32 32l36 36M68 32L32 68"stroke="white"strokeWidth="10"strokeLinecap="round"/>:<path d="M28 52l16 16 30-34"fill="none"stroke="white"strokeWidth="10"strokeLinecap="round"strokeLinejoin="round"/>}</svg><h1>{title}</h1><p className="study-result-label">Điểm</p><p className="study-score">{job.result.score}</p>{job.result.threshold!==null&&<p>Điểm yêu cầu: <b>{job.result.threshold}</b></p>}<p>{attempt.topic.chude} - {attempt.topic.test}</p>{task&&<p>Test này: đã đạt <b>{task.done}/{task.times}</b> lần</p>}<div><button className={bad?'study-red-button':'study-result-secondary'}onClick={onFresh}>Làm lại bài này</button><button className={bad?'study-result-secondary':'study-red-button'}onClick={onClose}>Chọn bài khác</button></div><div>{onReview&&<button className="study-blue-button"onClick={()=>onReview(attempt.attemptId)}>Xem lại bài làm</button>}</div>{allDone&&latestTask&&onReport&&<ResultTaskReport task={latestTask}onReport={onReport}error={reportError}/>}<p className="study-thanks">Cảm ơn bạn!</p></section></div>;}
 
  return <div className={'study-runner '+(outline?'outline-open':'')}>
+  <ExamOverlay state={exam.state}enabled={exam.examEnabled}serverNow={exam.stateEnvelope.now}fullscreenRequired={exam.stateEnvelope.fullscreen===true}gateOpen={gateOpen}onUnderstand={()=>exam.dispatch({type:'understood'})}onEnterFullscreen={()=>void enterFullscreen()}onRedo={()=>void redoExam()}onClose={onClose}onRefresh={()=>exam.refresh()}/>
   {header}<div className="study-body"><section className="study-question-panel">
    <div className="study-question-meta"><span>Câu hỏi {position+1}/{questions.length}</span><button aria-label="Đánh dấu câu này" aria-pressed={entry.flags.includes(q.id)} onClick={()=>client.flag(topicId,q.id)}><Bookmark size={22} fill={entry.flags.includes(q.id)?'#d9262c':'none'}/></button></div>
    {client.error&&<p className="study-notice" role="status">{client.error}</p>}{error&&<p role="alert" className="form-error">{error}</p>}
