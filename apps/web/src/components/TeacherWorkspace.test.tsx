@@ -67,7 +67,7 @@ it('opens stats page and saves the month headcount note',async()=>{
  });
  vi.stubGlobal('fetch',fetch);
  render(<MemoryRouter initialEntries={['/giao-vien/thong-ke']}><TeacherWorkspace user={user}/></MemoryRouter>);
- expect(await screen.findByText('2 tiết trong tháng')).toBeTruthy();
+ expect(await screen.findByText('Tháng 12/2026 — Tổng 2 tiết')).toBeTruthy();
  const note=await screen.findByLabelText('Ghi chú 4.1');
  fireEvent.change(note,{target:{value:'Ghi chú mới'}});
  fireEvent.click(screen.getByRole('button',{name:'Lưu ghi chú'}));
