@@ -1,3 +1,5 @@
+> **Cập nhật 28/12/2026:** Gói đợt 1 đã được tích hợp/phát hành tại D:/GameApps/ic3moslearning, nhánh main. Đây là tài liệu phân công lịch sử; xem [trạng thái hiện tại](../tracking/AGENT_WORK_TRACKER.md) trước khi giao việc tiếp. Yêu cầu mới của chủ dự án đã cho phép trợ lý chính hợp nhất/sửa lỗi/phát hành.
+
 # Agent C — R1-C: Giao diện chế độ thi
 
 Mục tiêu: THI-04..07 theo kế hoạch6, nối hợp đồng exam-v1 của B sau review. Khi B đang chuẩn bị backend, bạn làm component/hook/tests với mock hợp đồng; không tự phát minh chữ ký API hoặc mặc định server cho phép.

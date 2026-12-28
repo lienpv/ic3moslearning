@@ -43,12 +43,13 @@
       "deps": [],
       "check": "Xác nhận JSON, điểm gốc, ngày, vùng bấm và lời giải; ghi rõ dữ liệu thiếu.",
       "source": "P1/6;P1/7;P3/2;P5/1;P5/7;P6/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-15T08:03:49.972Z",
+      "evidence": "plans/reviews/CB-01-legacy-audit.md",
+      "notes": "Đã kiểm tra lại 12 tệp; hồ sơ nguồn và giới hạn đủ tiêu chí. PEND-01 tách riêng; dữ liệu thật kiểm chứng NT-06.",
+      "row": 7
     },
     {
       "id": "CB-02",
@@ -58,12 +59,13 @@
       "deps": [],
       "check": "Có project, môi trường local/staging/production và nơi giữ secrets riêng.",
       "source": "P0/0.1;P0/0.6;P1/1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-16T01:17:06.815Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "Local/cloud và kho mã sẵn sàng; dùng CSDL hiện tại theo quyết định 16/12. Pages/Edge online, secret riêng ở Edge/keyring; staging hoãn.",
+      "row": 8
     },
     {
       "id": "CB-03",
@@ -75,12 +77,13 @@
       ],
       "check": "Có tên trùng A/B, câu bắt buộc/tùy chọn, đề lỗi và dữ liệu nghỉ/học lại.",
       "source": "P1/7;P2/1;P3/1;P4/1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-15T08:04:03.462Z",
+      "evidence": "supabase/tests/api/fixtures/export/README.md",
+      "notes": "Fixture giả lập: 2 lớp, 3 đề, 5 câu, 4 bài cũ; đủ tên trùng, required/optional, grid/hot, đề lỗi, điểm 0/null, AI stale, nghỉ/học lại; verify:fixtures qua.",
+      "row": 9
     },
     {
       "id": "CB-04",
@@ -92,12 +95,13 @@
       ],
       "check": "Có hợp đồng API/RPC, thứ tự migration và ma trận quyền; theo Plan 0.",
       "source": "P0/0.3;P1/2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-15T08:04:14.706Z",
+      "evidence": "plans/contracts/RPC_AND_ACCESS.md",
+      "notes": "Đã lập hợp đồng 7 migration, các nhóm RPC, ma trận quyền, phiên/proxy, giao dịch, lưu nguồn điểm cũ và gate kiểm thử. Chưa coi RPC là đã triển khai.",
+      "row": 10
     },
     {
       "id": "NT-01",
@@ -110,12 +114,13 @@
       ],
       "check": "Health hoạt động; proxy đúng cookie/body; frontend không có secret.",
       "source": "P1/1;P0/0.1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-16T01:17:11.216Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "Pages → Edge → DB health 200, proxy cookie/body/query và Origin qua test/kiểm tra thật; frontend build không chứa key.",
+      "row": 11
     },
     {
       "id": "NT-02",
@@ -127,12 +132,13 @@
       ],
       "check": "Migration local chạy được; có ràng buộc, RLS và reset không trỏ production.",
       "source": "P1/2;P0/0.1;P0/0.3",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-16T01:17:15.644Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "Core migration chạy local/cloud; 11/11 bảng RLS, anon bị chặn đọc students/secret. Constraint và guard reset loopback đã qua test.",
+      "row": 12
     },
     {
       "id": "NT-03",
@@ -145,12 +151,13 @@
       ],
       "check": "Đăng nhập/đăng xuất đúng; buộc đổi mật khẩu tạm; thu hồi phiên.",
       "source": "P1/3;P0/0.1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-16T01:45:18.025Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "Đăng nhập và hai phiên giáo viên/học sinh độc lập đã nghiệm thu. Số máy đã chuyển về màn Đăng nhập, tùy chọn, bỏ trống thành 0. Chrome online đối chiếu DB bài nộp đúng máy 12 qua reload/ngoại tuyến và máy 0 khi bỏ trống. Bằng chứng plans/reviews/ONLINE_TEACHER_ROLLOUT.md.",
+      "row": 13
     },
     {
       "id": "NT-04",
@@ -163,12 +170,13 @@
       ],
       "check": "PIN 4 số giữ số 0 đầu; giới hạn sai trên DB; không lộ PIN/ghi chú.",
       "source": "P1/4;P0/0.1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-16T01:17:19.956Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "PIN giữ 0 đầu, limiter nguyên tử 5 sai/pending, đúng giải phóng reservation; reset theo chủ lớp, revoke phiên và race/UUID đã qua test DB thật.",
+      "row": 14
     },
     {
       "id": "NT-05",
@@ -181,12 +189,13 @@
       ],
       "check": "Đi đúng trang theo vai trò; hiện lỗi tiếng Việt; đổi mật khẩu hoàn chỉnh.",
       "source": "P1/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-15T00:00:00.000Z",
+      "finish": "2026-12-16T01:45:23.111Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "Chủ dự án xác nhận đăng nhập/đổi mật khẩu online thành công; cloud metadata must_change_password=false. 46/46 tests và typecheck qua; nghiệm thu luồng bắt buộc đổi mật khẩu đã đủ.",
+      "row": 15
     },
     {
       "id": "NT-06",
@@ -199,12 +208,13 @@
       ],
       "check": "Xuất tiếp được; có số lượng đối chiếu; không commit dữ liệu học sinh.",
       "source": "P1/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ xử lý",
+      "owner": "Codex",
+      "start": "2026-12-16T05:51:16.292Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/FORMS_IMPORT_CHECKPOINT.md",
+      "notes": "Đã kết nối Google/đọc một Form. 34 Forms và nguồn lịch sử chưa có/chủ dự án để nhập sau; không tự khôi phục đề đã xóa.",
+      "row": 16
     },
     {
       "id": "NT-07",
@@ -216,12 +226,13 @@
       ],
       "check": "Ảnh trùng dùng chung object; ảnh riêng không bị đọc chéo; không lưu ổ đĩa Edge.",
       "source": "P0/0.4;P4/3;P1/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-17T01:01:03.134Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã ghép R1-A: blob cache theo owner/version/path, eviction và inventory chỉ đọc. Unit/API/DB đạt; chưa kiểm thử lại Storage online, không triển khai job xóa ảnh.",
+      "row": 17
     },
     {
       "id": "NT-08",
@@ -235,12 +246,13 @@
       ],
       "check": "Nhập lại không trùng/đổi PIN; tên A/B đúng; đề thiếu đáp án được giữ và khóa giao.",
       "source": "P1/7;P0/0.4",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ xử lý",
+      "owner": "Codex",
+      "start": "2026-12-16T02:21:51.788Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/FORMS_IMPORT_CHECKPOINT.md",
+      "notes": "Import Excel theo từng chức năng và Forms đã online. Chưa nhập 34 Forms, bài nộp/điểm danh cũ; không suy đoán thang điểm lịch sử.",
+      "row": 18
     },
     {
       "id": "NT-09",
@@ -253,12 +265,13 @@
       ],
       "check": "Giáo viên thấy đúng lớp/sĩ số/số đề/bài nộp; không thấy lớp người khác.",
       "source": "P1/8",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Dashboard/nguồn thống kê đúng phạm vi đã online. Chưa có màn đối chiếu đầy đủ dữ liệu cũ và dữ liệu nguồn để nghiệm thu.",
+      "row": 19
     },
     {
       "id": "HS-01",
@@ -271,12 +284,13 @@
       ],
       "check": "Đúng thang 1000; bỏ câu tùy chọn nhận 0; câu bảng chấm từng dòng.",
       "source": "P2/1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-16T00:52:33.470Z",
+      "finish": "2026-12-16T01:17:24.310Z",
+      "evidence": "plans/reviews/CLOUD_PREVIEW_VERIFICATION.md",
+      "notes": "MC/CB/Grid, required mặc định, mẫu số optional, readiness thiếu key/hot; 11 test mới và review qua. Phụ thuộc NT-02 hoàn tất.",
+      "row": 20
     },
     {
       "id": "HS-02",
@@ -289,12 +303,13 @@
       ],
       "check": "Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án.",
       "source": "P2/2;P0/0.3",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-16T07:46:55.499Z",
+      "finish": "2026-12-17T07:18:56.781Z",
+      "evidence": "plans/reviews/STUDENT_PLAYABLE_CHECKPOINT.md",
+      "notes": "Snapshot/start/resume/fresh, khóa quyền và chặn đề chưa đủ dữ liệu đã kiểm chứng; public DTO không key/điểm/hash. Đã có Form thật; 34 Forms hoãn không chặn task này. Suite135 qua, local E2E thật qua.",
+      "row": 21
     },
     {
       "id": "HS-03",
@@ -308,12 +323,13 @@
       ],
       "check": "Mở lại dùng cache; đổi tài khoản không lộ dữ liệu; cập nhật không reload giữa bài.",
       "source": "P2/7;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-17T07:19:07.545Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "R1-A đã ghép cache ảnh theo tài khoản và phiên bản, thu hồi blob URL. Chờ Chrome/Storage online và nghiệm thu signed URL hết hạn/đổi tài khoản/ảnh offline.",
+      "row": 22
     },
     {
       "id": "HS-04",
@@ -326,12 +342,13 @@
       ],
       "check": "Chọn đáp án lưu local ngay; gộp PUT; không gửi khi không đổi; seq chống ghi đè.",
       "source": "P2/2;P2/7;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17T07:19:45.535Z",
+      "finish": "2026-12-17T08:26:31.204Z",
+      "evidence": "plans/reviews/STUDENT_OFFLINE_CHECKPOINT.md",
+      "notes": "RAM/IndexedDB ngay, gộp PUT5s/max15s, seq409 chống ghi đè, giữ local khi lỗi storage, owner API theo từng request.146tests/Chrome reload/offline qua. Scope bỏ chặn ảnh HS03; xem ruling.",
+      "row": 23
     },
     {
       "id": "HS-05",
@@ -344,12 +361,13 @@
       ],
       "check": "Gửi trùng chỉ một bài; chỉ báo sau commit; đúng 00:00 bị từ chối.",
       "source": "P2/3;P0/0.3;P6/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-16T07:47:01.569Z",
+      "finish": "2026-12-17T07:19:02.659Z",
+      "evidence": "plans/reviews/STUDENT_PLAYABLE_CHECKPOINT.md",
+      "notes": "Chấm/nộp nguyên tử, server deadline đúng00:00, replay cùng attempt sau commit/hết hạn, required và không tự nhận bù. Chrome mất phản hồi vẫn đúng1 bài/700 điểm, dữ liệu giả local đã dọn.",
+      "row": 24
     },
     {
       "id": "HS-06",
@@ -362,12 +380,13 @@
       ],
       "check": "Mất mạng không mất bài; 401 giữ chờ; 410 dừng gửi; không nộp bằng tài khoản khác.",
       "source": "P2/7;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17T07:19:51.465Z",
+      "finish": "2026-12-17T08:26:35.622Z",
+      "evidence": "plans/reviews/STUDENT_OFFLINE_CHECKPOINT.md",
+      "notes": "Queue bền theo owner/attempt; mất response chỉ1bài;401 chờ đúng chủ;410 dừng. Full offline reload và cookie đổi online/reconnect qua proxy Pages thật không gửi nhầm; viewer bản cũ giữ nguyên.",
+      "row": 25
     },
     {
       "id": "HS-07",
@@ -380,12 +399,13 @@
       ],
       "check": "Ngưỡng điểm cũ quy đổi đúng; đếm đạt đúng nhiệm vụ; không chuyển ngày.",
       "source": "P2/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md",
+      "notes": "Nhiệm vụ, báo hoàn thành và lịch sử hôm nay đã online; chặn qua ngày và giữ snapshot. Phần đối chiếu ngưỡng lịch sử cũ còn chờ NT-08.",
+      "row": 26
     },
     {
       "id": "HS-08",
@@ -398,12 +418,13 @@
       ],
       "check": "Hiện tiến độ và báo hoàn thành đúng; có trạng thái chưa giao bài.",
       "source": "P2/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-17T07:20:08.270Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Chọn chương trình/bài, nhiệm vụ và lịch sử theo mẫu đã online; báo hoàn thành tại kết quả và xem lại. Phụ thuộc cache ảnh và đối chiếu nguồn cũ còn mở.",
+      "row": 27
     },
     {
       "id": "HS-09",
@@ -417,12 +438,13 @@
       ],
       "check": "Xáo theo seed; gửi chỉ số gốc; chỉ câu bắt buộc chặn nộp; dùng được trên điện thoại.",
       "source": "P2/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-17T07:22:39.158Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "MC/CB/Grid, required, xáo câu/lựa chọn, số máy tùy chọn ở đăng nhập và giao diện responsive đã online. Câu bấm hình thuộc AI-01/02.",
+      "row": 28
     },
     {
       "id": "HS-10",
@@ -435,12 +457,13 @@
       ],
       "check": "Hiện đúng điểm; xem đúng phiên bản và chủ bài trong ngày; không xem bài người khác.",
       "source": "P2/4;P2/8",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-17T07:22:49.763Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Kết quả và đáp án đúng snapshot/chủ bài trong ngày đã online; bài hủy hiển thị riêng, không tính thành điểm 0. Chờ nghiệm thu luồng tổng.",
+      "row": 29
     },
     {
       "id": "DD-01",
@@ -453,12 +476,13 @@
       ],
       "check": "Đúng ngày nghỉ/học lại, buổi bù, tiết chồng và lịch áp dụng theo ngày.",
       "source": "P3/1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
+      "finish": "2026-12-28T00:00:00.000Z",
+      "evidence": "plans/reviews/ATTENDANCE_REFERENCE_20261223.md",
+      "notes": "Đã kiểm chứng quy tắc nghỉ/học lại, buổi bù trong Điểm danh, chồng tiết và lịch theo ngày. Lịch học bù riêng PEND-01 không thuộc phạm vi hiện tại.",
+      "row": 30
     },
     {
       "id": "DD-02",
@@ -471,12 +495,13 @@
       ],
       "check": "Nhập lại không trùng; tên không khớp/mơ hồ được báo; giữ khóa lớp.",
       "source": "P3/2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ xử lý",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã có schema/giai đoạn học của danh sách hiện tại. Nhập lịch sử điểm danh và lịch cũ chưa làm vì thiếu tệp xuất; không coi fixture là dữ liệu thật.",
+      "row": 31
     },
     {
       "id": "DD-03",
@@ -490,12 +515,13 @@
       ],
       "check": "Lớp khóa chưa điểm danh không vào; gọi trực tiếp login cũng bị chặn.",
       "source": "P3/3",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/ATTENDANCE_LOGIN_POLICY_20261223.md",
+      "notes": "UI/API/DB cùng chặn đăng nhập theo điểm danh; bỏ tick bắt PIN đúng. Hồi quy DB đạt; chờ đóng phần dữ liệu cũ/DD-02.",
+      "row": 32
     },
     {
       "id": "DD-04",
@@ -509,12 +535,13 @@
       ],
       "check": "Ghi nhiều thay đổi nguyên tử; buổi bù/tiết trùng bị kiểm tra; không sửa lớp khác.",
       "source": "P3/4",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/ATTENDANCE_ROWS_FOOTER_DATE_20261223.md",
+      "notes": "Ghi nguyên tử/receipt retry, nghỉ-học lại-bổ sung, quyền lớp, buổi bù và chặn ngày tương lai đã online. Dữ liệu lịch sử nhập còn chờ.",
+      "row": 33
     },
     {
       "id": "DD-05",
@@ -528,12 +555,13 @@
       ],
       "check": "Phiên bản theo giáo viên, giờ theo trường; lưu lỗi không mất bản cũ.",
       "source": "P3/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/TEACHER_PACKAGE_C.md",
+      "notes": "API/RPC phiên bản TKB và khung giờ theo trường đã ghép, kiểm thử và online. Chờ lịch nguồn thật và nghiệm thu cuối.",
+      "row": 34
     },
     {
       "id": "DD-06",
@@ -547,12 +575,13 @@
       ],
       "check": "Bảng đúng lịch sử; chọn lớp/khóa lớp/sửa buổi hoạt động; lỗi không mất thao tác.",
       "source": "P3/6",
-      "status": "Hoàn tất",
+      "status": "Chờ nghiệm thu",
       "owner": "Codex",
       "start": "2026-12-23",
-      "finish": "2026-12-23",
+      "finish": "",
       "evidence": "plans/reviews/ATTENDANCE_ROWS_FOOTER_DATE_20261223.md",
-      "notes": "Khôi phục bảng theo mã cũ; lịch sử mọi ngày, cột cố định, modal và bảo vệ bản sửa. Thêm học sinh theo ngày điểm danh đã chốt. 145 web + 13 DB tests, Chrome production 5 kích thước đạt. Pages e731c3c7, migration 00660. Phản hồi 23/12: bóng liền cột, focus nhẹ, lớp theo khối; checkbox Đăng nhập theo điểm danh thay cấu hình PIN. Bật: theo điểm danh/không PIN; tắt: PIN bắt buộc. Toàn bộ 341 tests và Chrome production 7 tổ hợp đạt. Pages 464cb9c3 / migration 00670. Chỉnh tiếp 23/12: bỏ nhãn giảng dạy/sẵn sàng, giới hạn bóng dưới hàng tổng; tổng 600 và nhãn đăng nhập 400. 35 kiểm thử và Chrome production 4 tổ hợp đạt. Pages 8c11f0c2. Sửa chớp giật: tách trạng thái lưu công tắc; không khóa cả bảng, giữ bản nháp/cuộn, rollback riêng khi lỗi và chặn GET cũ ghi đè mode. 344 tests và Chrome production desktop/mobile đạt. Pages 694864e3. Sửa tiếp 23/12: hàng nghỉ học mờ/khóa ngay, Bỏ nghỉ hoạt động; footer cố định theo viewport; chặn ngày tương lai ở UI/API/DB theo giờ VN, không tự xóa buổi cũ. 348/348 tests, typecheck/build và Chrome production desktop/mobile đạt. Pages 2c6bb544, migration 00680."
+      "notes": "Màn Điểm danh và các sửa giao diện đã hoàn tất online từ 23/12. Task tổng giữ chờ nghiệm thu vì DD-03/DD-04/NT-09 chưa đóng; không đánh nhầm là thiếu hồ sơ.",
+      "row": 35
     },
     {
       "id": "DD-07",
@@ -565,12 +594,13 @@
       ],
       "check": "Tên lớp dài không bị cắt; tự chọn lớp theo giờ; chỉnh lịch chỉ lưu khi bấm Lưu.",
       "source": "P3/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/TEACHER_PACKAGE_C.md",
+      "notes": "Màn TKB/khung giờ, chọn lớp theo giờ Việt Nam và lưu theo nút Lưu đã có; giữ sửa lỗi chồng tiết/biên giờ của bản mới. Chờ nghiệm thu dữ liệu thật.",
+      "row": 36
     },
     {
       "id": "DD-08",
@@ -583,12 +613,13 @@
       ],
       "check": "Kiểm lớp 2 buổi, buổi bù, nghỉ/học lại nhiều lần và thao tác đăng nhập trực tiếp.",
       "source": "P3/1;P3/3;P3/4;P3/6;P3/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Hồi quy fixture điểm danh/đăng nhập đã đạt. Chưa nghiệm thu đầy đủ cùng dữ liệu lịch sử, TKB thật và lớp hai buổi.",
+      "row": 37
     },
     {
       "id": "GV-01",
@@ -601,12 +632,13 @@
       ],
       "check": "Thêm/sửa/xóa có kiểm tra lịch sử; tên trùng A/B ổn định; reset PIN đúng một em. Chuyển lớp/trường PEND-02.",
       "source": "P4/1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-16T06:49:17.045Z",
+      "finish": "2026-12-16T06:49:17.045Z",
+      "evidence": "plans/reviews/ROSTER_MANAGEMENT_CHECKPOINT.md",
+      "notes": "Phạm vi thiết yếu đã kiểm tra: CRUD lớp/học sinh, khóa đăng nhập, tên trùng ổn định, retry, bảo vệ lịch sử và reset PIN một em. Chuyển lớp/trường PEND-02. 86 tests + Chrome/SQL thực qua; migration/Edge/Pages online, quyền RPC/RLS xác minh.",
+      "row": 38
     },
     {
       "id": "GV-02",
@@ -618,12 +650,13 @@
       ],
       "check": "Dán danh sách có xem trước, retry không trùng; in/tải PIN; lỗi xóa rõ ràng. Nhúng nút trong điểm danh làm cùng DD-06.",
       "source": "P4/2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-16T05:51:20.656Z",
+      "finish": "2026-12-16T06:49:21.866Z",
+      "evidence": "plans/reviews/ROSTER_MANAGEMENT_CHECKPOINT.md",
+      "notes": "Đã có CRUD/Import cùng màn, dán danh sách lô 5, tải/in PIN, xác nhận xóa và lỗi giữ lịch sử. Chrome desktop/mobile/PDF thực qua, không overflow/pageerror; online f4afa442. Chuyển lớp/trường để sau; nút nhúng điểm danh làm với DD-06. | 23/12/2026: Menu giáo viên 7 nhóm/19 mục; accordion mặc định Hoạt động giảng dạy, drawer màn hình <=1000px. Năm mục chưa có chức năng mở trang trống theo quyết định chủ dự án. Pages f045e0f4 / commit 8114578. 136/136 web tests, typecheck/build đạt; Chrome kiểm tra 1440/1000/768/390px. Xem plans/reviews/TEACHER_MENU_20261223.md. Không đánh hoàn tất các chức năng chưa triển khai.",
+      "row": 39
     },
     {
       "id": "GV-03",
@@ -637,12 +670,13 @@
       ],
       "check": "Kho chung chỉ đọc/sao chép; required mặc định; thiếu đáp án không lưu.",
       "source": "P4/3",
-      "status": "Đang làm",
+      "status": "Chờ nghiệm thu",
       "owner": "Codex",
-      "start": "",
+      "start": "2026-12-17T01:01:17.796Z",
       "finish": "",
       "evidence": "plans/reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md",
-      "notes": "NH-01..06 và LS-01..03 online; 423/423 tests. Quyền, stale/retry và bảo toàn dữ liệu khác đã kiểm chứng. Giữ Đang làm theo NT-07."
+      "notes": "NH-01..06 và LS-01..03 đã online: quyền/chia sẻ/sao chép/import/xóa lịch sử; giữ ID đề và lớp sở hữu. Tổng task còn phụ thuộc NT-07.",
+      "row": 40
     },
     {
       "id": "GV-04",
@@ -655,12 +689,13 @@
       ],
       "check": "Soạn MC/CB/Grid có ảnh; giữ lựa chọn khi lỗi; xem kho chung không sửa được.",
       "source": "P4/4",
-      "status": "Đang làm",
+      "status": "Chờ nghiệm thu",
       "owner": "Codex",
-      "start": "",
+      "start": "2026-12-21T07:37:49.007Z",
       "finish": "",
       "evidence": "plans/reviews/QUESTION_BANK_HISTORY_PURGE_20261224.md",
-      "notes": "Soạn MC/CB/Grid, ảnh/required và phục hồi offline sau xóa lịch sử đã qua Chrome online. Giữ Đang làm chờ nghiệm thu/NT-07."
+      "notes": "Soạn MC/CB/Grid/ảnh/required và Ngân hàng đề ba cấp đã online, có bằng chứng Chrome trước đó. Tổng task chờ ảnh NT-07/nghiệm thu.",
+      "row": 41
     },
     {
       "id": "GV-05",
@@ -674,12 +709,13 @@
       ],
       "check": "Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm.",
       "source": "P4/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
+      "finish": "2026-12-18T01:00:00.000Z",
+      "evidence": "plans/reviews/TEACHER_SYNC_CHECKPOINT.md",
+      "notes": "RPC giao/sửa/xóa/sao chép đủ quyền/khối/readiness, số không tái dùng và retry cùng requestId không trùng. Kho chung cho giáo viên thường; readiness trong transaction. Bài học sinh chốt task/ngưỡng theo ngày server.",
+      "row": 42
     },
     {
       "id": "GV-06",
@@ -692,12 +728,13 @@
       ],
       "check": "Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp.",
       "source": "P4/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
+      "finish": "2026-12-18T01:00:00.000Z",
+      "evidence": "plans/reviews/TEACHER_SYNC_CHECKPOINT.md",
+      "notes": "Chrome giao bài thực; chọn nhiều lớp/cả khối, mặc định3/900, sửa nhiều bộ đề giữ ngưỡng0, copy có xác nhận. Modal/nonce retry và xóa từ Tất cả lớp đã kiểm tra.",
+      "row": 43
     },
     {
       "id": "GV-07",
@@ -711,12 +748,13 @@
       ],
       "check": "Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê.",
       "source": "P4/6;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
+      "finish": "2026-12-18T01:00:00.000Z",
+      "evidence": "plans/reviews/TEACHER_SYNC_CHECKPOINT.md",
+      "notes": "Nguồn kết quả/dashboard đúng phạm vi, không đáp án; client nhóm/chip/biểu đồ. Bộ lọc dashboard giữ signature, lỗi tải không hiển thị số lớp cũ, xóa trống ngày không crash. Chưa thử tải130 em.",
+      "row": 44
     },
     {
       "id": "GV-08",
@@ -729,12 +767,13 @@
       ],
       "check": "Bộ lọc/chip điểm/tải lại riêng đúng; xóa bài phải xác nhận và đếm đúng.",
       "source": "P4/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
+      "finish": "2026-12-18T01:00:00.000Z",
+      "evidence": "plans/reviews/TEACHER_SYNC_CHECKPOINT.md",
+      "notes": "Chrome kết quả700/1000, report một học sinh, dashboard; xóa preview1→0, replay409 và report/progress cùng scope. Response bộ lọc cũ không ghi đè. Minor: lọc riêng NV21+ chưa có, vẫn xem qua Tất cả.",
+      "row": 45
     },
     {
       "id": "GV-09",
@@ -748,12 +787,13 @@
       ],
       "check": "Đúng buổi bù/ngày nghỉ/cuối tháng; đổi giả định dùng nguồn đã cache.",
       "source": "P4/8;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/TEACHER_SYNC_CHECKPOINT.md",
+      "notes": "Nguồn và bộ tính client số tiết/sĩ số đã online; có test buổi bù, biên tháng, ngày nghỉ. Phụ thuộc nhập lịch sử/điểm danh còn mở.",
+      "row": 46
     },
     {
       "id": "GV-10",
@@ -766,12 +806,13 @@
       ],
       "check": "Tổng ngày/tuần/tháng khớp; ghi chú lưu được; bản in không cắt tên/số.",
       "source": "P4/9",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-18T01:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/TEACHER_SYNC_CHECKPOINT.md",
+      "notes": "Đã có tổng ngày/tuần/tháng, ghi chú và PDF; giữ bản sửa mới về biểu đồ/in và biên lịch. Chờ nguồn thật và nghiệm thu tổng.",
+      "row": 47
     },
     {
       "id": "AI-01",
@@ -790,7 +831,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 48
     },
     {
       "id": "AI-02",
@@ -809,7 +851,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 49
     },
     {
       "id": "AI-03",
@@ -827,7 +870,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 50
     },
     {
       "id": "AI-04",
@@ -845,7 +889,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 51
     },
     {
       "id": "AI-05",
@@ -862,7 +907,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 52
     },
     {
       "id": "AI-06",
@@ -880,7 +926,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 53
     },
     {
       "id": "AI-07",
@@ -893,12 +940,13 @@
       ],
       "check": "Bấm chạy/dừng/tiếp tục đúng; hiện hạn mức; đúng quyền kho chung/riêng.",
       "source": "P5/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/SETTINGS_CHECKPOINT.md",
+      "notes": "Chỉ có cấu hình AI theo trường/lớp và trạng thái hiệu lực trong thi. Chưa có run/dừng/tiếp tục, lease/quota và bảng điều khiển sinh lời giải.",
+      "row": 54
     },
     {
       "id": "AI-08",
@@ -912,12 +960,13 @@
       ],
       "check": "Ghép đúng câu/nội dung; báo phần không khớp; nhập lại không trùng.",
       "source": "P5/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ xử lý",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Chưa có tệp lời giải AI cũ và contentHash đã đối chiếu để nhập an toàn.",
+      "row": 55
     },
     {
       "id": "AI-09",
@@ -938,7 +987,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 56
     },
     {
       "id": "THI-01",
@@ -951,12 +1001,13 @@
       ],
       "check": "Có migration thi; quy tắc ngưỡng, khóa, hủy và giờ máy chủ đúng.",
       "source": "P6/1",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "R1-B/D đã ghép và sửa: schema thi, cấu hình, trạng thái/log, ngưỡng và giờ máy chủ. Migration đã kiểm thử và áp online; AI engine chưa làm.",
+      "row": 57
     },
     {
       "id": "THI-02",
@@ -969,12 +1020,13 @@
       ],
       "check": "Event gửi lại không đếm đôi; nộp/hủy cùng lúc chỉ một trạng thái cuối.",
       "source": "P6/2;P0/0.3",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã kiểm chứng dedupe eventId/1,5 giây và race nộp-hủy; đúng một kết quả cuối, bài hủy score/passed null; tương thích purge.",
+      "row": 58
     },
     {
       "id": "THI-03",
@@ -986,12 +1038,13 @@
       ],
       "check": "Đúng redo/lock/close; mở khóa không hồi sinh bài hủy; lượt mới trống đáp án.",
       "source": "P6/2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã kiểm chứng redo/lock/close, chặn bypass start, mở khóa không hồi sinh lượt cũ và lượt mới trống. Smoke API/Chrome online đạt; chờ nghiệm thu tổng Plan 6 và các phụ thuộc.",
+      "row": 59
     },
     {
       "id": "THI-04",
@@ -1005,12 +1058,13 @@
       ],
       "check": "Đếm ngược chỉ khi tab hiện; full-screen đúng cấu hình; queue vi phạm đúng lượt.",
       "source": "P6/3",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã ghép/sửa guard, countdown khi tab hiện, fullscreen gate và queue theo owner/cùng eventId. Unit/hook và smoke hủy/redo trên Chrome online đạt. Còn nghiệm thu đầy đủ fullscreen, tab ẩn và replay offline.",
+      "row": 60
     },
     {
       "id": "THI-05",
@@ -1022,12 +1076,13 @@
       ],
       "check": "Lớp che hoạt động trên Chrome; overlay vẫn nhìn thấy; ghi rõ giới hạn Lens.",
       "source": "P6/4",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã ghép che nội dung; overlay portal nằm ngoài phần bị ẩn. Không cam kết chặn tuyệt đối Lens/công cụ ngoài trình duyệt; cần nghiệm thu Chrome.",
+      "row": 61
     },
     {
       "id": "THI-06",
@@ -1040,12 +1095,13 @@
       ],
       "check": "Bật thi tắt AI cả UI/API; tắt thi phục hồi đúng trạng thái cũ, không luôn bật.",
       "source": "P6/5;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-21",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Giữ công tắc từng lớp/toàn trường, lưu nguyên lựa chọn AI và mask theo lớp đang thi. Luồng AI đầy đủ AI-04..07 chưa có nên chưa đóng task.",
+      "row": 62
     },
     {
       "id": "THI-07",
@@ -1059,12 +1115,13 @@
       ],
       "check": "Bài hủy không có điểm/không tính đạt; giữ log; đúng quyền giáo viên.",
       "source": "P6/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Chờ nghiệm thu",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã ghép nhật ký và mở khóa theo lớp phụ trách; bài hủy có nhãn riêng, null điểm và không tính đạt. Smoke API mở khóa/giữ bài hủy và Chrome redo đạt; chờ nghiệm thu tổng.",
+      "row": 63
     },
     {
       "id": "THI-08",
@@ -1078,12 +1135,13 @@
       ],
       "check": "Ghi DB lỗi không báo đã nộp; nhánh bỏ qua có lý do; cảnh báo đề chưa sẵn sàng.",
       "source": "P6/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Health/API lỗi nộp và kiểm tra đề sẵn sàng đã có. Chưa có màn sức khỏe dữ liệu và nhật ký lỗi nộp đầy đủ như Plan 6.",
+      "row": 64
     },
     {
       "id": "THI-09",
@@ -1099,12 +1157,13 @@
       ],
       "check": "Thử hai tab, nộp/hủy cùng lúc, tắt thi, mở khóa, AI và hạn 00:00.",
       "source": "P6/2;P6/3;P6/5;P6/6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Đã chạy hồi quy DB/UI và smoke API/Chrome online bằng fixture, không có lỗi JavaScript. Chưa nghiệm thu đầy đủ Plan 6 cùng AI và môi trường lớp thật.",
+      "row": 65
     },
     {
       "id": "VH-01",
@@ -1120,12 +1179,13 @@
       ],
       "check": "Có pages.dev và Supabase đúng secrets, cookie, cache, cron; preview tách production.",
       "source": "P0/0.6",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
+      "status": "Đang làm",
+      "owner": "Codex",
+      "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
-      "evidence": "",
-      "notes": ""
+      "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
+      "notes": "Pages/Edge/DB production đang hoạt động; dùng project Singapore hiện tại, không staging riêng theo quyết định chủ dự án. Chưa phải nghiệm thu toàn bộ 63 task.",
+      "row": 66
     },
     {
       "id": "VH-02",
@@ -1142,7 +1202,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 67
     },
     {
       "id": "VH-03",
@@ -1163,7 +1224,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 68
     },
     {
       "id": "VH-04",
@@ -1181,7 +1243,8 @@
       "start": "",
       "finish": "",
       "evidence": "",
-      "notes": ""
+      "notes": "",
+      "row": 69
     }
   ],
   "files": {
@@ -1192,5 +1255,7 @@
     "P4": "2026-12-10-plan-4-giao-vien-lop-ket-qua-cau-hoi.md",
     "P5": "2026-12-10-plan-5-cau-bam-hinh-va-ai.md",
     "P6": "2026-12-15-plan-6-che-do-thi-va-quy-tac-bo-sung.md"
-  }
+  },
+  "updated": "2026-12-28",
+  "statusSource": "Đối chiếu workbook, source, báo cáo rollout và kiểm thử tích hợp; bản cập nhật 28/12/2026."
 }

@@ -1,3 +1,5 @@
+> **Cập nhật 28/12/2026:** Gói đợt 1 đã được tích hợp/phát hành tại D:/GameApps/ic3moslearning, nhánh main. Đây là tài liệu phân công lịch sử; xem [trạng thái hiện tại](../tracking/AGENT_WORK_TRACKER.md) trước khi giao việc tiếp. Yêu cầu mới của chủ dự án đã cho phép trợ lý chính hợp nhất/sửa lỗi/phát hành.
+
 # Agent B — R1-B: Backend chế độ thi
 
 Mục tiêu: THI-01..03, server là nơi quyết định vi phạm/hủy/lượt mới. Đọc kế hoạch6 và code settings hiện tại. Hiện đã có /api/teacher/settings, /api/student/runtime-config cùng ưu tiên cấu hình trường/lớp, thi tự tắt AI; không tạo một nguồn on/off thứ hai mâu thuẫn.

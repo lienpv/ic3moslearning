@@ -1,3 +1,5 @@
+> Cập nhật tích hợp 28/12: on trong GET teacher/exam là cờ toàn trường; cờ từng lớp vẫn qua teacher/settings. PUT bỏ on chỉ thay tham số, không sửa cờ thi. AI preference được giữ nguyên và policy chỉ mask theo lớp đang thi. Request học sinh mới gửi X-Study-Owner; queue theo owner và replay cùng eventId. ExamState thêm cancelledAttemptId; history/results thêm status để phân biệt bài hủy.
+
 # Exam API Contract v1
 
 ## Policy source

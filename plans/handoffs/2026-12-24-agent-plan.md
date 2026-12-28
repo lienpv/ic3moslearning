@@ -1,3 +1,5 @@
+> **Cập nhật 28/12/2026:** Gói đợt 1 đã được tích hợp/phát hành tại D:/GameApps/ic3moslearning, nhánh main. Đây là tài liệu phân công lịch sử; xem [trạng thái hiện tại](../tracking/AGENT_WORK_TRACKER.md) trước khi giao việc tiếp. Yêu cầu mới của chủ dự án đã cho phép trợ lý chính hợp nhất/sửa lỗi/phát hành.
+
 # Phân công agent sau LS-01..03 — 24/12/2026
 
 Chủ dự án yêu cầu hoàn tất task hiện tại rồi chuyển trợ lý chính sang **chỉ review code**. LS-01..03 đã hoàn tất online, Pages 45f6a8e1, migration 00730, 423/423 test và Chrome thật đạt. Mã/báo cáo đã push; mốc nguồn cho đợt 1 là `2662ea454dbe224344226ae8b2964c0759aebc81` trên `origin/codex/teacher-integration-20261221`.

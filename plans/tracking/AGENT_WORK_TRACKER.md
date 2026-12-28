@@ -1,15 +1,13 @@
-# Theo dõi bàn giao agent — 24/12/2026
+# Theo dõi bàn giao agent — cập nhật 28/12/2026
 
-Kế hoạch: [Phân công](../handoffs/2026-12-24-agent-plan.md). Task hiện tại LS-01..03 đã hoàn tất online; từ mốc này trợ lý chính chỉ review code.
+Chủ dự án đã giao trợ lý chính hợp nhất/sửa lỗi/phát hành. Thư mục chuẩn D:/GameApps/ic3moslearning, nhánh main. [Báo cáo](../reviews/CONSOLIDATION_20261228.md).
 
-| Gói | Agent | Trạng thái | Nhánh / BASE / HEAD | Bằng chứng / ghi chú |
-|---|---|---|---|---|
-| R1-A | A — Storage/cache | Chưa giao | BASE 2662ea4; HEAD chờ bàn giao | Prompt AGENT_A_STORAGE.md; audit trước, không viết lại phần đã có |
-| R1-B | B — Exam backend | Chưa giao | BASE 2662ea4; HEAD chờ bàn giao | Hợp đồng exam-v1 trước UI; migration 00750..759 |
-| R1-C | C — Exam UI | Chưa giao | BASE 2662ea4; HEAD chờ bàn giao | Component/mocks theo contract; D ghép tệp lõi |
-| R1-D | D — Tích hợp/release | Chưa giao | BASE 2662ea4; HEAD chờ bàn giao | Quản lý DB65425, ghép sau review PASS |
-| Review | Trợ lý chính | Sẵn sàng nhận review | Đọc commit bàn giao, không tự sửa code | PASS / NEEDS_FIX / BLOCKED |
+| Gói | Bàn giao | Trạng thái hiện tại | Còn chờ |
+|---|---|---|---|
+| R1-A Storage/cache | 79aebae → fd84108 trong D | Đã tích hợp và online; unit/API/DB đạt | Nghiệm thu Storage/ảnh offline theo NT-07/HS-03, chưa có job xóa |
+| R1-B Exam backend | 230de94/4de22d9 → 90c10e9/d8931c0 | Đã review, sửa và online; SQL/race/replay/API/Chrome đạt | Nghiệm thu toàn Plan 6 và phụ thuộc AI |
+| R1-C Exam UI | 74bb09c → 85f0cf9 | Đã tích hợp, sửa và online; hook/menu/Chrome desktop/mobile đạt | Nghiệm thu đầy đủ fullscreen/tab ẩn/offline trong ca thi |
+| R1-D Tích hợp | dfc1fda + 81a858d/0879531/484df5b | Hoàn tất hợp nhất/phát hành đợt này | Không đồng nghĩa mọi task gốc hoàn tất |
+| Review/phát hành | Trợ lý chính | 460/460 tests; build/typecheck; smoke production đạt | Giới hạn và task đang chờ đã ghi riêng |
 
-Trạng thái dùng: Chưa giao → Đang làm → Chờ review → Cần sửa / PASS code → Đã tích hợp → Chờ nghiệm thu / Hoàn tất. Không ghi Đang làm khi chủ dự án chưa giao thực tế. Review PASS code không tự thay thế kiểm thử tích hợp hoặc nghiệm thu thật.
-
-Đợt 2/3 chỉ là lộ trình, chưa giao. 34 Forms/lịch sử dữ liệu cũ/lịch bù riêng/chuyển lớp-trường giữ pending theo quyết định hiện tại.
+Đợt 2/3 chưa giao. Không mở lại các gói trên từ BASE cũ hoặc tính thêm chúng vào 63 task gốc.

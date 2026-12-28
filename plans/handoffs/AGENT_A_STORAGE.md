@@ -1,3 +1,5 @@
+> **Cập nhật 28/12/2026:** Gói đợt 1 đã được tích hợp/phát hành tại D:/GameApps/ic3moslearning, nhánh main. Đây là tài liệu phân công lịch sử; xem [trạng thái hiện tại](../tracking/AGENT_WORK_TRACKER.md) trước khi giao việc tiếp. Yêu cầu mới của chủ dự án đã cho phép trợ lý chính hợp nhất/sửa lỗi/phát hành.
+
 # Agent A — R1-A: Ảnh/cache và rà soát nghiệm thu
 
 Mục tiêu: hoàn thiện phần còn thiếu thật sự của NT-07/HS-03, dùng bằng chứng hiện hành để đề xuất đóng các task phụ thuộc; không viết lại luồng đã chạy online.

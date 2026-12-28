@@ -1,3 +1,5 @@
+> **Cập nhật 28/12/2026:** Gói đợt 1 đã được tích hợp/phát hành tại D:/GameApps/ic3moslearning, nhánh main. Đây là tài liệu phân công lịch sử; xem [trạng thái hiện tại](../tracking/AGENT_WORK_TRACKER.md) trước khi giao việc tiếp. Yêu cầu mới của chủ dự án đã cho phép trợ lý chính hợp nhất/sửa lỗi/phát hành.
+
 # Agent D — R1-D: Tích hợp, kiểm thử và triển khai
 
 Bạn là agent chịu trách nhiệm tích hợp và release; trợ lý chính CHỈ REVIEW. Không đợi reviewer viết code hay ghép thay. Trước ghép, đọc báo cáo và finding của A/B/C; chỉ lấy commit đã được review PASS, nhắc tác giả sửa các finding còn mở.
