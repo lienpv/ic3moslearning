@@ -182,9 +182,11 @@ export default function QuestionEditorPage({topic,onChanged}:Props){
       </div>
      </div>
      <div className="qf-test-actions">
-      {!readOnly&&<Button type="button" size="sm" disabled={!data||loading||locked} onClick={()=>void openEditor(null)}><Plus size={16}/>Thêm câu hỏi</Button>}
-      {(!readOnly||!!topic.formId)&&<Button type="button" size="sm" variant="outline" disabled={loading||busy} onClick={()=>setFormsOpen(true)}><Download size={16}/>Nhập từ Google Forms</Button>}
-      {!readOnly&&<TopicAvailabilityAction topic={{...topic,questions:questions.length}} onSaved={()=>{onChanged();void load();}}/>}
+      {!readOnly&&<>
+       <Button type="button" size="sm" disabled={!data||loading||locked} onClick={()=>void openEditor(null)}><Plus size={16}/>Thêm câu hỏi</Button>
+       <Button type="button" size="sm" variant="outline" disabled={loading||busy} onClick={()=>setFormsOpen(true)}><Download size={16}/>Nhập từ Google Forms</Button>
+       <TopicAvailabilityAction topic={{...topic,questions:questions.length}} onSaved={()=>{onChanged();void load();}}/>
+      </>}
       <Button type="button" size="sm" variant="outline" disabled={busy||loading} onClick={()=>void reload()}><RefreshCw size={15}/>Tải lại câu hỏi</Button>
      </div>
     </header>
@@ -195,8 +197,8 @@ export default function QuestionEditorPage({topic,onChanged}:Props){
 
     {data&&!questions.length&&!loading&&!editing&&<div className="question-empty qf-empty-card">
      <p>Bộ đề chưa có câu hỏi.</p>
-     {(!readOnly||!!topic.formId)&&<div className="qf-empty-actions">
-      {!readOnly&&<Button type="button" onClick={()=>void openEditor(null)}><Plus size={17}/>Thêm câu hỏi đầu tiên</Button>}
+     {!readOnly&&<div className="qf-empty-actions">
+      <Button type="button" onClick={()=>void openEditor(null)}><Plus size={17}/>Thêm câu hỏi đầu tiên</Button>
       <Button type="button" variant="outline" onClick={()=>setFormsOpen(true)}><Download size={17}/>Nhập từ Google Forms</Button>
      </div>}
     </div>}

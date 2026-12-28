@@ -23,7 +23,7 @@ it('loads shared questions read-only and previews choices with correct answer ma
  await screen.findByText('Đáp án A');
  expect(screen.getByText('Đáp án B')).toBeTruthy();
  expect(screen.getAllByText('Đúng').length).toBeGreaterThanOrEqual(1);
- expect(screen.getByRole('button',{name:'Nhập từ Google Forms'})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'Nhập từ Google Forms'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Xem câu hỏi 1'}));
  expect(screen.getByLabelText('Câu hỏi').matches(':disabled')).toBe(true);
  expect(screen.queryByRole('button',{name:'Lưu câu hỏi'})).toBeNull();
