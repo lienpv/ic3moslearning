@@ -285,8 +285,7 @@
       "title": "Tạo phiên bản đề, lượt làm và API start",
       "deps": [
         "HS-01",
-        "NT-04",
-        "NT-08"
+        "NT-04"
       ],
       "check": "Giữ cố định đề/đáp án; đề chưa sẵn sàng không được mở; không lộ đáp án.",
       "source": "P2/2;P0/0.3",
@@ -674,12 +673,12 @@
       ],
       "check": "Đúng khối/quyền; không giao đề thiếu đáp án; sao chép không ghi đè âm thầm.",
       "source": "P4/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17",
+      "finish": "2026-12-17",
+      "evidence": "supabase/migrations/20261215000300_assignments.sql; supabase/functions/api/routes/assignments.ts; apps/web/src/pages/teacher/AssignmentsPage.tsx",
+      "notes": "Hoàn tất cục bộ: RPC/API, giao diện Giao bài, test tập trung, typecheck/build. Chưa đồng bộ migration/API/UI lên Supabase/Pages server."
     },
     {
       "id": "GV-06",
@@ -692,12 +691,12 @@
       ],
       "check": "Mặc định 3 lần/900 điểm; chọn cả khối; hiện xác nhận và lỗi theo lớp.",
       "source": "P4/5",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17",
+      "finish": "2026-12-17",
+      "evidence": "apps/web/src/pages/teacher/AssignmentsPage.tsx; supabase/functions/api/routes/assignments.ts",
+      "notes": "Hoàn tất cục bộ giao nhiều lớp, mặc định 3 lần/900, chọn cả khối và xác nhận copy. Chưa đồng bộ UI/API lên server."
     },
     {
       "id": "GV-07",
@@ -711,12 +710,12 @@
       ],
       "check": "Nguồn chỉ đúng phạm vi; lọc/nhóm/biểu đồ từ cache; không tải đáp án để thống kê.",
       "source": "P4/6;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17",
+      "finish": "2026-12-17",
+      "evidence": "supabase/migrations/20261215000310_results.sql; supabase/functions/api/routes/results.ts; packages/shared/src/dashboard.ts",
+      "notes": "Hoàn tất cục bộ: RPC nguồn kết quả/dashboard, tổng hợp shared, route validation, typecheck/build. Chưa đồng bộ migration/API lên Supabase và UI lên Pages."
     },
     {
       "id": "GV-08",
@@ -729,12 +728,12 @@
       ],
       "check": "Bộ lọc/chip điểm/tải lại riêng đúng; xóa bài phải xác nhận và đếm đúng.",
       "source": "P4/7",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17",
+      "finish": "2026-12-17",
+      "evidence": "apps/web/src/pages/teacher/ResultsPage.tsx; apps/web/src/pages/teacher/DashboardPage.tsx; apps/web/src/pages/teacher/components/BarChart.tsx",
+      "notes": "Hoàn tất cục bộ màn kết quả/dashboard, lọc, chip, tải lại, xóa xác nhận và chart. Chưa đồng bộ UI/API/migration lên server."
     },
     {
       "id": "GV-09",
@@ -748,12 +747,12 @@
       ],
       "check": "Đúng buổi bù/ngày nghỉ/cuối tháng; đổi giả định dùng nguồn đã cache.",
       "source": "P4/8;P0/0.2",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17",
+      "finish": "2026-12-17",
+      "evidence": "packages/shared/src/stats.ts; packages/shared/test/stats.test.ts; supabase/migrations/20261215000320_stats.sql; supabase/functions/api/routes/stats.ts; apps/web/src/pages/teacher/StatsPage.tsx",
+      "notes": "Hoàn tất cục bộ rule, migration/API nguồn, UI Thống kê, test và SQL RPC synthetic. Chưa đồng bộ migration/API/UI lên Supabase/Pages server."
     },
     {
       "id": "GV-10",
@@ -766,12 +765,12 @@
       ],
       "check": "Tổng ngày/tuần/tháng khớp; ghi chú lưu được; bản in không cắt tên/số.",
       "source": "P4/9",
-      "status": "Chưa làm",
-      "owner": "",
-      "start": "",
-      "finish": "",
-      "evidence": "",
-      "notes": ""
+      "status": "Hoàn tất",
+      "owner": "Codex",
+      "start": "2026-12-17",
+      "finish": "2026-12-17",
+      "evidence": "apps/web/src/lib/printPage.ts; apps/web/src/lib/printPage.test.ts; apps/web/src/pages/teacher/StatsPage.tsx; apps/web/src/pages/teacher/StatsPage.test.tsx",
+      "notes": "Hoàn tất cục bộ tổng ngày/tuần/tháng, nhãn buổi bù, trend, ghi chú và Xuất PDF bằng cửa sổ in A4 ngang. Chưa đồng bộ UI lên Pages server."
     },
     {
       "id": "AI-01",

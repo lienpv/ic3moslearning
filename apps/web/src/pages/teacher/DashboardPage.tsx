@@ -1,0 +1,40 @@
+import {useEffect,useState} from 'react';
+import {BarChart3,CheckCircle2,ListChecks,XCircle} from 'lucide-react';
+import {apiFetch} from '../../lib/api';
+import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {buildDashboard,type DashboardSource} from '../../../../../packages/shared/src/dashboard';
+import {BarChart} from './components/BarChart';
+import './results.css';
+function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
+
+export default function DashboardPage({catalog}:{catalog:TeacherCatalog}){
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(catalog.classes[0]?.id||''),[days,setDays]=useState<7|14>(7);
+ const [source,setSource]=useState<DashboardSource|null>(null),[error,setError]=useState('');
+ useEffect(()=>{
+  let active=true;
+  void apiFetch<DashboardSource>(`/api/teacher/dashboard/source?day=${day}&classId=${classId}&days=${days}`).then(value=>{if(active)setSource(value);setError('');}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa tải được dashboard.');});
+  return()=>{active=false;};
+ },[day,classId,days]);
+ const data=source?buildDashboard(source,day,days):null;
+ return <div className="dashboard-page">
+  <div className="teacher-filters assignments-filters">
+   <input aria-label="Ngày dashboard" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
+   <select aria-label="Lớp dashboard" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+   <select aria-label="Khoảng ngày" value={days} onChange={e=>setDays(Number(e.target.value) as 7|14)}><option value={7}>7 ngày</option><option value={14}>14 ngày</option></select>
+  </div>
+  {error&&<p role="alert" className="form-error">{error}</p>}
+  {!data?<p role="status">Đang tải dashboard…</p>:<>
+   <div className="dashboard-cards">
+    <article><BarChart3 size={21}/><span>Bài nộp</span><b>{data.cards.submissions}</b></article>
+    <article><CheckCircle2 size={21}/><span>Đạt</span><b>{data.cards.passed}</b></article>
+    <article><XCircle size={21}/><span>Chưa đạt</span><b>{data.cards.failed}</b></article>
+    <article><ListChecks size={21}/><span>Điểm trung bình</span><b>{data.cards.average}</b></article>
+   </div>
+   <section className="dashboard-panel"><div className="results-panel-head"><div><p>SỐ BÀI NỘP</p><h2>{days} ngày gần nhất</h2></div></div><BarChart data={data.series}/></section>
+   <div className="dashboard-table-grid">
+    <section className="dashboard-panel"><h2>Top bộ đề</h2><table className="teacher-table"><thead><tr><th>Bộ đề</th><th>Bài nộp</th><th>Đạt</th></tr></thead><tbody>{data.topTopics.map(topic=><tr key={topic.topicId}><td>{topic.title}</td><td>{topic.count}</td><td>{topic.passed}</td></tr>)}</tbody></table></section>
+    <section className="dashboard-panel"><h2>Theo lớp</h2><table className="teacher-table"><thead><tr><th>Lớp</th><th>Bài nộp</th><th>Đạt</th></tr></thead><tbody>{data.byClass.map(row=><tr key={row.classId}><td>{row.name}</td><td>{row.submissions}</td><td>{row.passed}</td></tr>)}</tbody></table></section>
+   </div>
+  </>}
+ </div>;
+}

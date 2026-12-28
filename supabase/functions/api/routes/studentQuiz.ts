@@ -3,6 +3,7 @@ import type {ApiConfig,ApiDb} from '../../_shared/db.ts';
 import {sessionToken,tokenHash} from '../../_shared/session.ts';
 import {ApiError} from './auth.ts';
 import {assertQuizReady,gradeAttempt,type QuestionRow} from '../grading/grade.ts';
+import {assertStartableQuestions} from '../grading/readiness.ts';
 import {validateStudentAnswers} from '../../../../packages/shared/src/index.ts';
 import type {PublicQuizQuestion,StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz.ts';
 interface FullQuestion extends QuestionRow{body:string;image:string|null;required:boolean;contentHash:string}
@@ -16,10 +17,7 @@ async function body(c:Context):Promise<Record<string,unknown>>{
  }catch{throw new ApiError(400,'Dữ liệu bài làm chưa hợp lệ.');}
 }
 function ready(snapshot:Snapshot){
- assertQuizReady(snapshot.questions);
- if(!snapshot.questions.every(q=>typeof q.body==='string'&&q.body.trim()&&typeof q.required==='boolean'))throw Error('QUIZ_NOT_READY');
- // Private Storage signing is the next milestone. Never silently omit inaccessible media.
- if(snapshot.questions.some(q=>q.image||q.options.some(o=>(o as {image?:unknown}).image)))throw Error('QUIZ_MEDIA_NOT_READY');
+ assertStartableQuestions(snapshot.questions);
 }
 function publicQuestions(snapshot:Snapshot):PublicQuizQuestion[]{return snapshot.questions.map(q=>({id:q.id,qtype:q.qtype,body:q.body,required:q.required,image:null,options:q.options.map((o,i)=>({i,text:o.text,image:null})),rows:q.rows?.map((row,i)=>({i,text:row.text}))??null}));}
 function checkAnswers(snapshot:Snapshot,value:unknown,complete:boolean):asserts value is Record<string,unknown>{

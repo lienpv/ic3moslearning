@@ -1,0 +1,72 @@
+import type {StudentAttempt,SubmissionResult} from '../../../../packages/shared/src/quiz';
+import {validateStudentAnswers} from '../../../../packages/shared/src';
+import {ApiError} from './api';
+export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'}
+export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
+export interface SubmissionJob{payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'rejected'|'sent';error?:string;result?:SubmissionResult}
+export interface StudentTopic{id:string;chude:string;test:string}
+export interface StudyState{owner:string;entries:Record<string,LocalAttempt>;jobs:Record<string,SubmissionJob>;starts:Record<string,{requestId:string;fresh:boolean}>;archives:unknown[];topics?:StudentTopic[];machine?:string}
+export interface StudyStore{lock(owner:string):Promise<()=>void>;read(owner:string):Promise<StudyState|null>;write(owner:string,state:StudyState):Promise<void>}
+const same=(a:Record<string,unknown>,b:Record<string,unknown>)=>JSON.stringify(Object.entries(a).sort(([a],[b])=>a.localeCompare(b)))===JSON.stringify(Object.entries(b).sort(([a],[b])=>a.localeCompare(b)));
+export class StudyClient{
+ private state:StudyState;private stopped=false;private release:(()=>void)|null=null;private writes:Promise<void>=Promise.resolve();private listeners=new Set<()=>void>();
+ private debounce=new Map<string,ReturnType<typeof setTimeout>>();private maximum=new Map<string,ReturnType<typeof setTimeout>>();private syncing=new Map<string,Promise<void>>();private flushing:Promise<void>|null=null;private starting=new Map<string,Promise<StudentAttempt>>();
+ readonly abort=new AbortController();error='';syncingNow=false;
+ constructor(readonly owner:string,private store:StudyStore,private transport:(path:string,method:string,data:any)=>Promise<any>){this.state={owner,entries:{},jobs:{},starts:{},archives:[]};}
+ view(){return structuredClone(this.state);}
+ subscribe(fn:()=>void){this.listeners.add(fn);return()=>{this.listeners.delete(fn);};}
+ private emit(){if(!this.stopped)for(const fn of this.listeners)fn();}
+ private check(){if(this.stopped)throw Error('Phiên làm bài đã đóng.');}
+ private persist(){const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.catch(()=>{this.error='Chưa lưu được bài trên máy. Em giữ cửa sổ này và thử lại.';this.emit();});return this.writes;}
+ async persisted(){await this.writes;}
+ setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
+ async loadTopics(){this.check();try{const topics=await this.transport('/api/student/topics','GET',{});this.check();if(!Array.isArray(topics)||!topics.every(t=>t&&typeof t.id==='string'&&typeof t.chude==='string'&&typeof t.test==='string'))throw Error('Danh sách bài chưa hợp lệ.');this.state.topics=topics;await this.persist();this.emit();return topics as StudentTopic[];}catch(e){if(e instanceof ApiError&&e.status===0&&this.state.topics){this.error='Đang dùng danh sách đã lưu trên máy. Kết nối lại để kiểm tra bài mới.';this.emit();return this.state.topics;}throw e;}}
+ async init(){const release=await this.store.lock(this.owner);if(this.stopped){release();return;}this.release=release;const saved=await this.store.read(this.owner);this.check();if(saved){if(saved.owner!==this.owner)throw Error('Dữ liệu không thuộc tài khoản này.');this.state=saved;for(const job of Object.values(this.state.jobs))if(job.state==='auth')job.state='pending';}this.emit();}
+ async open(topic:string,fresh=false,preferServer=false):Promise<StudentAttempt>{
+  this.check();if(this.starting.has(topic))return this.starting.get(topic)!;
+  const work=this.openOnce(topic,fresh,preferServer).finally(()=>this.starting.delete(topic));this.starting.set(topic,work);return work;
+ }
+ private async openOnce(topic:string,fresh:boolean,preferServer:boolean):Promise<StudentAttempt>{
+  const local=this.state.entries[topic],job=local&&this.state.jobs[local.attempt.attemptId];
+  if(!fresh&&!preferServer&&local&&job)return local.attempt;
+  if(fresh&&job&&['pending','auth'].includes(job.state))throw Error('Em còn bài đang chờ gửi. Hãy gửi xong trước khi làm lượt mới.');
+  if(fresh&&this.state.starts[topic]&&!this.state.starts[topic].fresh)throw Error('Em còn yêu cầu mở lượt cũ chưa xác nhận. Hãy mở lại lượt cũ trước rồi bắt đầu lượt mới.');
+  const start=this.state.starts[topic]??{requestId:crypto.randomUUID(),fresh};this.state.starts[topic]=start;await this.persist();this.check();
+  let server:StudentAttempt;try{server=await this.transport(`/api/student/topics/${encodeURIComponent(topic)}/start`,'POST',start);}catch(e){
+   if(e instanceof ApiError&&e.status!==0&&e.status<500&&e.status!==429){delete this.state.starts[topic];await this.persist();}
+   if(!fresh&&local&&e instanceof ApiError&&e.status===0){this.error='Chưa kết nối máy chủ. Em có thể làm tiếp bản đã lưu trên máy.';this.emit();return local.attempt;}throw e;
+  }this.check();delete this.state.starts[topic];
+  const latest=this.state.entries[topic],dirty=latest&&latest.seq>latest.ack;
+  const conflict=latest&&(latest.attempt.attemptId!==server.attemptId?dirty:server.seq>=latest.seq&&!same(server.answers,latest.answers)&&dirty);
+  if(conflict&&!start.fresh&&!preferServer){await this.persist();throw Error('Nháp máy chủ khác hoặc mới hơn nháp trên máy này. Em hãy mở lại từ máy chủ để đối chiếu.');}
+  if(start.fresh||preferServer||!latest||latest.attempt.attemptId!==server.attemptId||server.seq>latest.seq){if(latest&&dirty)this.state.archives.push(structuredClone(latest));this.state.entries[topic]={attempt:server,answers:structuredClone(server.answers),seq:server.seq,ack:server.seq,flags:[]};}
+  else{latest.attempt=server;latest.ack=Math.max(latest.ack,server.seq);if(!same(server.answers,latest.answers)&&server.seq===latest.seq){if(!dirty)latest.answers=structuredClone(server.answers);else latest.ack=Math.min(latest.ack,latest.seq-1);}}
+  await this.persist();this.error='';this.emit();return this.state.entries[topic].attempt;
+ }
+ answer(topic:string,question:string,value:number[]){this.check();const entry=this.state.entries[topic];if(!entry||this.locked(topic))return;const next={...entry.answers,[question]:[...value]};if(same(next,entry.answers))return;entry.answers=next;entry.seq++;void this.persist();this.schedule(topic);this.emit();}
+ flag(topic:string,question:string){const e=this.state.entries[topic];if(!e)return;e.flags=e.flags.includes(question)?e.flags.filter(id=>id!==question):[...e.flags,question];void this.persist();this.emit();}
+ locked(topic:string){const entry=this.state.entries[topic],job=entry&&this.state.jobs[entry.attempt.attemptId];return !!entry?.terminal||!!job&&job.state!=='rejected';}
+ private schedule(topic:string){clearTimeout(this.debounce.get(topic));this.debounce.set(topic,setTimeout(()=>void this.syncDraft(topic),5000));if(!this.maximum.has(topic))this.maximum.set(topic,setTimeout(()=>void this.syncDraft(topic),15000));}
+ async syncDraft(topic:string):Promise<void>{
+  this.check();clearTimeout(this.debounce.get(topic));clearTimeout(this.maximum.get(topic));this.debounce.delete(topic);this.maximum.delete(topic);
+  if(this.syncing.has(topic))return this.syncing.get(topic)!;const entry=this.state.entries[topic];if(!entry||entry.seq<=entry.ack||this.locked(topic))return;
+  const seq=entry.seq,answers=structuredClone(entry.answers),attemptId=entry.attempt.attemptId;
+  const work=(async()=>{try{await this.persisted();this.check();this.syncingNow=true;this.emit();await this.transport(`/api/student/drafts/${encodeURIComponent(topic)}`,'PUT',{attemptId,seq,answers});this.check();const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId){current.ack=Math.max(current.ack,seq);await this.persist();this.error='';}}
+   catch(e){if(!this.stopped){const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId&&e instanceof ApiError&&[409,410].includes(e.status)){current.terminal=e.status===410?'expired':'conflict';await this.persist();}this.error=e instanceof ApiError&&e.status===410?'Lượt này đã hết hạn. Em cần bắt đầu lượt mới.':e instanceof ApiError&&[401,403].includes(e.status)?'Em cần đăng nhập lại để lưu nháp.':'Nháp đang giữ trên máy, chưa đồng bộ được.';}}
+   finally{this.syncing.delete(topic);this.syncingNow=this.syncing.size>0;if(!this.stopped){const current=this.state.entries[topic];if(current&&current.seq>seq&&!this.locked(topic))this.schedule(topic);this.emit();}}})();this.syncing.set(topic,work);return work;
+ }
+ async submit(topic:string,machine:string){this.check();const entry=this.state.entries[topic];if(!entry||!validateStudentAnswers(entry.attempt.questions,entry.answers).complete)throw Error('Em hãy trả lời đầy đủ các câu bắt buộc.');const id=entry.attempt.attemptId,old=this.state.jobs[id];
+  if(!old||old.state==='rejected'){if(old)this.state.archives.push(structuredClone(old));this.state.jobs[id]={payload:{attemptId:id,topicId:topic,answers:structuredClone(entry.answers),machine},day:entry.attempt.day,expiresAt:entry.attempt.expiresAt,title:entry.attempt.topic.test,state:'pending'};await this.persist();this.emit();}
+  await this.flush();
+ }
+ async flush():Promise<void>{this.check();if(this.flushing)return this.flushing;this.flushing=this.flushOnce().finally(()=>{this.flushing=null;});return this.flushing;}
+ private async flushOnce(){await this.persist();for(const job of Object.values(this.state.jobs)){
+  if(this.stopped||job.state!=='pending')continue;
+  try{this.check();const result=await this.transport('/api/student/attempts','POST',structuredClone(job.payload));this.check();if(!result||result.attemptId!==job.payload.attemptId||!Number.isInteger(result.score)||result.score<0||result.score>1000)throw Error('Kết quả chưa được xác nhận.');job.result=result;job.state='sent';delete job.error;}
+  catch(e){if(this.stopped)return;const status=e instanceof ApiError?e.status:0;job.state=[401,403].includes(status)?'auth':status===410?'expired':[400,404,409].includes(status)?'rejected':'pending';job.error=e instanceof Error?e.message:'Chưa gửi được bài.';}
+  await this.persist();this.emit();
+ }}
+ pending(){return Object.values(this.state.jobs).some(j=>j.state==='pending');}
+ dirty(){return Object.values(this.state.entries).some(e=>e.seq>e.ack&&this.state.jobs[e.attempt.attemptId]?.state!=='sent');}
+ stop(){this.stopped=true;this.abort.abort();for(const t of [...this.debounce.values(),...this.maximum.values()])clearTimeout(t);this.listeners.clear();const release=this.release;this.release=null;void this.writes.catch(()=>{}).then(()=>release?.());}
+}

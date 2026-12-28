@@ -1,9 +1,9 @@
-import { lazy,Suspense,useEffect,useState } from 'react';
+import { lazy,Suspense,useEffect,useState,useRef } from 'react';
 import { BookOpen, Check, Keyboard, Monitor, RefreshCw, ShieldCheck, Sparkles,LogOut } from 'lucide-react';
 import { Button } from './components/ui/button';
 import {BrowserRouter,Link,useLocation,useNavigate} from 'react-router-dom';
 import {LoginPanel,ChangePasswordPanel,type UserSession} from './components/LoginPanel';
-import {Overview} from './components/Overview';
+const StudentWorkspace=lazy(()=>import('./pages/student/StudentWorkspace'));
 const TeacherWorkspace=lazy(()=>import('./components/TeacherWorkspace').then(module=>({default:module.TeacherWorkspace})));
 import {apiFetch} from './lib/api';
 
@@ -13,20 +13,22 @@ export default function App(){
 function LearningApp(){
  const [connection,setConnection]=useState<'checking'|'ready'|'offline'>('checking');
  const [user,setUser]=useState<UserSession|null>(null),[sessionError,setSessionError]=useState('');
+ const authGeneration=useRef(0);
  const location=useLocation(),navigate=useNavigate(),teacher=location.pathname.startsWith('/giao-vien');
  const management=user?.kind==='teacher'&&!user.mustChangePassword;
- async function reload(){const actor=await apiFetch<UserSession>('/api/auth/me');setUser(actor);navigate(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien',{replace:true});}
- function loggedIn(actor:UserSession){setUser(actor);navigate(actor.kind==='teacher'?(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien'):'/',{replace:true});}
- async function logout(){try{await apiFetch('/api/auth/logout',{method:'POST',body:'{}'});setUser(null);navigate('/',{replace:true});}catch(e){setSessionError(e instanceof Error?e.message:'Chưa đăng xuất được.');}}
+ async function reload(){const generation=++authGeneration.current,actor=await apiFetch<UserSession>('/api/auth/me');if(generation!==authGeneration.current)return;setUser(actor);navigate(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien',{replace:true});}
+ function loggedIn(actor:UserSession){authGeneration.current++;setUser(actor);navigate(actor.kind==='teacher'?(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien'):'/',{replace:true});}
+ async function logout(){const generation=++authGeneration.current;try{await apiFetch('/api/auth/logout',{method:'POST',body:'{}'});if(generation!==authGeneration.current)return;setUser(null);navigate('/',{replace:true});}catch(e){setSessionError(e instanceof Error?e.message:'Chưa đăng xuất được.');}}
  async function check(){setConnection('checking');try{const response=await fetch('/api/health',{cache:'no-store'});const result=await response.json();setConnection(response.ok&&result.ok&&result.db?'ready':'offline');}catch{setConnection('offline');}}
- useEffect(()=>{void check();void apiFetch<UserSession>('/api/auth/me').then(actor=>{
+ useEffect(()=>{let active=true;const generation=authGeneration.current;void check();void apiFetch<UserSession>('/api/auth/me').then(actor=>{
+  if(!active||generation!==authGeneration.current)return;
   if(actor?.kind!=='teacher'&&actor?.kind!=='student')return;setUser(actor);
   if(actor.kind==='teacher'){
    if(actor.mustChangePassword)navigate('/giao-vien/doi-mat-khau',{replace:true});
    else if(!location.pathname.startsWith('/giao-vien')||location.pathname==='/giao-vien/doi-mat-khau')navigate('/giao-vien',{replace:true});
   }else if(location.pathname.startsWith('/giao-vien'))navigate('/',{replace:true});
- }).catch(()=>{});},[]);
- return <div className={management?'app-shell teacher-shell management-shell':teacher?'app-shell teacher-shell teacher-auth-shell':'app-shell student-shell'}>
+ }).catch(()=>{});return()=>{active=false;};},[]);
+ return <div className={management?'app-shell teacher-shell management-shell':teacher?'app-shell teacher-shell teacher-auth-shell':'app-shell student-shell'+(user?.kind==='student'&&location.pathname.startsWith('/hoc-sinh/lam-bai/')?' quiz-running':'')}>
   <header className="site-header"><Link className="brand" to="/" aria-label="IC3 Learning, trang chủ"><span className="brand-symbol"><Monitor size={24}/></span><span>IC3<span className="brand-light"> Learning</span></span></Link><span className="header-note">Cùng em khám phá thế giới số</span>{user?<Button className="teacher-label" variant="ghost" size="sm" onClick={()=>void logout()}><LogOut size={16}/>Đăng xuất</Button>:<Link className="teacher-label" to={teacher?'/':'/giao-vien'}><ShieldCheck size={17}/>{teacher?'Dành cho học sinh':'Góc giáo viên'}</Link>}</header>
   {!teacher&&!management&&<section className="student-hero"><h1>Bộ câu hỏi ôn luyện IC3/MOS</h1><p>Chọn lớp, tìm tên và bắt đầu ôn luyện</p></section>}
   {sessionError&&<p role="alert" className="form-error">{sessionError}</p>}
@@ -36,7 +38,7 @@ function LearningApp(){
     <div className="small-promise"><BookOpen size={19}/><span>Học chậm một chút cũng được. Cứ thử nhé!</span></div>
    </section>}
    <section className={management?'teacher-workspace':'entry-panel'} aria-label={user?'Khu vực lớp học':teacher?'Đăng nhập giáo viên':'Đăng nhập học sinh'}>{!management&&<div className="panel-icon"><Keyboard size={29}/></div>}
-    {user?user.mustChangePassword?<ChangePasswordPanel onChanged={reload}/>:user.kind==='teacher'?<Suspense fallback={<p role="status">Đang mở khu vực giáo viên…</p>}><TeacherWorkspace user={user} onLogout={()=>void logout()}/></Suspense>:<Overview user={user}/>:<><h2>{teacher?'Góc giáo viên':'Lớp học của em'}</h2><p className="panel-description">{teacher?'Đăng nhập để chuẩn bị giờ học.':'Chọn lớp, tìm tên, rồi nhập mã PIN của em.'}</p><LoginPanel key={teacher?'teacher':'student'} teacher={teacher} onLogin={loggedIn}/></>}
+    {user?user.mustChangePassword?<ChangePasswordPanel onChanged={reload}/>:user.kind==='teacher'?<Suspense fallback={<p role="status">Đang mở khu vực giáo viên…</p>}><TeacherWorkspace user={user} onLogout={()=>void logout()}/></Suspense>:<Suspense fallback={<p role="status">Đang mở góc học tập…</p>}><StudentWorkspace key={user.schoolId+'/'+user.id} user={user} onLogout={()=>void logout()}/></Suspense>:<><h2>{teacher?'Góc giáo viên':'Lớp học của em'}</h2><p className="panel-description">{teacher?'Đăng nhập để chuẩn bị giờ học.':'Chọn lớp, tìm tên, rồi nhập mã PIN của em.'}</p><LoginPanel key={teacher?'teacher':'student'} teacher={teacher} onLoginStart={()=>{authGeneration.current++;}} onLogin={loggedIn}/></>}
     <div className="connection-box" aria-live="polite"><span className={'connection-dot '+connection}/><strong>{connection==='ready'?'Đã sẵn sàng':connection==='offline'?'Chưa kết nối máy chủ':'Đang kết nối lớp học…'}</strong>{connection==='offline'&&<Button variant="ghost" size="sm" onClick={()=>void check()} aria-label="Thử kết nối lại"><RefreshCw size={16}/></Button>}</div>
     {connection==='offline'&&<p className="setup-notice">Em thử kết nối lại. Nếu vẫn chưa được, hãy báo thầy cô.</p>}
    </section>

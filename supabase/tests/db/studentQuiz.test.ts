@@ -45,7 +45,9 @@ it('starts fresh exactly once per request, sequences drafts and keeps topics/own
  const req={fresh:true,requestId:crypto.randomUUID()},a=await(await start(topic,req)).json(),replay=await(await start(topic,req)).json();expect(replay.attemptId).toBe(a.attemptId);
  const second=await(await start(secondTopic)).json();expect(second.attemptId).not.toBe(a.attemptId);
  expect((await call('PUT',`/api/student/drafts/${topic}`,{attemptId:a.attemptId,seq:2,answers:{[question]:[0]}})).status).toBe(204);
- expect((await call('PUT',`/api/student/drafts/${topic}`,{attemptId:a.attemptId,seq:1,answers:{[question]:[1]}})).status).toBe(204);
+ expect((await call('PUT',`/api/student/drafts/${topic}`,{attemptId:a.attemptId,seq:1,answers:{[question]:[1]}})).status).toBe(409);
+ expect((await call('PUT',`/api/student/drafts/${topic}`,{attemptId:a.attemptId,seq:2,answers:{[question]:[0]}})).status).toBe(204);
+ expect((await call('PUT',`/api/student/drafts/${topic}`,{attemptId:a.attemptId,seq:2,answers:{[question]:[1]}})).status).toBe(409);
  expect((await(await start()).json()).answers[question]).toEqual([0]);expect((await(await start(secondTopic)).json()).answers).toEqual({});
  expect((await call('PUT',`/api/student/drafts/${topic}`,{attemptId:a.attemptId,seq:3,answers:{}},otherCookie)).status).toBe(403);
  const fresh=await(await start(topic,{fresh:true})).json();expect(fresh.attemptId).not.toBe(a.attemptId);
