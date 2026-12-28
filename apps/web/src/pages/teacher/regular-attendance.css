@@ -1,16 +1,16 @@
 .regular-page{display:grid;gap:16px;color:#19283b;font-size:15px}
 .regular-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
 .regular-toolbar label,.timetable-version-fields label{display:grid;gap:6px;font-size:14px;font-weight:600}
-.regular-toolbar input,.regular-toolbar select,.timetable-version-fields input,.timetable-grid input,.period-times-grid input,.attendance-session-fields select,.attendance-session-fields input,.attendance-supplement input{min-height:42px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px 11px;color:#19283b;font:inherit;font-size:15px}
+.regular-toolbar input,.regular-toolbar select,.timetable-version-fields input,.period-times-grid input,.attendance-session-fields select,.attendance-session-fields input,.attendance-supplement input{min-height:42px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px 11px;color:#19283b;font:inherit;font-size:15px}
 .regular-lock{display:flex!important;align-items:center;min-height:42px;padding:0 12px;border:1px solid #d9e2ec;border-radius:8px;background:#fff;font-size:15px}
 .regular-lock input,.attendance-makeup-toggle input,.attendance-present input{accent-color:#2563eb;width:17px;height:17px}
 .attendance-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);align-items:start;gap:16px}
 .attendance-history,.attendance-editor,.timetable-version-list,.timetable-editor,.regular-period-times{background:#fff;border:1px solid #e0e7ef;border-radius:12px;padding:18px;box-shadow:0 3px 12px #0f172a0a}
 .attendance-summary{padding:0 0 12px;font-size:15px}.attendance-total{color:#1d4ed8}
-.attendance-table-wrap,.timetable-grid-wrap{overflow:auto;max-width:100%}
-.attendance-table,.timetable-grid{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
-.attendance-table th,.attendance-table td,.timetable-grid th,.timetable-grid td{padding:9px 8px;border-bottom:1px solid #e7edf4;text-align:center;white-space:nowrap}
-.attendance-table thead th,.timetable-grid thead th{position:sticky;top:0;z-index:2;background:#f7f9fc;font-weight:700}
+.attendance-table-wrap{overflow:auto;max-width:100%}
+.attendance-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.attendance-table th,.attendance-table td{padding:9px 8px;border-bottom:1px solid #e7edf4;text-align:center;white-space:nowrap}
+.attendance-table thead th{position:sticky;top:0;z-index:2;background:#f7f9fc;font-weight:700}
 .attendance-table .attendance-number{width:44px;min-width:44px;color:#64748b}
 .attendance-table .attendance-name{position:sticky;left:0;z-index:1;min-width:160px;max-width:250px;background:#fff;text-align:left}
 .attendance-table thead .attendance-name{z-index:3;background:#f7f9fc}
@@ -34,23 +34,82 @@
 .attendance-supplement{display:grid;gap:2px}
 .attendance-supplement input{width:136px;min-height:36px;padding:5px 8px;font-size:14px}
 .attendance-actions{display:flex;flex-wrap:wrap;gap:8px}
-.timetable-layout{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:16px;align-items:start}
-.timetable-version-list{display:grid;gap:8px}
-.timetable-version-list h3{margin:0 0 4px;font-size:16px}
-.timetable-version-list button{display:grid;gap:4px;padding:11px;text-align:left;border:1px solid #dbe3ec;border-radius:8px;background:#fff;color:#1e293b;cursor:pointer;font-size:14px}
-.timetable-version-list button[aria-pressed="true"]{border-color:#2563eb;background:#eff6ff}
-.timetable-version-list small{color:#64748b;font-size:13px}
-.timetable-editor{min-width:0}
-.timetable-version-fields{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.timetable-version-fields input{min-width:190px}
-.timetable-grid th:first-child{position:sticky;left:0;z-index:1;background:#f7f9fc}
-.timetable-grid td{min-width:150px}
-.timetable-grid input{width:100%;min-width:135px}
+
+/* Timetable Excel-style layout & multi-version timeline */
+.timetable-toolbar{justify-content:space-between;align-items:center}
+.timetable-subtitle{margin:4px 0 0;font-size:14px;color:#52647d}
+.timetable-toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.timetable-notice{margin:0;padding:10px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:14px;font-weight:500}
+.timetable-layout{display:grid;grid-template-columns:minmax(220px,275px) minmax(0,1fr);gap:16px;align-items:start}
+.timetable-version-list{display:grid;gap:9px}
+.timetable-version-list h3{margin:0;font-size:16px;color:#0f172a}
+.timetable-version-note{margin:0 0 4px;font-size:12.5px;line-height:1.45;color:#64748b}
+.timetable-version-item{display:grid;gap:5px;padding:11px 12px;text-align:left;border:1px solid #dbe3ec;border-radius:10px;background:#fff;color:#1e293b;cursor:pointer;font-size:14px;transition:border-color .15s,background .15s}
+.timetable-version-item:hover{border-color:#93c5fd}
+.timetable-version-item[aria-pressed="true"]{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 1px #2563eb33}
+.tt-version-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tt-version-name{font-weight:600;color:#0f172a;line-height:1.35}
+.tt-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tt-badge.is-active{background:#dcfce7;color:#166534}
+.tt-badge.is-upcoming{background:#dbeafe;color:#1d4ed8}
+.tt-badge.is-past{background:#f1f5f9;color:#475569}
+.timetable-version-item small{color:#475569;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tt-version-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#64748b}
+.tt-dup-tag{color:#b91c1c;font-weight:600}
+.timetable-version-empty{margin:0;color:#64748b;font-size:13.5px}
+
+.timetable-editor{min-width:0;display:grid;gap:14px}
+.timetable-version-fields{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.timetable-version-fields label{min-width:170px}
+.timetable-version-fields input{min-width:170px;height:40px;min-height:40px;padding:6px 10px}
+.tt-range-pill{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt-editor-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+
+.timetable-excel-wrap{overflow:auto;max-width:100%;border:1px solid #334155;border-radius:4px;background:#fff}
+.timetable-excel-grid{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed;background:#fff}
+.timetable-excel-grid th,.timetable-excel-grid td{border:1px solid #475569;padding:0;text-align:center;vertical-align:middle}
+.timetable-excel-grid thead th{background:#efefef;color:#0f172a;font-weight:700;font-size:15px;height:46px;padding:0 8px}
+.timetable-excel-grid thead th.is-today{background:#6aa84f;color:#0b1f09}
+.tt-slot-col,.tt-slot-cell{width:84px;font-weight:700;font-size:15px;background:#fff;color:#0f172a;position:sticky;left:0;z-index:1}
+.timetable-excel-grid thead .tt-slot-col{background:#efefef;z-index:2}
+.timetable-excel-grid tr.tt-afternoon-start>*{border-top:2px solid #1e293b}
+.tt-cell-input{width:100%;height:44px;min-height:44px;border:0!important;border-radius:0!important;background:transparent;text-align:center;font:inherit;font-size:15px;font-weight:500;color:#0f172a;padding:0 8px;outline:none}
+.tt-cell-input:focus{background:#eff6ff;box-shadow:inset 0 0 0 2px #2563eb}
+.tt-cell-input:disabled{opacity:.7}
+.timetable-excel-grid tfoot th,.timetable-excel-grid tfoot td{background:#f8fafc;height:36px;font-size:13.5px;font-weight:700;color:#334155;border-top:2px solid #475569;font-variant-numeric:tabular-nums}
+.tt-sum-label{position:sticky;left:0;z-index:1;background:#f1f5f9}
+
+.timetable-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.timetable-tip-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.timetable-tip{font-size:13px;color:#64748b}
+.tt-dirty-pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700}
+
+.timetable-empty-state{padding:36px 24px;text-align:center;justify-items:center}
+.timetable-empty-state h3{margin:0;font-size:18px;color:#0f172a}
+.timetable-empty-state p{margin:0;font-size:14px;color:#64748b}
+.timetable-empty-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
 .regular-save{display:flex;justify-content:flex-end}
 .regular-period-times>p{margin:0;color:#5a6b84;font-size:15px}
 .period-times-grid{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:12px}
 .period-times-grid label{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #e0e7ef;border-radius:9px;font-size:15px}
 .period-times-grid label span{width:32px;font-weight:700}
 .period-times-grid input{min-width:0;width:100%}
-@media(max-width:900px){.attendance-layout{grid-template-columns:1fr}.attendance-editor{position:static}.timetable-layout{grid-template-columns:1fr}.timetable-version-list{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}}
-@media(max-width:600px){.regular-toolbar{align-items:stretch}.regular-toolbar label:not(.regular-lock){flex:1;min-width:130px}.attendance-table .attendance-number{display:none}.attendance-table .attendance-name{min-width:150px;width:150px}.attendance-history,.attendance-editor,.timetable-version-list,.timetable-editor,.regular-period-times{padding:12px}.period-times-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-person{grid-template-columns:minmax(100px,1fr) auto}.attendance-person>button{grid-column:2}.attendance-supplement input{width:120px}}
+
+@media(max-width:960px){
+ .attendance-layout{grid-template-columns:1fr}
+ .attendance-editor{position:static}
+ .timetable-layout{grid-template-columns:1fr}
+ .tt-editor-tools{margin-left:0}
+}
+@media(max-width:600px){
+ .regular-toolbar{align-items:stretch}
+ .regular-toolbar label:not(.regular-lock){flex:1;min-width:130px}
+ .attendance-table .attendance-number{display:none}
+ .attendance-table .attendance-name{min-width:150px;width:150px}
+ .attendance-history,.attendance-editor,.timetable-version-list,.timetable-editor,.regular-period-times{padding:12px}
+ .period-times-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .attendance-person{grid-template-columns:minmax(100px,1fr) auto}
+ .attendance-person>button{grid-column:2}
+ .attendance-supplement input{width:120px}
+}
