@@ -57,6 +57,8 @@ describe('exam server transactions',()=>{
  await pool.query('delete from public.exam_state where student_id=$1 and topic_id=$2',[studentA,topic]);
  const event1=crypto.randomUUID();
  await rpc('exam_student_violation',{p_token_hash:studentHash,p_event_id:event1,p_attempt_id:attempt,p_topic_id:topic,p_kind:'roi_trang'});
+ await expect(rpc('exam_student_redo',{p_token_hash:studentHash,p_topic_id:topic})).rejects.toThrow(/EXAM_CONFLICT/);
+ expect((await rpc<any>('exam_student_state',{p_token_hash:studentHash,p_topic_id:topic})).count).toBe(1);
  await new Promise(resolve=>setTimeout(resolve,1600));
  await rpc('exam_student_violation',{p_token_hash:studentHash,p_event_id:crypto.randomUUID(),p_attempt_id:attempt,p_topic_id:topic,p_kind:'chuot_phai'});
  const replay=await rpc<any>('exam_student_state',{p_token_hash:studentHash,p_topic_id:topic});
@@ -127,6 +129,14 @@ describe('exam server transactions',()=>{
   expect(values.every(value=>value.count===1&&value.state==='dead')).toBe(true);
   expect((await pool.query('select count(*)::int n from public.submissions where attempt_id=$1',[fresh])).rows[0].n).toBe(1);
   expect((await pool.query('select count(*)::int n from public.exam_log where attempt_id=$1',[fresh])).rows[0].n).toBe(1);
+ });
+ it('keeps the real counter when the teacher lowers the limit during an attempt',async()=>{
+  await pool.query("update public.exam_state set count=2,state='run',lock_until=null where student_id=$1 and topic_id=$2",[studentA,topic]);
+  const version=(await pool.query('select version_id from public.attempts where id=$1',[attempt])).rows[0].version_id;
+  const fresh=(await pool.query("insert into public.attempts(student_id,class_id,topic_id,version_id,day,seed,expires_at,start_request_id)values($1,$2,$3,$4,(clock_timestamp()at time zone 'Asia/Ho_Chi_Minh')::date,321,clock_timestamp()+interval '1 hour',$5)returning id",[studentA,classA,topic,version,crypto.randomUUID()])).rows[0].id;
+  await expect(rpc('exam_student_redo',{p_token_hash:studentHash,p_topic_id:topic})).rejects.toThrow(/EXAM_CONFLICT/);
+  const state=await rpc<any>('exam_student_violation',{p_token_hash:studentHash,p_event_id:crypto.randomUUID(),p_attempt_id:fresh,p_topic_id:topic,p_kind:'roi_trang'});
+  expect(state).toMatchObject({count:3,max:1,state:'dead'});
  });
  it('keeps exam helpers private and includes exam changes in purge previews',async()=>{
   expect((await pool.query("select has_function_privilege('anon','public.exam_student_violation(text,uuid,uuid,text,text)','execute') allowed")).rows[0].allowed).toBe(false);

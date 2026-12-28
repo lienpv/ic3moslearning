@@ -13,6 +13,7 @@ describe('exam guard state',()=>{
   for(let i=0;i<5;i++)state=reduceExamGuard(state,{type:'warnTick'});
   state=reduceExamGuard(state,{type:'understood'});
   expect(reduceExamGuard(state,{type:'server',count:1,max:3,state:'run'}).phase).toBe('idle');
+  expect(reduceExamGuard(state,{type:'server',count:1,max:1,state:'run'}).phase).toBe('idle');
  });
  it('moves idle to busy, warn and dead from server results',()=>{
   let state=reduceExamGuard(initialExamGuard(),'skip' as never);
