@@ -61,23 +61,30 @@
 .timetable-editor{min-width:0;display:grid;gap:14px}
 .timetable-version-fields{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .timetable-version-fields label{min-width:170px}
-.timetable-version-fields input{min-width:170px;height:40px;min-height:40px;padding:6px 10px}
-.tt-range-pill{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.timetable-version-fields input{min-width:170px;height:38px;min-height:38px;padding:6px 11px;border-color:#dbe4ef}
+.tt-range-pill{display:inline-flex;align-items:center;height:38px;padding:0 12px;border-radius:8px;background:#f5f8fc;border:1px solid #e2e8f0;color:#334155;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tt-editor-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
 
-.timetable-excel-wrap{overflow:auto;max-width:100%;border:1px solid #334155;border-radius:4px;background:#fff}
-.timetable-excel-grid{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed;background:#fff}
-.timetable-excel-grid th,.timetable-excel-grid td{border:1px solid #475569;padding:0;text-align:center;vertical-align:middle}
-.timetable-excel-grid thead th{background:#efefef;color:#0f172a;font-weight:700;font-size:15px;height:46px;padding:0 8px}
-.timetable-excel-grid thead th.is-today{background:#6aa84f;color:#0b1f09}
-.tt-slot-col,.tt-slot-cell{width:84px;font-weight:700;font-size:15px;background:#fff;color:#0f172a;position:sticky;left:0;z-index:1}
-.timetable-excel-grid thead .tt-slot-col{background:#efefef;z-index:2}
-.timetable-excel-grid tr.tt-afternoon-start>*{border-top:2px solid #1e293b}
-.tt-cell-input{width:100%;height:44px;min-height:44px;border:0!important;border-radius:0!important;background:transparent;text-align:center;font:inherit;font-size:15px;font-weight:500;color:#0f172a;padding:0 8px;outline:none}
+.timetable-excel-wrap{overflow:auto;max-width:100%;border:1px solid #dbe4ef;border-radius:12px;background:#fff}
+.timetable-excel-grid{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;table-layout:fixed;background:#fff}
+.timetable-excel-grid th,.timetable-excel-grid td{border-right:1px solid #e6edf5;border-bottom:1px solid #e6edf5;padding:0;text-align:center;vertical-align:middle}
+.timetable-excel-grid tr>*:last-child{border-right:0}
+.timetable-excel-grid tfoot tr:last-child>*{border-bottom:0}
+.timetable-excel-grid thead th{background:#f5f8fc;color:#334155;font-weight:700;font-size:14px;height:46px;padding:0 10px;border-bottom:1px solid #dbe4ef}
+.timetable-excel-grid thead th.is-today{background:#e8f1ff;color:#1d4ed8;box-shadow:inset 0 -2px 0 #2563eb}
+.tt-slot-col,.tt-slot-cell{width:78px;font-weight:700;font-size:13.5px;background:#f8fafc;color:#475569;position:sticky;left:0;z-index:1;box-shadow:1px 0 0 #e2e8f0}
+.timetable-excel-grid thead .tt-slot-col{background:#f5f8fc;z-index:2}
+.timetable-excel-grid tr.tt-afternoon-start>*{border-top:2px solid #cbd5e1}
+.tt-grid-cell{background:#fff;transition:background .12s}
+.tt-grid-cell.is-today{background:#f8fbff}
+.tt-grid-cell:hover{background:#f3f7fd}
+.tt-cell-input{width:100%;height:44px;min-height:44px;border:0!important;border-radius:0!important;background:transparent;text-align:center;font:inherit;font-size:15px;font-weight:600;color:#0f172a;padding:0 10px;outline:none}
+input.tt-cell-input::-webkit-calendar-picker-indicator{display:none!important}
 .tt-cell-input:focus{background:#eff6ff;box-shadow:inset 0 0 0 2px #2563eb}
 .tt-cell-input:disabled{opacity:.7}
-.timetable-excel-grid tfoot th,.timetable-excel-grid tfoot td{background:#f8fafc;height:36px;font-size:13.5px;font-weight:700;color:#334155;border-top:2px solid #475569;font-variant-numeric:tabular-nums}
-.tt-sum-label{position:sticky;left:0;z-index:1;background:#f1f5f9}
+.timetable-excel-grid tfoot th,.timetable-excel-grid tfoot td{background:#eef4fc;height:38px;font-size:13.5px;font-weight:700;color:#1e3a5f;border-top:1px solid #cbd5e1;font-variant-numeric:tabular-nums}
+.timetable-excel-grid tfoot td.is-today{background:#e1ecfd;color:#1d4ed8}
+.tt-sum-label{position:sticky;left:0;z-index:1;background:#e8f0fb;box-shadow:1px 0 0 #d5e0ec}
 
 .timetable-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .timetable-tip-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

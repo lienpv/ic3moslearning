@@ -388,7 +388,7 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
            <tr key={slot} className={slot==='C1'?'tt-afternoon-start':undefined}>
             <th scope="row" className="tt-slot-cell">{slot}</th>
             {TIMETABLE_DAYS.map(([day],dayIndex)=>(
-             <td key={day} className="tt-grid-cell">
+             <td key={day} className={'tt-grid-cell'+(highlightToday&&day===todayWeekday?' is-today':'')}>
               <input
                data-tt-cell={`${dayIndex}-${slotIndex}`}
                className="tt-cell-input"
@@ -416,7 +416,7 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
            <th scope="row" className="tt-sum-label">Số tiết</th>
            {TIMETABLE_DAYS.map(([day])=>{
             const total=countDayPeriods(selectedVersion,day);
-            return <td key={day}>{total>0?total:''}</td>;
+            return <td key={day} className={highlightToday&&day===todayWeekday?'is-today':undefined}>{total>0?total:''}</td>;
            })}
           </tr>
          </tfoot>
