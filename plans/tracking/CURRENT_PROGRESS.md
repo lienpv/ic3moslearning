@@ -2,7 +2,7 @@
 
 Nguồn đồng bộ: [JSON](tasks.json) và [Excel](IC3_Task_Tracker.xlsx). Đã đối chiếu code đã ghép tại thư mục chính; không dùng báo cáo agent để tự đánh hoàn tất.
 
-Hoàn tất: **21**; Chờ xử lý: **4**; Đang làm: **10**; Chờ nghiệm thu: **18**; Chưa làm: **10**. Tổng **63** task. NH/LS/R1 là task con, không cộng vào 63.
+Hoàn tất: **22**; Chờ xử lý: **4**; Đang làm: **6**; Chờ nghiệm thu: **29**; Chưa làm: **2**. Tổng **63** task. NH/LS/R1 là task con, không cộng vào 63.
 
 Chờ nghiệm thu = đã có code/bằng chứng kỹ thuật nhưng còn phụ thuộc hoặc kiểm tra thực. 34 Forms, dữ liệu lịch sử, lịch bù riêng, chuyển lớp/trường và tải 130 học sinh không tự coi là đã hoàn thành.
 

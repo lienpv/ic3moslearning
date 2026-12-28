@@ -91,11 +91,11 @@ it('ignores a slow response belonging to the previous topic',async()=>{
  expect(screen.queryByText('Câu thứ nhất')).toBeNull();
 });
 
-it('shows safe notices for hot and malformed legacy questions without enabling an incompatible editor',async()=>{
- const legacy=[{...questions[0],id:'hot',qtype:'hot',body:'Câu bấm hình cũ'},{...questions[0],id:'bad-options',body:'Lựa chọn cũ lỗi',options:{broken:true}},{...questions[0],id:'bad-key',body:'Đáp án vượt chỉ số',answer:[7]}];
+it('shows safe notices for unknown and malformed legacy questions without enabling an incompatible editor',async()=>{
+ const legacy=[{...questions[0],id:'unk',qtype:'unknown',body:'Câu dạng cũ lạ'},{...questions[0],id:'bad-options',body:'Lựa chọn cũ lỗi',options:{broken:true}},{...questions[0],id:'bad-key',body:'Đáp án vượt chỉ số',answer:[7]}];
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({version:1,questions:legacy})));
  render(<MemoryRouter><QuestionEditorPage topic={topic} onChanged={()=>{}}/></MemoryRouter>);
- await screen.findByText('Câu bấm hình cũ');
+ await screen.findByText('Câu dạng cũ lạ');
  expect(screen.queryByText('Câu bảng')).toBeNull();
  expect(screen.getAllByRole('note')).toHaveLength(3);
  for(let i=1;i<=3;i++)expect((screen.getByRole('button',{name:'Sửa câu hỏi '+i})as HTMLButtonElement).disabled).toBe(true);

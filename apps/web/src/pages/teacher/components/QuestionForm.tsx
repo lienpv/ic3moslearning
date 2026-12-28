@@ -2,9 +2,11 @@ import {useState,useRef,useEffect,type ClipboardEvent,type KeyboardEvent} from '
 import {Plus,X,Check} from 'lucide-react';
 import type {QuestionDraft,TeacherQuestion} from '../../../lib/teacherContentClient';
 import {editableQuestionIssue} from '../../../lib/teacherContentClient';
+import {isValidHotRegion,type HotRegion} from '../../../../../../packages/shared/src';
 import {apiFetch,ApiError} from '../../../lib/api';
 import {Button} from '../../../components/ui/button';
 import ImageUpload from './ImageUpload';
+import RegionEditor from './RegionEditor';
 import EditorDialog,{useEditorConfirm}from'./EditorDialog';
 
 interface Props{
@@ -35,7 +37,8 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
  const [required,setRequired]=useState(initial?.required??true);
  const [image,setImage]=useState(initial?.image||null);
  const [options,setOptions]=useState(initial?.options.map(option=>({...option}))||[{text:'',image:null},{text:'',image:null}]);
- const [answer,setAnswer]=useState(initial?.answer||[]);
+ const [answer,setAnswer]=useState<number[]>(initial&&Array.isArray(initial.answer)?initial.answer:[]);
+ const [hotRegion,setHotRegion]=useState<HotRegion|null>(initial&&isValidHotRegion(initial.answer)?initial.answer:null);
  const [points,setPoints]=useState(String(initial?.points??1));
  const [rows,setRows]=useState<FormRow[]>(initial?.rows?.map(row=>({text:row.text,correctIndex:initial.options.findIndex(option=>option.text===row.correct),points:String(row.points)}))||[{text:'',correctIndex:-1,points:'1'}]);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[uploads,setUploads]=useState<Record<string,boolean>>({}),[uncertain,setUncertain]=useState(false);
@@ -67,6 +70,12 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
   setRows(previous=>previous.map(row=>({...row,correctIndex:row.correctIndex===index?-1:row.correctIndex>index?row.correctIndex-1:row.correctIndex})));
  }
  function draft():QuestionDraft{
+  if(qtype==='hot'){
+   return{
+    qtype:'hot',required,body:body.trim(),image,
+    options:[],answer:hotRegion??[],rows:null,points:Number(points)
+   };
+  }
   return{
    qtype,required,body:body.trim(),image,
    options:options.map(option=>({...option,text:option.text.trim()})),
@@ -77,6 +86,12 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
  }
  function validate(input:QuestionDraft){
   if(!input.body)return 'Nhập nội dung câu hỏi.';
+  if(input.qtype==='hot'){
+   if(!input.image)return 'Câu bấm vào hình cần tải lên một ảnh hợp lệ.';
+   if(!isValidHotRegion(input.answer))return 'Hãy kéo chuột trên ảnh để khoanh một vùng đáp án đúng hợp lệ.';
+   if(!Number.isFinite(input.points)||input.points<=0)return 'Điểm câu hỏi phải lớn hơn 0.';
+   return '';
+  }
   if(input.options.length<2||input.options.length>8||input.options.some(option=>!option.text))return 'Nhập đầy đủ từ 2 đến 8 lựa chọn.';
   if(new Set(input.options.map(option=>option.text)).size!==input.options.length)return 'Nội dung các lựa chọn không được trùng nhau.';
   if(input.qtype==='grid'){
@@ -86,7 +101,8 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
    }
    if(!input.rows?.length)return 'Thêm ít nhất một dòng.';
   }else{
-   if(input.qtype==='mc'&&input.answer.length!==1||input.qtype==='cb'&&input.answer.length<1)return 'Chọn đáp án đúng cho câu hỏi.';
+   const key=Array.isArray(input.answer)?input.answer:[];
+   if(input.qtype==='mc'&&key.length!==1||input.qtype==='cb'&&key.length<1)return 'Chọn đáp án đúng cho câu hỏi.';
    if(!Number.isFinite(input.points)||input.points<=0)return 'Điểm câu hỏi phải lớn hơn 0.';
   }
   return '';
@@ -160,13 +176,16 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
        <option value="mc">Một đáp án</option>
        <option value="cb">Nhiều đáp án</option>
        <option value="grid">Câu bảng</option>
+       <option value="hot">Bấm vào hình</option>
       </select>
      </label>
     </div>
    </div>
    {pasteNotice&&<p role="status" className="qf-image-status">{pasteNotice}</p>}
 
-   {qtype!=='grid'?<section className="qf-options-section">
+   {qtype==='hot'?<section className="qf-hot-section">
+    {image?<RegionEditor image={image} value={hotRegion} disabled={locked} readOnly={readOnly} onChange={next=>{changed();setHotRegion(next);}}/>:<p className="qf-helper-text">Hãy bấm biểu tượng ảnh ở góc phải (hoặc dán ảnh bằng Ctrl+V) để tải ảnh cho câu bấm hình.</p>}
+   </section>:qtype!=='grid'?<section className="qf-options-section">
     {!readOnly&&<p className="qf-helper-text">Bấm vào ô tròn/vuông bên trái để đánh dấu đáp án đúng. Nhấn Enter ở ô lựa chọn để thêm nhanh.</p>}
     <div className="qf-options-list">
      {options.map((option,index)=>{

@@ -95,7 +95,7 @@ it('displays shared questions read-only with no save operation',()=>{
  expect(screen.queryByRole('button',{name:'Lưu câu hỏi'})).toBeNull();
 });
 
-it.each([{qtype:'hot'},{options:{broken:true}},{answer:[7]}])('rejects unsafe initial question shape without crashing or saving: %j',async(change)=>{
+it.each([{qtype:'unknown'},{options:{broken:true}},{answer:[7]}])('rejects unsafe initial question shape without crashing or saving: %j',async(change)=>{
  const save=vi.fn(async(_input:any,_id:string)=>{});
  expect(()=>render(<QuestionForm initial={{id:'legacy',qtype:'mc',required:true,body:'Dữ liệu cũ',image:null,options:[{text:'A',image:null},{text:'B',image:null}],answer:[0],rows:null,points:1,position:0,...change}as any} onSave={save} onClose={()=>{}}/>)).not.toThrow();
  expect(screen.getByRole('alert')).toBeTruthy();

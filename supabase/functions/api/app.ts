@@ -16,8 +16,11 @@ import {registerTopics} from './routes/topics.ts';
 import {registerQuestions} from './routes/questions.ts';
 import {registerAttendance} from './routes/attendance.ts';
 import {registerTimetable} from './routes/timetable.ts';
-import {registerStudentExam} from './routes/studentExam.ts';
-import {registerTeacherExam} from './routes/teacherExam.ts';
+import { registerStudentExam } from './routes/studentExam.ts';
+import { registerTeacherExam } from './routes/teacherExam.ts';
+import { registerTeacherHealth } from './routes/teacherHealth.ts';
+import { registerTeacherAi } from './routes/teacherAi.ts';
+import { registerStudentAi } from './routes/studentAi.ts';
 
 
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
@@ -55,6 +58,9 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerTimetable(app,{db,config});
   registerStudentExam(app,{db});
   registerTeacherExam(app,{db});
+  registerTeacherHealth(app,{db});
+  registerTeacherAi(app,{db,config,fetchFn:formsFetch});
+  registerStudentAi(app,{db});
 
 
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
@@ -79,6 +85,12 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
      EXAM_CONFLICT:{status:409,message:'Cấu hình chế độ thi vừa thay đổi. Hãy tải lại và thử lại.'}
     };
     if(error.message in examErrors){const value=examErrors[error.message];return c.json({error:value.message,code:error.message},value.status);}
+    const aiErrors:Record<string,{status:400|403|409;message:string}>={
+     AI_LOCKED:{status:403,message:'Thầy cô đang khóa chức năng AI.'},
+     AI_RUN_ACTIVE:{status:409,message:'Đang tạo lời giải cho bài khác.'},
+     AI_NO_KEY:{status:400,message:'Chưa cấu hình GEMINI_API_KEY trên máy chủ.'}
+    };
+    if(error.message in aiErrors){const value=aiErrors[error.message];return c.json({error:value.message,code:error.message},value.status);}
     const codes:Record<string,400|401|403|404|409|429>={UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409,RATE_LIMITED:429,INVALID_INPUT:400};
     if(error.message in codes)return c.json({error:'Yêu cầu chưa hợp lệ. Hãy tải lại và thử lại.'},codes[error.message]);
     return c.json({error:'Chưa xử lý được yêu cầu. Vui lòng thử lại.'},500);

@@ -4,7 +4,7 @@ import {beforeAll,afterEach,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import FormsImportDialog from './FormsImportDialog';
 
-const authorizeMock=vi.fn(async()=>'short-lived-token');
+const authorizeMock=vi.fn(async(_clientId:string)=>'short-lived-token');
 vi.mock('../lib/googleForms',async()=>{
  const actual=await vi.importActual<typeof import('../lib/googleForms')>('../lib/googleForms');
  return {...actual,loadGoogleFormsClient:async()=>{},authorizeForms:(clientId:string)=>authorizeMock(clientId)};

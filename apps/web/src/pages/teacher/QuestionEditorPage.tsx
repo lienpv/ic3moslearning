@@ -5,6 +5,7 @@ import type{TeacherTopic}from'../../../../../packages/shared/src/teacherCatalog'
 import type{QuestionDraft,QuestionContext,TeacherQuestion,TeacherQuestionRow}from'../../lib/teacherContentClient';
 import{contentPath,loadQuestionContext,questionTypeLabel}from'../../lib/teacherContentClient';
 import{apiFetch,ApiError}from'../../lib/api';
+import{isValidHotRegion}from'../../../../../packages/shared/src';
 import{Button}from'../../components/ui/button';
 import{TopicAvailabilityAction}from'../../components/TopicAvailabilityAction';
 import FormsImportDialog from'../../components/FormsImportDialog';
@@ -85,7 +86,7 @@ export default function QuestionEditorPage({topic,onChanged}:Props){
    qtype:question.qtype,required:question.required,body:question.body,image:question.image,
    options:question.options.map(option=>({...option})),
    rows:question.rows?question.rows.map(row=>({...row})):null,
-   answer:[...question.answer],points:question.points
+   answer:Array.isArray(question.answer)?[...question.answer]:{...question.answer},points:question.points
   };
   setBusy(true);setError('');
   try{
@@ -205,7 +206,7 @@ export default function QuestionEditorPage({topic,onChanged}:Props){
 
     <ol className="question-editor-list qf-card-list">
      {questions.map((question,index)=>{
-      if(editing?.question?.id===question.id){
+      if(editing?.question?.id===question.id&&question.qtype!=='unsupported'){
        return <li key={question.id} className="qf-list-item is-editing">
         <QuestionForm key={topic.id+'/'+question.id} inline questionNumber={index+1} initial={question} readOnly={readOnly} onDirtyChange={d=>{editorDirty.current=d;}} onSave={save} onClose={refresh=>{editorDirty.current=false;setEditing(null);if(refresh)void load();}}/>
        </li>;
@@ -232,10 +233,16 @@ export default function QuestionEditorPage({topic,onChanged}:Props){
          </div>
          <h3 className="qf-preview-title">{question.body}{question.required&&editable&&<span className="qf-required-star" aria-hidden="true"> *</span>}</h3>
          {question.editingIssue&&<p role="note" className="question-legacy-notice">{question.editingIssue}</p>}
-         {question.qtype!=='unsupported'&&question.image&&<div className="qf-preview-image-wrap"><TeacherImagePreview path={question.image} alt={'Ảnh câu hỏi '+(index+1)} className="qf-preview-image"/></div>}
-         {question.qtype==='mc'||question.qtype==='cb'?<ul className="qf-preview-options">
+         {question.qtype!=='unsupported'&&question.image&&question.qtype!=='hot'&&<div className="qf-preview-image-wrap"><TeacherImagePreview path={question.image} alt={'Ảnh câu hỏi '+(index+1)} className="qf-preview-image"/></div>}
+         {question.qtype==='hot'&&question.image?<div className="qf-preview-hot-wrap">
+          <div className="qf-region-stage is-readonly">
+           <TeacherImagePreview path={question.image} alt={'Ảnh câu hỏi '+(index+1)} className="qf-region-image"/>
+           {isValidHotRegion(question.answer)&&<div className="qf-region-box" style={{left:`${question.answer.x}%`,top:`${question.answer.y}%`,width:`${question.answer.w}%`,height:`${question.answer.h}%`}}/>}
+          </div>
+          <span className="qf-region-coords">{isValidHotRegion(question.answer)?`Vùng đáp án đúng: x=${question.answer.x}%, y=${question.answer.y}%, w=${question.answer.w}%, h=${question.answer.h}%`:'Chưa vẽ vùng đáp án đúng.'}</span>
+         </div>:question.qtype==='mc'||question.qtype==='cb'?<ul className="qf-preview-options">
           {question.options.map((option,j)=>{
-           const isCorrect=question.answer.includes(j);
+           const isCorrect=Array.isArray(question.answer)&&question.answer.includes(j);
            return <li key={j} className={isCorrect?'is-correct':undefined}>
             <span className={'qf-choice-indicator '+(question.qtype==='mc'?'is-radio':'is-check')} aria-hidden="true">{isCorrect&&<Check size={12}/>}</span>
             <div className="qf-preview-option-content">

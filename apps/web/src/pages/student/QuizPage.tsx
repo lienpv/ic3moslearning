@@ -5,12 +5,14 @@ import {Bookmark,ChevronLeft,ChevronRight,Menu,X} from 'lucide-react';
 import type {StudyClient} from '../../lib/studyClient';
 import {useStudyState} from '../../lib/useStudyState';
 import {shuffleWithSeed} from '../../lib/shuffle';
-import {inspectStudentAnswer,validateStudentAnswers} from '../../../../../packages/shared/src';
+import {inspectStudentAnswer,validateStudentAnswers,type Dot} from '../../../../../packages/shared/src';
 import {quizOptions} from '../../lib/quizOrder';
 import './student-quiz.css';
 import {useConfirmDialog} from './ConfirmationDialog';
 import ResultTaskReport from './ResultTaskReport';
 import PrivateQuizImage from './PrivateQuizImage';
+import QuestionHot from './components/QuestionHot';
+import AiBox from './components/AiBox';
 import ExamOverlay from '../../components/ExamOverlay';
 import {examClient} from '../../lib/examClient';
 import {attachExamGuard,isFullscreenActive} from '../../lib/examGuard';
@@ -39,7 +41,9 @@ export default function QuizPage({client,topicId,machine,onClose,onFresh,onReaut
  if(!entry||!attempt)return <QuizLoading/>;
  const q=questions[Math.min(position,questions.length-1)],job=state.jobs[attempt.attemptId],locked=client.locked(topicId),complete=validateStudentAnswers(attempt.questions,entry.answers).complete,answered=questions.filter(q=>inspectStudentAnswer(q,entry.answers[q.id])==='complete').length;
  const selected=(Array.isArray(entry.answers[q.id])?entry.answers[q.id]:[]) as number[],choices=quizOptions(q,attempt.seed);
- function choose(value:number[]){client.answer(topicId,q.id,value);setError('');}
+ const hotDots=(Array.isArray(entry.answers[q.id])?entry.answers[q.id]:[]) as Dot[];
+ const aiAllowed=!exam.examEnabled&&examState.phase==='idle';
+ function choose(value:number[]|Dot[]){client.answer(topicId,q.id,value as number[]);setError('');}
  async function send(retry=false){if(busy)return;if(!retry&&!await ask({message:'Em đã kiểm tra bài và muốn nộp bây giờ?',confirmLabel:'NỘP BÀI',cancelLabel:'QUAY LẠI BÀI LÀM'}))return;setBusy(true);setError('');try{if(retry)await client.flush();else await client.submit(topicId,machine);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  function jump(index:number){setPosition(index);setOutline(false);}
  async function enterFullscreen(){try{await document.documentElement.requestFullscreen();setGateOpen(true);}catch{setGateOpen(false);}}
@@ -56,9 +60,10 @@ export default function QuizPage({client,topicId,machine,onClose,onFresh,onReaut
   {header}<div className="study-body"><section className="study-question-panel">
    <div className="study-question-meta"><span>Câu hỏi {position+1}/{questions.length}</span><button aria-label="Đánh dấu câu này" aria-pressed={entry.flags.includes(q.id)} onClick={()=>client.flag(topicId,q.id)}><Bookmark size={22} fill={entry.flags.includes(q.id)?'#d9262c':'none'}/></button></div>
    {client.error&&<p className="study-notice" role="status">{client.error}</p>}{error&&<p role="alert" className="form-error">{error}</p>}
-   <div className="study-question-content"><h1>{q.body}</h1>{q.image&&<button className="study-image" onClick={()=>setZoom(q.image)}><PrivateQuizImage client={client}versionId={attempt.versionId}path={q.image}alt="Ảnh câu hỏi; nhấn để phóng to"className=""/></button>}
-    <fieldset disabled={locked||busy}><legend className="study-sr-only">{q.body}</legend>{q.qtype==='grid'?<div className="study-grid-rows">{q.rows?.map(row=><div key={q.id+'/'+row.i}className="study-grid-row"><QuizSelect label={row.text} value={selected[row.i]??-1} options={choices} disabled={locked||busy}
+   <div className="study-question-content"><h1>{q.body}</h1>{q.image&&q.qtype!=='hot'&&<button className="study-image" onClick={()=>setZoom(q.image)}><PrivateQuizImage client={client}versionId={attempt.versionId}path={q.image}alt="Ảnh câu hỏi; nhấn để phóng to"className=""/></button>}
+    <fieldset disabled={locked||busy}><legend className="study-sr-only">{q.body}</legend>{q.qtype==='hot'&&q.image?<QuestionHot client={client} versionId={attempt.versionId} image={q.image} dots={hotDots} disabled={locked||busy} onChange={dots=>choose(dots)}/>:q.qtype==='grid'?<div className="study-grid-rows">{q.rows?.map(row=><div key={q.id+'/'+row.i}className="study-grid-row"><QuizSelect label={row.text} value={selected[row.i]??-1} options={choices} disabled={locked||busy}
  onChange={value=>{const next=q.rows!.map(r=>selected[r.i]??-1);next[row.i]=value;choose(next);}}/><span>{row.text}</span></div>)}</div>:<div className="study-choices">{choices.map(o=><label key={o.i} className={selected.includes(o.i)?'selected':''}><input type={q.qtype==='cb'?'checkbox':'radio'} name={q.id} checked={selected.includes(o.i)} onChange={()=>choose(q.qtype==='mc'?[o.i]:(selected.includes(o.i)?selected.filter(i=>i!==o.i):[...selected,o.i]).sort((a,b)=>a-b))}/><span>{o.text}{o.image&&<button type="button" className="study-image" aria-label={'Phóng to ảnh '+o.text} onClick={e=>{e.preventDefault();setZoom(o.image);}}><PrivateQuizImage client={client}versionId={attempt.versionId}path={o.image}alt={'Ảnh '+o.text}className=""/></button>}</span></label>)}</div>}</fieldset>
+    <AiBox questionId={q.id} attemptId={attempt.attemptId} available={q.ai===true} allowed={aiAllowed}/>
    </div>
    {job&&job.state!=='sent'&&<div className="study-job-status" role="status">{job.state==='pending'?<><p>Bài đang chờ gửi, chưa nộp thành công. Bài chỉ được nhận trong ngày, trước 00:00.</p><button className="study-blue-button" disabled={busy} onClick={()=>void send(true)}>Gửi lại</button></>:job.state==='auth'?<><p>Bài đang giữ trên máy. Em cần đăng nhập lại đúng tài khoản để gửi.</p><button className="study-blue-button" onClick={onReauthenticate}>Đăng nhập lại</button></>:(job.state==='expired'||job.state==='removed'||job.state==='cancelled')?<><p>{job.state==='cancelled'?'Bài làm đã bị hủy do vi phạm quy chế thi.':job.state==='removed'?'Lượt làm không còn trên hệ thống. Bản trên máy vẫn giữ để đối chiếu.':'Lượt này đã hết hạn. Bài chưa được nhận; dữ liệu vẫn giữ để đối chiếu.'}</p><button className="study-red-button" onClick={onFresh}>Bắt đầu lượt mới</button></>:<p role="alert">{job.error} Lựa chọn được giữ lại. Em kiểm tra bài và thử nộp lại.</p>}</div>}
    {entry.terminal&&!job&&<div className="study-job-status" role="status"><p>{entry.terminal==='cancelled'?'Bài làm đã bị hủy do vi phạm quy chế thi.':entry.terminal==='removed'?'Lượt làm không còn trên hệ thống. Bản trên máy vẫn giữ để đối chiếu.':entry.terminal==='expired'?'Lượt này đã hết hạn. Dữ liệu vẫn giữ trên máy để đối chiếu.':'Nháp trên máy khác với máy chủ. Đọc lại nháp máy chủ sẽ giữ riêng bản trên máy để đối chiếu.'}</p>{entry.terminal==='conflict'&&onReadServer&&<button className="study-blue-button" onClick={onReadServer}>Đọc nháp máy chủ</button>}<button className="study-red-button" onClick={onFresh}>Bắt đầu lượt mới</button></div>}

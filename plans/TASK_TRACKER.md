@@ -1,6 +1,6 @@
 # Bảng theo dõi triển khai IC3
 
-**Hiện tại 28/12/2026:** Code đã hợp nhất tại D:/GameApps/ic3moslearning, nhánh main. Tiến độ thống nhất: **21 Hoàn tất, 18 Chờ nghiệm thu, 10 Đang làm, 4 Chờ xử lý, 10 Chưa làm**. [Đủ 63 task](tracking/CURRENT_PROGRESS.md) · [Báo cáo hợp nhất](reviews/CONSOLIDATION_20261228.md). Các cập nhật theo ngày bên dưới là lịch sử; dùng bảng hiện tại để giao việc tiếp.
+**Hiện tại 28/12/2026:** Code đã hợp nhất tại D:/GameApps/ic3moslearning, nhánh main. Tiến độ thống nhất: **22 Hoàn tất, 29 Chờ nghiệm thu, 6 Đang làm, 4 Chờ xử lý, 2 Chưa làm**. [Đủ 63 task](tracking/CURRENT_PROGRESS.md) · [Báo cáo hợp nhất](reviews/CONSOLIDATION_20261228.md). Các cập nhật theo ngày bên dưới là lịch sử; dùng bảng hiện tại để giao việc tiếp.
 
 Ngày lập: 15/12/2026. Phạm vi: một trường, khoảng 130 học sinh đồng thời; Cloudflare Pages + Supabase, ưu tiên client.
 

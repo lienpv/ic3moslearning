@@ -265,13 +265,14 @@
       ],
       "check": "Giáo viên thấy đúng lớp/sĩ số/số đề/bài nộp; không thấy lớp người khác.",
       "source": "P1/8",
-      "status": "Đang làm",
+      "status": "Chờ nghiệm thu",
       "owner": "Codex",
       "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
       "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
       "notes": "Dashboard/nguồn thống kê đúng phạm vi đã online. Chưa có màn đối chiếu đầy đủ dữ liệu cũ và dữ liệu nguồn để nghiệm thu.",
-      "row": 19
+      "row": 19,
+      "note": "Đã online thẻ đối chiếu dữ liệu & sức khỏe hệ thống trên Dashboard. Còn chờ đối chiếu nguồn lịch sử cũ khi nhập."
     },
     {
       "id": "HS-01",
@@ -826,13 +827,14 @@
       ],
       "check": "Vùng đúng được nhập/đối chiếu; mọi chấm trong vùng mới có điểm; không lộ vùng khi làm.",
       "source": "P5/1;P0/0.4",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 48
+      "row": 48,
+      "note": "Đã online chấm/validation/readiness câu bấm hình (migration 00780) và matchHotspotRegions trong tools/import/importHotspots.ts. Chờ nghiệm thu dữ liệu vùng bấm cũ thật."
     },
     {
       "id": "AI-02",
@@ -846,13 +848,14 @@
       ],
       "check": "Tọa độ không lệch khi co ảnh; xóa chấm đúng; câu tùy chọn được bỏ qua.",
       "source": "P5/2",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 49
+      "row": 49,
+      "note": "Đã online QuestionHot và HotReview tích hợp trong QuizPage và SubmittedReviewPage. Chờ nghiệm thu trên đề bấm hình thật."
     },
     {
       "id": "AI-03",
@@ -865,13 +868,14 @@
       ],
       "check": "Vẽ lại thay vùng; kéo ngược/ra biên đúng; thiếu vùng không cho lưu.",
       "source": "P5/3",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 50
+      "row": 50,
+      "note": "Đã online RegionEditor trong QuestionForm và xem trước vùng trong QuestionEditorPage. Chờ nghiệm thu tạo/giao/làm đề bấm hình thật."
     },
     {
       "id": "AI-04",
@@ -884,13 +888,14 @@
       ],
       "check": "Giữ key trên server; prompt có ảnh; parse lỗi rõ; lời giải gắn đúng contentHash.",
       "source": "P5/4",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 51
+      "row": 51,
+      "note": "Đã online migration 00790 (ai_explanations, ai_usage, ai_runs, ai_jobs), parseAi, buildParts, createGemini. Chờ cấu hình GEMINI_API_KEY để thử thật."
     },
     {
       "id": "AI-05",
@@ -902,13 +907,14 @@
       ],
       "check": "Một run cùng lúc; lưu tiến độ; retry/quota không mất kết quả; không sleep dài.",
       "source": "P5/5;P0/0.5",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 52
+      "row": 52,
+      "note": "Đã online Edge Function ai-worker, processOneAiJob và RPC claim/complete/fail nguyên tử có kiểm tra stale version_hash. Chờ cấu hình AI_WORKER_SECRET/cron và GEMINI_API_KEY."
     },
     {
       "id": "AI-06",
@@ -921,13 +927,14 @@
       ],
       "check": "Được xem gợi ý/chi tiết khi luyện tập; đúng phiên bản; AI tắt thì API cũng chặn.",
       "source": "P5/6",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 53
+      "row": 53,
+      "note": "Đã online formatAiText, API student AI (403 khi thi/tắt AI), AiBox và AiModal tự ẩn/xóa cache khi bật thi. Chờ thử nghiệm lời giải thật."
     },
     {
       "id": "AI-07",
@@ -940,13 +947,14 @@
       ],
       "check": "Bấm chạy/dừng/tiếp tục đúng; hiện hạn mức; đúng quyền kho chung/riêng.",
       "source": "P5/7",
-      "status": "Đang làm",
+      "status": "Chờ nghiệm thu",
       "owner": "Codex",
       "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
       "evidence": "plans/reviews/SETTINGS_CHECKPOINT.md",
       "notes": "Chỉ có cấu hình AI theo trường/lớp và trạng thái hiệu lực trong thi. Chưa có run/dừng/tiếp tục, lease/quota và bảng điều khiển sinh lời giải.",
-      "row": 54
+      "row": 54,
+      "note": "Đã online AiPage tại /giao-vien/ai-tich-hop (công tắc phạm vi, hạn mức dùng/ngày, tạo/dừng/theo dõi 3 giây). Chờ thử chạy thật với GEMINI_API_KEY."
     },
     {
       "id": "AI-08",
@@ -1095,13 +1103,14 @@
       ],
       "check": "Bật thi tắt AI cả UI/API; tắt thi phục hồi đúng trạng thái cũ, không luôn bật.",
       "source": "P6/5;P0/0.2",
-      "status": "Đang làm",
+      "status": "Chờ nghiệm thu",
       "owner": "Codex",
       "start": "2026-12-21",
       "finish": "",
       "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
       "notes": "Giữ công tắc từng lớp/toàn trường, lưu nguyên lựa chọn AI và mask theo lớp đang thi. Luồng AI đầy đủ AI-04..07 chưa có nên chưa đóng task.",
-      "row": 62
+      "row": 62,
+      "note": "Đã hoàn thiện liên kết bật thi/tắt AI cả ở API (AI_LOCKED 403) và giao diện học sinh/giáo viên. Chờ nghiệm thu tổng cùng AI thật."
     },
     {
       "id": "THI-07",
@@ -1135,13 +1144,14 @@
       ],
       "check": "Ghi DB lỗi không báo đã nộp; nhánh bỏ qua có lý do; cảnh báo đề chưa sẵn sàng.",
       "source": "P6/6",
-      "status": "Đang làm",
+      "status": "Hoàn tất",
       "owner": "Codex",
       "start": "2026-12-28T00:00:00.000Z",
       "finish": "",
       "evidence": "plans/reviews/CONSOLIDATION_20261228.md",
       "notes": "Health/API lỗi nộp và kiểm tra đề sẵn sàng đã có. Chưa có màn sức khỏe dữ liệu và nhật ký lỗi nộp đầy đủ như Plan 6.",
-      "row": 64
+      "row": 64,
+      "note": "Đã bổ sung logSkip, RPC teacher_health_check, API GET /api/teacher/health và TeacherHealthBanner trên Dashboard. Đã online migration 00770 + API + Pages; test API/DB đạt."
     },
     {
       "id": "THI-09",
@@ -1197,13 +1207,14 @@
       ],
       "check": "Có bản sao DB/danh mục ảnh; thử khôi phục ở môi trường riêng thành công.",
       "source": "P0/0.6",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 67
+      "row": 67,
+      "note": "Đã có npm run backup:local & restore:verify và chạy kiểm chứng khớp 35 bảng/0 sai lệch trên DB cô lập 65425 (BACKUP_RESTORE_RUNBOOK.md). Chờ thiết lập lịch sao lưu định kỳ."
     },
     {
       "id": "VH-03",
@@ -1219,13 +1230,14 @@
       ],
       "check": "Đo cache lạnh/ấm, login/nộp đồng thời, p95, lỗi, request và băng thông.",
       "source": "P0/0.6",
-      "status": "Chưa làm",
+      "status": "Chờ nghiệm thu",
       "owner": "",
       "start": "",
       "finish": "",
       "evidence": "",
       "notes": "",
-      "row": 68
+      "row": 68,
+      "note": "Đã có npm run loadtest:130 và đo thực tế 130 học sinh đồng thời: 130/130 bài nộp, 1 version, submit p95=231ms (LOAD_TEST_BENCHMARK.md). Chờ đo lại trên mạng phòng máy trường."
     },
     {
       "id": "VH-04",

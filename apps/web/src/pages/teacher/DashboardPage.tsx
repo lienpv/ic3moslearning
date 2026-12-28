@@ -4,6 +4,7 @@ import {apiFetch} from '../../lib/api';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import {buildDashboard,type DashboardSource} from '../../../../../packages/shared/src/dashboard';
 import {BarChart} from './components/BarChart';
+import TeacherHealthBanner from '../../components/TeacherHealthBanner';
 import './results.css';
 function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
 
@@ -18,6 +19,7 @@ export default function DashboardPage({catalog}:{catalog:TeacherCatalog}){
  },[day,classId,days]);
  const data=validDay&&source?.key===key?buildDashboard(source.value,day,days):null;
  return <div className="dashboard-page">
+  <TeacherHealthBanner/>
   <div className="teacher-filters assignments-filters">
    <input aria-label="Ngày dashboard" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
    <select aria-label="Lớp dashboard" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
