@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
 import {createApi} from '../../functions/api/app';
+import {createRpcDb} from '../../functions/_shared/db';
 
 const origin='https://school.example';
 const version=(from:string)=>({name:'Thời khóa biểu',from,cells:{'1':Array(8).fill(''),'2':Array(8).fill(''),'3':Array(8).fill(''),'4':Array(8).fill(''),'5':Array(8).fill('')}});
@@ -34,4 +35,15 @@ it('returns eight empty default times and rejects calls without a session',async
 it('rejects invalid clock ranges that cannot be used for automatic class selection',async()=>{
  const {app,calls}=setup();for(const value of ['08:00','24h00-25h00','08h70-09h00','09h00-08h00'])expect((await post(app,'/api/teacher/period-times',{times:[value,...Array(7).fill('')]})).status).toBe(400);
  expect(calls).toHaveLength(0);
+});
+
+it('handles 204 No Content and empty 200 responses from void PostgREST RPCs without throwing 500',async()=>{
+ const db204=createRpcDb('https://db.example','service-key',async()=>new Response(null,{status:204}));
+ await expect(db204.rpc('teacher_timetable_save',{})).resolves.toBeUndefined();
+ const dbEmpty=createRpcDb('https://db.example','service-key',async()=>new Response('',{status:200}));
+ await expect(dbEmpty.rpc('teacher_period_times_save',{})).resolves.toBeUndefined();
+
+ const app=createApi({db:db204,config:{appOrigin:origin,supabaseUrl:'https://db.example',serviceRoleKey:'service-key',secretPepper:'x'.repeat(40)}});
+ expect((await post(app,'/api/teacher/timetable',{versions:[version('2026-10-12')]})).status).toBe(204);
+ expect((await post(app,'/api/teacher/period-times',{times:Array(8).fill('07h30-08h05')})).status).toBe(204);
 });
