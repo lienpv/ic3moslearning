@@ -1,21 +1,50 @@
 import {useEffect,useRef,useState} from 'react';
 import {X,Download,RefreshCw} from 'lucide-react';
 import type {TeacherTopic} from '../../../../packages/shared/src/teacherCatalog';
+import type {QuestionBankCatalog} from '../../../../packages/shared/src/questionBank';
 import type {FormQuestion,FormIssue} from '../../../../supabase/functions/api/forms/normalize';
 import {apiFetch} from '../lib/api';
-import {loadGoogleFormsClient,authorizeForms} from '../lib/googleForms';
+import {loadGoogleFormsClient,authorizeForms,parseGoogleFormId} from '../lib/googleForms';
 import {Button} from './ui/button';
 import './forms-import.css';
 interface Preview{preview:string|null;sourceTitle:string;copied:boolean;questions:FormQuestion[];issues:FormIssue[];rawTotal:number;skippedIdentity:number;media:number}
 export default function FormsImportDialog({topic,onClose,onSaved}:{topic:TeacherTopic;onClose:()=>void;onSaved:()=>void}){
- const dialog=useRef<HTMLDialogElement>(null),[clientId,setClientId]=useState<string|null|undefined>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[preview,setPreview]=useState<Preview|null>(null),[done,setDone]=useState(false);
+ const canEditLink=topic.canEdit!==false&&(topic.canEdit===true||topic.kind==='teacher');
+ const dialog=useRef<HTMLDialogElement>(null),savedFormId=useRef<string|null>(topic.formId),versionRef=useRef<number|undefined>(topic.version),linkedChanged=useRef(false);
+ const [formInput,setFormInput]=useState(topic.formId?'https://docs.google.com/forms/d/'+topic.formId+'/edit':'');
+ const [clientId,setClientId]=useState<string|null|undefined>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[preview,setPreview]=useState<Preview|null>(null),[done,setDone]=useState(false);
  useEffect(()=>{dialog.current?.showModal();let active=true;void apiFetch<{clientId:string|null}>('/api/teacher/forms/config').then(async c=>{if(c.clientId)await loadGoogleFormsClient();if(active)setClientId(c.clientId);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;dialog.current?.close();};},[]);
- function close(){if(!busy)onClose();}
- async function read(){if(!clientId)return;setBusy(true);setError('');setPreview(null);try{const accessToken=await authorizeForms(clientId);const value=await apiFetch<Preview>(`/api/teacher/topics/${encodeURIComponent(topic.id)}/forms/preview`,{method:'POST',body:JSON.stringify({accessToken})});setPreview(value);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ const parsedPreview=canEditLink?parseGoogleFormId(formInput):{id:topic.formId,isResponderLink:false};
+ function close(){if(busy)return;if(linkedChanged.current&&!done)onSaved();onClose();}
+ async function read(){
+  if(!clientId)return;
+  const parsed=canEditLink?parseGoogleFormId(formInput):{id:topic.formId,isResponderLink:false};
+  if(parsed.isResponderLink){setError('Link chia sẻ làm bài (.../viewform) không đọc được đáp án. Hãy dán link chỉnh sửa (.../forms/d/.../edit).');return;}
+  if(!parsed.id){setError('Hãy dán link chỉnh sửa Google Forms hợp lệ trước khi đọc.');return;}
+  setBusy(true);setError('');setPreview(null);
+  try{
+   // Call OAuth immediately inside the click handler before any await fetch to avoid Chrome popup blocking.
+   const accessToken=await authorizeForms(clientId);
+   if(canEditLink&&parsed.id!==savedFormId.current){
+    let version=versionRef.current;
+    if(!version){
+     const bank=await apiFetch<QuestionBankCatalog>('/api/teacher/question-bank');
+     version=bank.tests.find(item=>item.id===topic.id)?.version;
+    }
+    if(!version)throw Error('Chưa lấy được phiên bản bộ đề để lưu link Forms. Hãy tải lại trang.');
+    const updated=await apiFetch<{version?:number}>('/api/teacher/question-bank/tests/'+encodeURIComponent(topic.id),{method:'PUT',body:JSON.stringify({requestId:crypto.randomUUID(),version,formId:parsed.id})});
+    savedFormId.current=parsed.id;
+    versionRef.current=typeof updated?.version==='number'?updated.version:version+1;
+    linkedChanged.current=true;
+   }
+   const value=await apiFetch<Preview>(`/api/teacher/topics/${encodeURIComponent(topic.id)}/forms/preview`,{method:'POST',body:JSON.stringify({accessToken})});
+   setPreview(value);
+  }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+ }
  async function commit(){if(!preview?.preview)return;setBusy(true);setError('');try{await apiFetch(`/api/teacher/topics/${encodeURIComponent(topic.id)}/forms/commit`,{method:'POST',body:JSON.stringify({preview:preview.preview})});setDone(true);onSaved();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  return <dialog ref={dialog} className="roster-dialog forms-import-dialog" aria-labelledby="forms-import-title" onCancel={e=>{e.preventDefault();close();}}>
   <div className="roster-dialog-header"><div><p className="forms-eyebrow">NHẬP CÂU HỎI</p><h2 id="forms-import-title">Google Forms → {topic.title}</h2></div><Button variant="ghost" size="sm" aria-label="Đóng nhập Forms" disabled={busy} onClick={close}><X size={20}/></Button></div>
-  <p className="forms-source">Nguồn Topic: <a href={'https://docs.google.com/forms/d/'+encodeURIComponent(topic.formId||'')+'/edit'} target="_blank" rel="noreferrer">Mở Form nguồn ↗</a></p>
+  {canEditLink?<div className="forms-link-box"><label className="forms-link-field">Link chỉnh sửa Google Forms<input aria-label="Link Google Forms" placeholder="https://docs.google.com/forms/d/.../edit" value={formInput} disabled={busy||done} onChange={e=>{setFormInput(e.target.value);setError('');}}/></label><div className="forms-link-help"><span>Dán link chỉnh sửa (.../forms/d/.../edit), không dùng link chia sẻ làm bài (.../viewform).</span>{parsedPreview.id&&<a href={'https://docs.google.com/forms/d/'+encodeURIComponent(parsedPreview.id)+'/edit'} target="_blank" rel="noreferrer">Mở Form nguồn ↗</a>}</div></div>:<p className="forms-source">Nguồn Topic: <a href={'https://docs.google.com/forms/d/'+encodeURIComponent(topic.formId||'')+'/edit'} target="_blank" rel="noreferrer">Mở Form nguồn ↗</a></p>}
   {error&&<p role="alert" className="form-error">{error}</p>}
   {clientId===undefined&&!error&&<p role="status">Đang chuẩn bị kết nối Google…</p>}
   {clientId===null&&<div className="forms-setup"><h3>Chưa cấu hình kết nối Google</h3><p>Cần bật Google Forms API và khai báo OAuth client cho địa chỉ web này một lần. Sau khi cấu hình, giáo viên chọn tài khoản có quyền chỉnh sửa Form để nhập.</p></div>}

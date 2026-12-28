@@ -1,24 +1,242 @@
-import {useState,useRef} from 'react';
+import {useState,useRef,useEffect,type ClipboardEvent,type KeyboardEvent} from 'react';
+import {Plus,X,Check} from 'lucide-react';
 import type {QuestionDraft,TeacherQuestion} from '../../../lib/teacherContentClient';
 import {editableQuestionIssue} from '../../../lib/teacherContentClient';
-import {ApiError} from '../../../lib/api';
+import {apiFetch,ApiError} from '../../../lib/api';
 import {Button} from '../../../components/ui/button';
 import ImageUpload from './ImageUpload';
 import EditorDialog,{useEditorConfirm}from'./EditorDialog';
-interface Props{initial?:TeacherQuestion;readOnly?:boolean;onSave:(input:QuestionDraft,requestId:string)=>Promise<void>;onClose:(reload?:boolean)=>void}
+
+interface Props{
+ initial?:TeacherQuestion;
+ readOnly?:boolean;
+ inline?:boolean;
+ questionNumber?:number;
+ onDirtyChange?:(dirty:boolean)=>void;
+ onSave:(input:QuestionDraft,requestId:string)=>Promise<void>;
+ onClose:(reload?:boolean)=>void;
+}
 interface FormRow{text:string;correctIndex:number;points:string}
-export default function QuestionForm(props:Props){const issue=props.initial?editableQuestionIssue(props.initial):null;if(issue)return <EditorDialog title="Chưa thể soạn câu hỏi"onClose={()=>props.onClose()}><p role="alert"className="form-error">{issue}</p><footer className="question-form-actions"><Button type="button"variant="outline"onClick={()=>props.onClose()}>Đóng</Button></footer></EditorDialog>;return <EditableQuestionForm {...props}/>;}
-function EditableQuestionForm({initial,readOnly=false,onSave,onClose}:Props){
+
+export default function QuestionForm(props:Props){
+ const issue=props.initial?editableQuestionIssue(props.initial):null;
+ if(issue){
+  const content=<><p role="alert" className="form-error">{issue}</p><footer className="question-form-actions"><Button type="button" variant="outline" onClick={()=>props.onClose()}>Đóng</Button></footer></>;
+  if(props.inline)return <article className="qf-card qf-card-active" role="region" aria-label="Chưa thể soạn câu hỏi">{content}</article>;
+  return <EditorDialog title="Chưa thể soạn câu hỏi" onClose={()=>props.onClose()}>{content}</EditorDialog>;
+ }
+ return <EditableQuestionForm {...props}/>;
+}
+
+function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumber,onDirtyChange,onSave,onClose}:Props){
  const {ask,confirmation}=useEditorConfirm(),dirty=useRef(false);
- const [qtype,setType]=useState<QuestionDraft['qtype']>(initial?.qtype||'mc'),[body,setBody]=useState(initial?.body||''),[required,setRequired]=useState(initial?.required??true),[image,setImage]=useState(initial?.image||null),[options,setOptions]=useState(initial?.options.map(option=>({...option}))||[{text:'',image:null},{text:'',image:null}]),[answer,setAnswer]=useState(initial?.answer||[]),[points,setPoints]=useState(String(initial?.points??1)),[rows,setRows]=useState<FormRow[]>(initial?.rows?.map(row=>({text:row.text,correctIndex:initial.options.findIndex(option=>option.text===row.correct),points:String(row.points)}))||[{text:'',correctIndex:-1,points:'1'}]);
- const [error,setError]=useState(''),[busy,setBusy]=useState(false),[uploads,setUploads]=useState<Record<string,boolean>>({}),[uncertain,setUncertain]=useState(false),pending=useRef<{input:QuestionDraft;requestId:string}|null>(null),sending=useRef(false);
+ const [qtype,setType]=useState<QuestionDraft['qtype']>(initial?.qtype||'mc');
+ const [body,setBody]=useState(initial?.body||'');
+ const [required,setRequired]=useState(initial?.required??true);
+ const [image,setImage]=useState(initial?.image||null);
+ const [options,setOptions]=useState(initial?.options.map(option=>({...option}))||[{text:'',image:null},{text:'',image:null}]);
+ const [answer,setAnswer]=useState(initial?.answer||[]);
+ const [points,setPoints]=useState(String(initial?.points??1));
+ const [rows,setRows]=useState<FormRow[]>(initial?.rows?.map(row=>({text:row.text,correctIndex:initial.options.findIndex(option=>option.text===row.correct),points:String(row.points)}))||[{text:'',correctIndex:-1,points:'1'}]);
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false),[uploads,setUploads]=useState<Record<string,boolean>>({}),[uncertain,setUncertain]=useState(false);
+ const [pasteNotice,setPasteNotice]=useState('');
+ const pending=useRef<{input:QuestionDraft;requestId:string}|null>(null),sending=useRef(false);
+ const optionRefs=useRef<(HTMLInputElement|null)[]>([]),pendingFocusOption=useRef<number|null>(null);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+ useEffect(()=>{
+  if(pendingFocusOption.current!==null){
+   const idx=pendingFocusOption.current;pendingFocusOption.current=null;
+   optionRefs.current[idx]?.focus();
+  }
+ },[options.length]);
+
  const uploading=Object.values(uploads).some(Boolean),locked=readOnly||busy||uncertain||uploading;
- function changed(){dirty.current=true;if(!uncertain)pending.current=null;setError('');}
+ const headingTitle=readOnly?'Xem câu hỏi':initial?'Sửa câu hỏi':'Thêm câu hỏi';
+
+ function changed(){
+  if(!dirty.current){dirty.current=true;onDirtyChange?.(true);}
+  if(!uncertain)pending.current=null;
+  setError('');
+ }
  function uploadBusy(key:string,value:boolean){setUploads(previous=>previous[key]===value?previous:{...previous,[key]:value});}
- function removeOption(index:number){changed();setOptions(previous=>previous.filter((_,i)=>i!==index));setAnswer(previous=>previous.filter(i=>i!==index).map(i=>i>index?i-1:i));setRows(previous=>previous.map(row=>({...row,correctIndex:row.correctIndex===index?-1:row.correctIndex>index?row.correctIndex-1:row.correctIndex})));}
- function draft():QuestionDraft{return{qtype,required,body:body.trim(),image,options:options.map(option=>({...option,text:option.text.trim()})),answer:qtype==='grid'?[]:[...answer].sort((a,b)=>a-b),rows:qtype==='grid'?rows.map(row=>({text:row.text.trim(),correct:options[row.correctIndex]?.text.trim()||'',points:Number(row.points)})):null,points:qtype==='grid'?rows.reduce((sum,row)=>sum+Number(row.points),0):Number(points)};}
- function validate(input:QuestionDraft){if(!input.body)return 'Nhập nội dung câu hỏi.';if(input.options.length<2||input.options.length>8||input.options.some(option=>!option.text))return 'Nhập đầy đủ từ 2 đến 8 lựa chọn.';if(new Set(input.options.map(option=>option.text)).size!==input.options.length)return 'Nội dung các lựa chọn không được trùng nhau.';if(input.qtype==='grid'){for(const [i,row]of(input.rows||[]).entries()){if(!row.text)return 'Nhập nội dung dòng '+(i+1)+'.';if(!row.correct||!Number.isFinite(row.points)||row.points<=0)return 'Bổ sung đáp án đúng và điểm hợp lệ cho dòng '+(i+1)+'.';}if(!input.rows?.length)return 'Thêm ít nhất một dòng.';}else{if(input.qtype==='mc'&&input.answer.length!==1||input.qtype==='cb'&&input.answer.length<1)return 'Chọn đáp án đúng cho câu hỏi.';if(!Number.isFinite(input.points)||input.points<=0)return 'Điểm câu hỏi phải lớn hơn 0.';}return '';}
- async function save(){if(sending.current||readOnly||uploading)return;const input=pending.current?.input||draft(),message=validate(input);if(message){setError(message);return;}pending.current??={input,requestId:crypto.randomUUID()};sending.current=true;setBusy(true);setError('');try{await onSave(pending.current.input,pending.current.requestId);setUncertain(false);}catch(e){const value=e as Error;setError(value.message);setUncertain(!(e instanceof ApiError)||e.status===0||e.status>=500||e.status===429);}finally{sending.current=false;setBusy(false);}}
- async function close(){if(busy||uploading)return;if(!readOnly&&(uncertain||dirty.current)&&!await ask(uncertain?'Chưa xác nhận kết quả lưu. Đóng cửa sổ và tải lại danh sách để kiểm tra?':'Đóng và bỏ những thay đổi chưa lưu?'))return;onClose(uncertain);}
- return <EditorDialog title={readOnly?'Xem câu hỏi':initial?'Sửa câu hỏi':'Thêm câu hỏi'}wide busy={busy||uploading}onClose={()=>void close()}><form className="question-form"onSubmit={event=>{event.preventDefault();void save();}}><fieldset disabled={locked}><div className="question-form-top"><label>Loại câu hỏi<select aria-label="Loại câu hỏi"value={qtype}onChange={event=>{changed();const type=event.target.value as QuestionDraft['qtype'];setType(type);if(type==='mc')setAnswer(previous=>previous.slice(0,1));}}><option value="mc">Một đáp án</option><option value="cb">Nhiều đáp án</option><option value="grid">Câu bảng</option></select></label><label className="question-required"><input type="checkbox"checked={required}onChange={event=>{changed();setRequired(event.target.checked);}}/>Bắt buộc</label>{qtype!=='grid'&&<label>Điểm câu hỏi<input type="number"aria-label="Điểm câu hỏi"min="0"step="any"value={points}onChange={event=>{changed();setPoints(event.target.value);}}/></label>}</div><label>Câu hỏi<textarea aria-label="Câu hỏi"rows={4}value={body}onChange={event=>{changed();setBody(event.target.value);}}/></label><ImageUpload label="Ảnh câu hỏi"path={image}disabled={locked}readOnly={readOnly}onBusyChange={value=>uploadBusy('question',value)}onChange={path=>{changed();setImage(path);}}/><section className="question-options"><h3>{qtype==='grid'?'Các cột':'Lựa chọn và đáp án đúng'}</h3>{options.map((option,index)=><div className="question-option"key={index}><div>{qtype!=='grid'&&<input type={qtype==='mc'?'radio':'checkbox'}name="correct-answer"aria-label={'Đáp án đúng '+(index+1)}checked={answer.includes(index)}onChange={()=>{changed();setAnswer(previous=>qtype==='mc'?[index]:previous.includes(index)?previous.filter(i=>i!==index):[...previous,index]);}}/>}<label>Lựa chọn {index+1}<input aria-label={'Nội dung lựa chọn '+(index+1)}value={option.text}onChange={event=>{changed();setOptions(previous=>previous.map((value,i)=>i===index?{...value,text:event.target.value}:value));}}/></label>{!readOnly&&<Button type="button"size="sm"variant="ghost"aria-label={'Xóa lựa chọn '+(index+1)}disabled={options.length<=2}onClick={()=>removeOption(index)}>Xóa</Button>}</div><ImageUpload label={'Ảnh lựa chọn '+(index+1)}path={option.image}disabled={locked}readOnly={readOnly}onBusyChange={value=>uploadBusy('option-'+index,value)}onChange={path=>{changed();setOptions(previous=>previous.map((value,i)=>i===index?{...value,image:path}:value));}}/></div>)}{!readOnly&&<Button type="button"variant="outline"size="sm"disabled={options.length>=8}onClick={()=>{changed();setOptions(previous=>[...previous,{text:'',image:null}]);}}>Thêm lựa chọn</Button>}</section>{qtype==='grid'&&<section className="question-grid-editor"><h3>Các dòng và đáp án đúng</h3>{rows.map((row,index)=><div className="question-grid-edit-row"key={index}><label>Dòng {index+1}<input aria-label={'Nội dung dòng '+(index+1)}value={row.text}onChange={event=>{changed();setRows(previous=>previous.map((value,i)=>i===index?{...value,text:event.target.value}:value));}}/></label><label>Đáp án đúng<select aria-label={'Đáp án đúng dòng '+(index+1)}value={row.correctIndex<0?'':String(row.correctIndex)}onChange={event=>{changed();setRows(previous=>previous.map((value,i)=>i===index?{...value,correctIndex:event.target.value===''?-1:Number(event.target.value)}:value));}}><option value="">— Chọn —</option>{options.map((value,i)=><option key={i}value={String(i)}>{value.text||'Lựa chọn '+(i+1)}</option>)}</select></label><label>Điểm<input type="number"aria-label={'Điểm dòng '+(index+1)}min="0"step="any"value={row.points}onChange={event=>{changed();setRows(previous=>previous.map((value,i)=>i===index?{...value,points:event.target.value}:value));}}/></label>{!readOnly&&<Button type="button"variant="ghost"size="sm"aria-label={'Xóa dòng '+(index+1)}disabled={rows.length<=1}onClick={()=>{changed();setRows(previous=>previous.filter((_,i)=>i!==index));}}>Xóa</Button>}</div>)}{!readOnly&&<Button type="button"variant="outline"size="sm"onClick={()=>{changed();setRows(previous=>[...previous,{text:'',correctIndex:-1,points:'1'}]);}}>Thêm dòng</Button>}</section>}</fieldset>{error&&<p role="alert"className="form-error">{error}</p>}<footer className="question-form-actions"><Button type="button"variant="outline"disabled={busy||uploading}onClick={()=>void close()}>{readOnly?'Đóng':'Hủy'}</Button>{!readOnly&&<Button type="submit"disabled={busy||uploading}>{busy?'Đang lưu…':uncertain?'Thử lưu lại':'Lưu câu hỏi'}</Button>}</footer></form>{confirmation}</EditorDialog>;
+ function removeOption(index:number){
+  changed();
+  setOptions(previous=>previous.filter((_,i)=>i!==index));
+  setAnswer(previous=>previous.filter(i=>i!==index).map(i=>i>index?i-1:i));
+  setRows(previous=>previous.map(row=>({...row,correctIndex:row.correctIndex===index?-1:row.correctIndex>index?row.correctIndex-1:row.correctIndex})));
+ }
+ function draft():QuestionDraft{
+  return{
+   qtype,required,body:body.trim(),image,
+   options:options.map(option=>({...option,text:option.text.trim()})),
+   answer:qtype==='grid'?[]:[...answer].sort((a,b)=>a-b),
+   rows:qtype==='grid'?rows.map(row=>({text:row.text.trim(),correct:options[row.correctIndex]?.text.trim()||'',points:Number(row.points)})):null,
+   points:qtype==='grid'?rows.reduce((sum,row)=>sum+(Number.isFinite(Number(row.points))?Number(row.points):0),0):Number(points)
+  };
+ }
+ function validate(input:QuestionDraft){
+  if(!input.body)return 'Nhập nội dung câu hỏi.';
+  if(input.options.length<2||input.options.length>8||input.options.some(option=>!option.text))return 'Nhập đầy đủ từ 2 đến 8 lựa chọn.';
+  if(new Set(input.options.map(option=>option.text)).size!==input.options.length)return 'Nội dung các lựa chọn không được trùng nhau.';
+  if(input.qtype==='grid'){
+   for(const [i,row]of(input.rows||[]).entries()){
+    if(!row.text)return 'Nhập nội dung dòng '+(i+1)+'.';
+    if(!row.correct||!Number.isFinite(row.points)||row.points<=0)return 'Bổ sung đáp án đúng và điểm hợp lệ cho dòng '+(i+1)+'.';
+   }
+   if(!input.rows?.length)return 'Thêm ít nhất một dòng.';
+  }else{
+   if(input.qtype==='mc'&&input.answer.length!==1||input.qtype==='cb'&&input.answer.length<1)return 'Chọn đáp án đúng cho câu hỏi.';
+   if(!Number.isFinite(input.points)||input.points<=0)return 'Điểm câu hỏi phải lớn hơn 0.';
+  }
+  return '';
+ }
+ async function save(){
+  if(sending.current||readOnly||uploading)return;
+  const input=pending.current?.input||draft(),message=validate(input);
+  if(message){setError(message);return;}
+  pending.current??={input,requestId:crypto.randomUUID()};
+  sending.current=true;setBusy(true);setError('');
+  try{
+   await onSave(pending.current.input,pending.current.requestId);
+   dirty.current=false;onDirtyChange?.(false);setUncertain(false);
+  }catch(e){
+   const value=e as Error;setError(value.message);
+   setUncertain(!(e instanceof ApiError)||e.status===0||e.status>=500||e.status===429);
+  }finally{sending.current=false;setBusy(false);}
+ }
+ async function close(){
+  if(busy||uploading)return;
+  if(!readOnly&&(uncertain||dirty.current)&&!await ask(uncertain?'Chưa xác nhận kết quả lưu. Đóng cửa sổ và tải lại danh sách để kiểm tra?':'Đóng và bỏ những thay đổi chưa lưu?'))return;
+  dirty.current=false;onDirtyChange?.(false);
+  onClose(uncertain);
+ }
+ async function handlePasteImage(event:ClipboardEvent<HTMLTextAreaElement>){
+  if(locked||readOnly)return;
+  const items=event.clipboardData?.items;if(!items)return;
+  let imageFile:File|null=null;
+  for(const item of Array.from(items)){
+   if(item.kind==='file'&&['image/png','image/jpeg','image/webp','image/gif'].includes(item.type)){
+    imageFile=item.getAsFile();break;
+   }
+  }
+  if(!imageFile)return;
+  event.preventDefault();
+  if(imageFile.size>2*1024*1024){setError('Ảnh dán không được vượt quá 2 MB.');return;}
+  setError('');setPasteNotice('Đang tải ảnh từ bộ nhớ tạm…');uploadBusy('paste-question',true);
+  try{
+   const form=new FormData();form.set('file',imageFile);
+   const value=await apiFetch<{path:string}>('/api/teacher/images',{method:'POST',body:form});
+   if(typeof value.path!=='string'||!value.path||/^https?:/.test(value.path))throw Error('Đường dẫn ảnh chưa hợp lệ.');
+   if(mounted.current){changed();setImage(value.path);setPasteNotice('');}
+  }catch(e){
+   if(mounted.current){setPasteNotice('');setError((e as Error).message||'Chưa tải được ảnh dán.');}
+  }finally{if(mounted.current)uploadBusy('paste-question',false);}
+ }
+ function handleOptionKeyDown(event:KeyboardEvent<HTMLInputElement>,index:number){
+  if(event.key!=='Enter'||readOnly||locked)return;
+  event.preventDefault();
+  if(index<options.length-1){optionRefs.current[index+1]?.focus();return;}
+  if(options.length<8){
+   changed();
+   pendingFocusOption.current=options.length;
+   setOptions(previous=>[...previous,{text:'',image:null}]);
+  }
+ }
+ const gridTotalPoints=rows.reduce((sum,row)=>{const n=Number(row.points);return sum+(Number.isFinite(n)&&n>0?n:0);},0);
+ const formBody=<form className="question-form qf-form" onSubmit={event=>{event.preventDefault();void save();}}>
+  <fieldset disabled={locked}>
+   <div className="qf-editor-top">
+    <div className="qf-question-input-wrap">
+     {questionNumber!==undefined&&<span className="qf-question-badge">Câu {questionNumber}</span>}
+     <label className="qf-sr-label"><span>Câu hỏi</span>
+      <textarea aria-label="Câu hỏi" placeholder="Nhập nội dung câu hỏi… (Có thể dán ảnh trực tiếp bằng Ctrl+V)" rows={3} value={body} onPaste={event=>void handlePasteImage(event)} onChange={event=>{changed();setBody(event.target.value);}}/>
+     </label>
+    </div>
+    <div className="qf-editor-side-controls">
+     <ImageUpload compact label="Ảnh câu hỏi" path={image} disabled={locked} readOnly={readOnly} onBusyChange={value=>uploadBusy('question',value)} onChange={path=>{changed();setImage(path);}}/>
+     <label className="qf-type-select"><span>Loại câu hỏi</span>
+      <select aria-label="Loại câu hỏi" value={qtype} onChange={event=>{changed();const type=event.target.value as QuestionDraft['qtype'];setType(type);if(type==='mc')setAnswer(previous=>previous.slice(0,1));}}>
+       <option value="mc">Một đáp án</option>
+       <option value="cb">Nhiều đáp án</option>
+       <option value="grid">Câu bảng</option>
+      </select>
+     </label>
+    </div>
+   </div>
+   {pasteNotice&&<p role="status" className="qf-image-status">{pasteNotice}</p>}
+
+   {qtype!=='grid'?<section className="qf-options-section">
+    {!readOnly&&<p className="qf-helper-text">Bấm vào ô tròn/vuông bên trái để đánh dấu đáp án đúng. Nhấn Enter ở ô lựa chọn để thêm nhanh.</p>}
+    <div className="qf-options-list">
+     {options.map((option,index)=>{
+      const isCorrect=answer.includes(index);
+      return <div className={'qf-option-row'+(isCorrect?' is-correct':'')} key={index}>
+       <input type={qtype==='mc'?'radio':'checkbox'} name="correct-answer" aria-label={'Đáp án đúng '+(index+1)} checked={isCorrect} onChange={()=>{changed();setAnswer(previous=>qtype==='mc'?[index]:previous.includes(index)?previous.filter(i=>i!==index):[...previous,index]);}}/>
+       <div className="qf-option-input-wrap">
+        <input ref={el=>{optionRefs.current[index]=el;}} aria-label={'Nội dung lựa chọn '+(index+1)} placeholder={'Lựa chọn '+(index+1)} value={option.text} onKeyDown={event=>handleOptionKeyDown(event,index)} onChange={event=>{changed();setOptions(previous=>previous.map((value,i)=>i===index?{...value,text:event.target.value}:value));}}/>
+        {isCorrect&&<span className="qf-correct-tag"><Check size={14} aria-hidden="true"/>Đáp án đúng</span>}
+       </div>
+       <ImageUpload compact label={'Ảnh lựa chọn '+(index+1)} path={option.image} disabled={locked} readOnly={readOnly} onBusyChange={value=>uploadBusy('option-'+index,value)} onChange={path=>{changed();setOptions(previous=>previous.map((value,i)=>i===index?{...value,image:path}:value));}}/>
+       {!readOnly&&<Button type="button" size="sm" variant="ghost" className="qf-icon-btn" aria-label={'Xóa lựa chọn '+(index+1)} title={'Xóa lựa chọn '+(index+1)} disabled={options.length<=2} onClick={()=>removeOption(index)}><X size={17}/></Button>}
+      </div>;
+     })}
+    </div>
+    {!readOnly&&<Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" disabled={options.length>=8} onClick={()=>{changed();pendingFocusOption.current=options.length;setOptions(previous=>[...previous,{text:'',image:null}]);}}><Plus size={16}/>Thêm lựa chọn</Button>}
+   </section>:<section className="qf-grid-section">
+    <div className="qf-grid-columns">
+     <div className="qf-grid-col-panel">
+      <h3>Các dòng (Hàng)</h3>
+      {rows.map((row,index)=><div className="qf-grid-list-item" key={index}>
+       <span className="qf-grid-idx">{index+1}.</span>
+       <input aria-label={'Nội dung dòng '+(index+1)} placeholder={'Dòng '+(index+1)} value={row.text} onChange={event=>{changed();setRows(previous=>previous.map((value,i)=>i===index?{...value,text:event.target.value}:value));}}/>
+       {!readOnly&&<Button type="button" variant="ghost" size="sm" className="qf-icon-btn" aria-label={'Xóa dòng '+(index+1)} title={'Xóa dòng '+(index+1)} disabled={rows.length<=1} onClick={()=>{changed();setRows(previous=>previous.filter((_,i)=>i!==index));}}><X size={16}/></Button>}
+      </div>)}
+      {!readOnly&&<Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" onClick={()=>{changed();setRows(previous=>[...previous,{text:'',correctIndex:-1,points:'1'}]);}}><Plus size={16}/>Thêm dòng</Button>}
+     </div>
+     <div className="qf-grid-col-panel">
+      <h3>Các cột (Đáp án)</h3>
+      {options.map((option,index)=><div className="qf-grid-list-item" key={index}>
+       <span className="qf-grid-idx">{index+1}.</span>
+       <input aria-label={'Nội dung lựa chọn '+(index+1)} placeholder={'Cột '+(index+1)} value={option.text} onChange={event=>{changed();setOptions(previous=>previous.map((value,i)=>i===index?{...value,text:event.target.value}:value));}}/>
+       <ImageUpload compact label={'Ảnh lựa chọn '+(index+1)} path={option.image} disabled={locked} readOnly={readOnly} onBusyChange={value=>uploadBusy('option-'+index,value)} onChange={path=>{changed();setOptions(previous=>previous.map((value,i)=>i===index?{...value,image:path}:value));}}/>
+       {!readOnly&&<Button type="button" size="sm" variant="ghost" className="qf-icon-btn" aria-label={'Xóa lựa chọn '+(index+1)} title={'Xóa cột '+(index+1)} disabled={options.length<=2} onClick={()=>removeOption(index)}><X size={16}/></Button>}
+      </div>)}
+      {!readOnly&&<Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" disabled={options.length>=8} onClick={()=>{changed();setOptions(previous=>[...previous,{text:'',image:null}]);}}><Plus size={16}/>Thêm cột</Button>}
+     </div>
+    </div>
+    <div className="qf-grid-matrix-wrap">
+     <h3>Khóa đáp án và điểm từng dòng</h3>
+     <table className="qf-grid-matrix">
+      <thead><tr><th>Dòng</th>{options.map((option,j)=><th key={j}>{option.text.trim()||'Cột '+(j+1)}</th>)}<th className="qf-grid-points-col">Điểm</th></tr></thead>
+      <tbody>{rows.map((row,i)=><tr key={i}>
+       <td className="qf-grid-row-label">{row.text.trim()||'Dòng '+(i+1)}</td>
+       {options.map((_,j)=><td key={j} className={row.correctIndex===j?'is-selected':undefined}>
+        <input type="radio" name={'grid-row-correct-'+i} aria-label={'Đáp án đúng dòng '+(i+1)+' cột '+(j+1)} checked={row.correctIndex===j} onChange={()=>{changed();setRows(previous=>previous.map((value,idx)=>idx===i?{...value,correctIndex:j}:value));}}/>
+       </td>)}
+       <td className="qf-grid-points-col"><input type="number" aria-label={'Điểm dòng '+(i+1)} min="0" step="any" value={row.points} onChange={event=>{changed();setRows(previous=>previous.map((value,idx)=>idx===i?{...value,points:event.target.value}:value));}}/></td>
+      </tr>)}</tbody>
+     </table>
+    </div>
+   </section>}
+  </fieldset>
+  {error&&<p role="alert" className="form-error">{error}</p>}
+  <footer className="qf-card-footer">
+   <div className="qf-footer-points">
+    {qtype!=='grid'?<label className="qf-points-field">Điểm câu hỏi<input type="number" aria-label="Điểm câu hỏi" min="0" step="any" disabled={locked} value={points} onChange={event=>{changed();setPoints(event.target.value);}}/></label>:<span className="qf-grid-total">Tổng điểm: <b>{gridTotalPoints}</b></span>}
+   </div>
+   <div className="qf-footer-right">
+    <label className="qf-switch">
+     <input type="checkbox" checked={required} disabled={locked} onChange={event=>{changed();setRequired(event.target.checked);}}/>
+     <span className="qf-switch-pill" aria-hidden="true"/>
+     <span>Bắt buộc</span>
+    </label>
+    <Button type="button" variant="outline" disabled={busy||uploading} onClick={()=>void close()}>{readOnly?'Đóng':'Hủy'}</Button>
+    {!readOnly&&<Button type="submit" disabled={busy||uploading}>{busy?'Đang lưu…':uncertain?'Thử lưu lại':'Lưu câu hỏi'}</Button>}
+   </div>
+  </footer>
+ </form>;
+
+ if(inline)return <article className="qf-card qf-card-active" role="region" aria-label={headingTitle}><div className="qf-active-bar" aria-hidden="true"/>{formBody}{confirmation}</article>;
+ return <EditorDialog title={headingTitle} wide busy={busy||uploading} onClose={()=>void close()}>{formBody}{confirmation}</EditorDialog>;
 }
