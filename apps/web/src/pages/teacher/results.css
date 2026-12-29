@@ -43,6 +43,12 @@
   color: #19283d;
 }
 
+.results-filters select {
+  width: auto;
+  min-width: 115px;
+  max-width: 210px;
+}
+
 .results-filters input[type=date] {
   min-width: 148px;
 }
@@ -60,6 +66,7 @@
   gap: 8px;
   flex: 1;
   min-width: 180px;
+  max-width: 320px;
   height: 40px;
   padding: 0 11px;
   border: 1px solid #dbe3ed;
