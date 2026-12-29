@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';import {it,expect,vi,afterEach}from 'vitest';import{render,screen,fireEvent,cleanup,act}from '@testing-library/react';import ResultsPage from './ResultsPage';
 const catalog={classes:[{id:'a',name:'4.A',grade:4},{id:'b',name:'4.B',grade:4}],students:[],topics:[]}as any;
-afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();});
 it('does not replace the new class results with a slower old class response',async()=>{
  let release:(value:Response)=>void=()=>{};const late=new Promise<Response>(resolve=>release=resolve);
  const rows=(name:string)=>({rows:[{studentId:name,fullName:name,className:'Lớp thử',machine:'',topic:{id:'t',chude:'Thử',test:'Bài thử'},attempts:[]}]});
@@ -9,4 +9,20 @@ it('does not replace the new class results with a slower old class response',asy
 });
 it('clears delete confirmation when the target class changes',async()=>{
  vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.includes('/results?')?{rows:[]}:path.includes('/count')?{count:1}:{classes:[]})));render(<ResultsPage catalog={catalog}/>);await screen.findByText('Sẽ xóa 1 bài đã nộp');fireEvent.click(screen.getByRole('button',{name:'Xóa bài đã nộp'}));expect(screen.getByRole('button',{name:'Xác nhận xóa'})).toBeTruthy();fireEvent.change(screen.getByLabelText('Lớp kết quả'),{target:{value:'b'}});expect(screen.queryByRole('button',{name:'Xác nhận xóa'})).toBeNull();
+});
+it('remembers class and task filters per account',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.includes('/results?')?{rows:[]}:path.includes('/count')?{count:0}:{classes:[]})));
+ const first=render(<ResultsPage catalog={catalog} storageKey="s1/gv-a"/>);
+ fireEvent.change(screen.getByLabelText('Lớp kết quả'),{target:{value:'b'}});
+ fireEvent.change(screen.getByLabelText('Nhiệm vụ'),{target:{value:'3'}});
+ first.unmount();
+
+ const second=render(<ResultsPage catalog={catalog} storageKey="s1/gv-a"/>);
+ expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b');
+ expect((screen.getByLabelText('Nhiệm vụ') as HTMLSelectElement).value).toBe('3');
+ second.unmount();
+
+ render(<ResultsPage catalog={catalog} storageKey="s1/gv-b"/>);
+ expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('a');
+ expect((screen.getByLabelText('Nhiệm vụ') as HTMLSelectElement).value).toBe('all');
 });

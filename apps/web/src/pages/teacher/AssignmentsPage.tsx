@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {CalendarDays,Copy,Plus,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
+import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import TaskDialog,{type AssignmentTask} from './components/TaskDialog';
 import '../../components/roster-dialog.css';
@@ -15,8 +16,8 @@ function todayVN(){
  return date.toISOString().slice(0,10);
 }
 
-export default function AssignmentsPage({catalog}:{catalog:TeacherCatalog}){
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(catalog.classes[0]?.id||''),[tasks,setTasks]=useState<AssignmentTask[]>([]);
+export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'assignments.classId'),catalog.classes,catalog.classes[0]?.id||'')),[tasks,setTasks]=useState<AssignmentTask[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[dialogOpen,setDialogOpen]=useState(false),[editTask,setEditTask]=useState<AssignmentTask|undefined>();
  const copyRequest=useRef<{signature:string;id:string}|null>(null);const loadVersion=useRef(0);
  const [copyConfirm,setCopyConfirm]=useState<CopyResult|null>(null);
@@ -47,7 +48,7 @@ export default function AssignmentsPage({catalog}:{catalog:TeacherCatalog}){
   <div className="assignments-toolbar">
    <div className="assignments-filter-group">
     <label><CalendarDays size={15}/><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-    <select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+    <select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
     {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
    </div>
    <div className="assignment-actions">

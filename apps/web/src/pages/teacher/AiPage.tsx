@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { apiFetch } from '../../lib/api';
+import { readTeacherPref, writeTeacherPref } from '../../lib/teacherPrefs';
 import SettingsPage from './SettingsPage';
 
 interface AiSettings {
@@ -34,10 +35,13 @@ function pauseLabel(reason: string | null | undefined, lastError: string | null 
   return lastError || 'Tạm dừng do lỗi.';
 }
 
-export default function AiPage() {
+export default function AiPage({ storageKey }: { storageKey?: string } = {}) {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [topics, setTopics] = useState<AiTopicRow[]>([]);
-  const [grade, setGrade] = useState('');
+  const [grade, setGrade] = useState(() => {
+    const saved = readTeacherPref(storageKey, 'ai.grade');
+    return saved === '3' || saved === '4' || saved === '5' ? saved : '';
+  });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -134,7 +138,16 @@ export default function AiPage() {
             </h2>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <select aria-label="Lọc khối AI" value={grade} onChange={e => setGrade(e.target.value)} style={{ height: 38, borderRadius: 8, border: '1px solid #d6dfeb', padding: '0 10px' }}>
+            <select
+              aria-label="Lọc khối AI"
+              value={grade}
+              onChange={e => {
+                const next = e.target.value;
+                setGrade(next);
+                writeTeacherPref(storageKey, 'ai.grade', next);
+              }}
+              style={{ height: 38, borderRadius: 8, border: '1px solid #d6dfeb', padding: '0 10px' }}
+            >
               <option value="">Tất cả khối</option>
               {[3, 4, 5].map(g => <option key={g} value={String(g)}>Khối {g}</option>)}
             </select>

@@ -9,7 +9,7 @@ const user={kind:'teacher' as const,id:'t1',schoolId:'s1',displayName:'Synthetic
 const catalog={classes:[{id:'c1',name:'4.1',grade:4,note:'Lớp ghép',locked:true,students:1}],students:[{id:'s1',classId:'c1',externalId:'001',fullName:'Học sinh thử',note:'Ghép 3'}],topics:[{id:'t1',externalId:'DE1',grade:4,subject:'Thiết bị',title:'Bàn phím',kind:'teacher',formId:'FORM_ID_12345',ready:false,questions:0}]};
 const bankRoot='/api/teacher/question-bank';
 function bankCatalog(value:any=catalog){const programs:any[]=[],subjects:any[]=[],tests:any[]=[];for(const topic of value.topics){const shared=topic.kind==='shared',pid='p-'+topic.kind+'-'+topic.grade,sid='s-'+pid+'-'+topic.subject;const access={ownerId:shared?null:user.id,scope:shared?'system':'private',scopeSchoolId:null,effectiveScope:shared?'system':'private',effectiveSchoolId:null,version:1,canEdit:!shared,canShare:false};if(!programs.some(p=>p.id===pid))programs.push({...access,id:pid,title:'IC3 GS6 Spark Level '+(topic.grade-2),grade:topic.grade});if(!subjects.some(p=>p.id===sid))subjects.push({...access,id:sid,programId:pid,title:topic.subject,grade:topic.grade});tests.push({...topic,...access,programId:pid,subjectId:sid,programTitle:programs.find(p=>p.id===pid).title});}return{programs,subjects,tests};}
-afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.clearAllMocks();});
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();vi.clearAllMocks();});
 it('puts each import in its own feature page and reuses catalog data when switching pages',async()=>{
  const fetch=vi.fn(async(path:string)=>Response.json(path===bankRoot?bankCatalog():catalog));vi.stubGlobal('fetch',fetch);
  render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc']}><TeacherWorkspace user={user}/></MemoryRouter>);

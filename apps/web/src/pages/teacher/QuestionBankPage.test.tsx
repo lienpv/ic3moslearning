@@ -4,7 +4,7 @@ const user={kind:'teacher' as const,id:'u1',schoolId:'a',displayName:'Teacher',r
 const access={ownerId:'u1',scope:'private',scopeSchoolId:null,effectiveScope:'private',effectiveSchoolId:null,version:1,canEdit:true,canShare:false};
 function fixture(admin=false){const own={...access,canShare:admin},shared={...own,ownerId:null,scope:'system',effectiveScope:'system',canEdit:admin,canShare:false};return{programs:[{...own,id:'p1',title:'Own program',grade:4},{...shared,id:'p2',title:'Common program',grade:4}],subjects:[{...own,id:'s1',programId:'p1',title:'Own subject',grade:4},{...shared,id:'s2',programId:'p2',title:'Common subject',grade:4}],tests:[{...own,id:'t1',externalId:null,title:'Private test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:1,ready:true},{...shared,id:'t2',externalId:null,title:'Shared test',grade:4,subject:'Common subject',programId:'p2',subjectId:'s2',programTitle:'Common program',kind:'shared',formId:'FORM_ID_12345',questions:2,ready:true}],...(admin?{schools:[{id:'a',name:'School A'},{id:'b',name:'School B'}]}:{})};}
 const mount=(view:'programs'|'subjects'|'tests'='tests',actor:any=user)=>render(<MemoryRouter><QuestionBankPage view={view}user={actor}onChanged={()=>{}}/></MemoryRouter>);
-afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks();});
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();vi.restoreAllMocks();});
 it('each_bank_menu_has_real_crud_and_its_own_import',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture())));for(const[view,label]of [['programs','chương trình'],['subjects','chủ đề'],['tests','bộ đề']]as const){const ui=mount(view);await screen.findByRole('button',{name:'Thêm '+label});fireEvent.click(screen.getByRole('button',{name:'Import '+label}));expect(await screen.findByRole('dialog')).toBeTruthy();expect(screen.getByLabelText('Chọn file Excel')).toBeTruthy();ui.unmount();}});
 it('parent_selection_filters_children_without_refetch',async()=>{const fetch=vi.fn(async()=>Response.json(fixture()));vi.stubGlobal('fetch',fetch);mount();await screen.findByText('Shared test');fireEvent.change(screen.getByLabelText('Lọc chương trình'),{target:{value:'p1'}});expect(screen.queryByText('Shared test')).toBeNull();expect(screen.getByText('Private test')).toBeTruthy();expect(fetch).toHaveBeenCalledTimes(1);});
 it('only_admin_sees_bulk_sharing_and_selects_school_recipient',async()=>{const calls:any[]=[];vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{if(init?.method==='POST'){calls.push(JSON.parse(init.body as string));return Response.json({catalog:fixture(true)});}return Response.json(fixture(true));}));mount('tests',{...user,role:'admin'});fireEvent.click(await screen.findByRole('checkbox',{name:'Chọn Private test'}));fireEvent.click(screen.getByRole('button',{name:/^Thao tác hàng loạt/}));fireEvent.click(screen.getByRole('menuitem',{name:/^Thiết lập chia sẻ/}));fireEvent.change(screen.getByLabelText('Phạm vi chia sẻ'),{target:{value:'school'}});fireEvent.change(screen.getByLabelText('Trường nhận'),{target:{value:'b'}});fireEvent.click(screen.getByRole('button',{name:'Xác nhận'}));await waitFor(()=>expect(calls).toHaveLength(1));expect(calls[0]).toMatchObject({kind:'tests',items:[{id:'t1',version:1}],scope:'school',schoolId:'b'});});
@@ -16,7 +16,7 @@ it('offers history cleanup only for the teacher own private tests and editable a
 it('waits for refreshed versions after history cleanup before allowing test deletion',async()=>{let resolve!:(value:Response)=>void;const refresh=new Promise<Response>(r=>{resolve=r;}),writes:any[]=[];let bankReads=0;vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{if(path.endsWith('/history'))return Response.json({topicId:'t1',title:'Private test',version:1,ready:true,stateHash:'a'.repeat(64),attempts:1,activeAttempts:0,submissions:1,drafts:0,versions:1,reports:0,classes:1,students:1});if(path.endsWith('/history/purge'))return Response.json({topicId:'t1',version:2,ready:false,deleted:{attempts:1}});if(init?.method==='DELETE'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}bankReads++;if(bankReads===2)return refresh;const bank=fixture();if(bankReads>2)bank.tests=bank.tests.filter(t=>t.id!=='t1');return Response.json(bank);}));mount();await screen.findByText('Private test');fireEvent.click(within(screen.getByText('Private test').closest('tr')!).getByRole('button',{name:'Xóa lịch sử'}));await screen.findByLabelText('Tôi xác nhận xóa vĩnh viễn lịch sử của bộ đề này.');fireEvent.click(screen.getByLabelText('Tôi xác nhận xóa vĩnh viễn lịch sử của bộ đề này.'));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Xóa lịch sử'}));await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());const row=screen.getByText('Private test').closest('tr')!;expect((within(row).getByRole('button',{name:'Xóa'})as HTMLButtonElement).disabled).toBe(true);const bank=fixture();bank.tests[0].version=2;bank.tests[0].ready=false;resolve(Response.json(bank));await waitFor(()=>expect((within(row).getByRole('button',{name:'Xóa'})as HTMLButtonElement).disabled).toBe(false));fireEvent.click(within(row).getByRole('button',{name:'Xóa'}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Xóa'}));await waitFor(()=>expect(writes).toHaveLength(1));expect(writes[0].version).toBe(2);});
 it('links the test title to its question manager and enables Forms import even without a saved formId',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture())));mount('tests');const titleLink=await screen.findByRole('link',{name:'Private test'});expect(titleLink.getAttribute('href')).toBe('/giao-vien/bo-de/t1');const row=titleLink.closest('tr')!;const formsBtn=within(row).getByRole('button',{name:'Nhập từ Forms'}) as HTMLButtonElement;expect(formsBtn.disabled).toBe(false);});
 it('shows bulk Google Forms import button only when editable tests have a formId',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture())));const ui=mount('tests');await screen.findByText('Shared test');fireEvent.click(screen.getByRole('button',{name:/^Thao tác hàng loạt/}));expect(screen.queryByRole('menuitem',{name:'Nhập hàng loạt từ Forms'})).toBeNull();ui.unmount();vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture(true))));mount('tests',{...user,role:'admin'});await screen.findByText('Shared test');fireEvent.click(screen.getByRole('button',{name:/^Thao tác hàng loạt/}));expect(screen.getByRole('menuitem',{name:'Nhập hàng loạt từ Forms'})).toBeTruthy();});
-it('filters locally with the segmented grade buttons and uses concise Tất cả options',async()=>{
+it('filters locally with the segmented grade buttons without Tất cả and uses concise Tất cả options',async()=>{
  const bank={...fixture(),tests:[
   {...access,id:'t3',externalId:null,title:'Grade 3 test',grade:3,subject:'Sub 3',programId:'p3',subjectId:'s3',programTitle:'Prog 3',kind:'teacher',formId:null,questions:1,ready:true},
   {...access,id:'t4',externalId:null,title:'Grade 4 test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:1,ready:true},
@@ -24,21 +24,61 @@ it('filters locally with the segmented grade buttons and uses concise Tất cả
  const fetch=vi.fn(async()=>Response.json(bank));
  vi.stubGlobal('fetch',fetch);
  mount('tests');
- await screen.findByText('Grade 4 test');
+ await screen.findByText('Grade 3 test');
  const gradeGroup=screen.getByRole('group',{name:'Lọc khối'});
  expect(screen.queryByRole('combobox',{name:'Lọc khối'})).toBeNull();
+ expect(within(gradeGroup).queryByRole('button',{name:'Tất cả'})).toBeNull();
+ expect(within(gradeGroup).getAllByRole('button').map(b=>b.textContent)).toEqual(['Khối 3','Khối 4','Khối 5']);
  expect(within(screen.getByLabelText('Lọc chương trình')).getByRole('option',{name:'Tất cả'})).toBeTruthy();
  expect(within(screen.getByLabelText('Lọc chủ đề')).getByRole('option',{name:'Tất cả'})).toBeTruthy();
  expect(within(screen.getByLabelText('Lọc phạm vi')).getByRole('option',{name:'Tất cả'})).toBeTruthy();
 
- fireEvent.click(within(gradeGroup).getByRole('button',{name:'Khối 3'}));
- expect(screen.getByText('Grade 3 test')).toBeTruthy();
  expect(screen.queryByText('Grade 4 test')).toBeNull();
- expect(fetch).toHaveBeenCalledTimes(1);
-
- fireEvent.click(within(gradeGroup).getByRole('button',{name:'Tất cả'}));
- expect(screen.getByText('Grade 3 test')).toBeTruthy();
+ fireEvent.click(within(gradeGroup).getByRole('button',{name:'Khối 4'}));
  expect(screen.getByText('Grade 4 test')).toBeTruthy();
+ expect(screen.queryByText('Grade 3 test')).toBeNull();
+ expect(fetch).toHaveBeenCalledTimes(1);
+});
+it('remembers selected grade and selectors separately per account',async()=>{
+ const bank={
+  programs:[
+   {...access,id:'p4',title:'Program 4',grade:4},
+   {...access,id:'p5',title:'Program 5',grade:5},
+  ],
+  subjects:[
+   {...access,id:'s4',programId:'p4',title:'Subject 4',grade:4},
+   {...access,id:'s5',programId:'p5',title:'Subject 5',grade:5},
+  ],
+  tests:[
+   {...access,id:'t4',externalId:null,title:'Test 4',grade:4,subject:'Subject 4',programId:'p4',subjectId:'s4',programTitle:'Program 4',kind:'teacher',formId:null,questions:1,ready:true},
+   {...access,id:'t5',externalId:null,title:'Test 5',grade:5,subject:'Subject 5',programId:'p5',subjectId:'s5',programTitle:'Program 5',kind:'teacher',formId:null,questions:1,ready:true},
+  ],
+ };
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json(bank)));
+ const teacherA={...user,id:'gv-a'};
+ const teacherB={...user,id:'gv-b'};
+
+ const firstA=mount('tests',teacherA);
+ await screen.findByText('Test 4');
+ fireEvent.click(within(screen.getByRole('group',{name:'Lọc khối'})).getByRole('button',{name:'Khối 5'}));
+ fireEvent.change(screen.getByLabelText('Lọc chương trình'),{target:{value:'p5'}});
+ fireEvent.change(screen.getByLabelText('Lọc phạm vi'),{target:{value:'private'}});
+ await screen.findByText('Test 5');
+ firstA.unmount();
+
+ // Teacher B starts independently and chooses Khối 4.
+ const firstB=mount('tests',teacherB);
+ await screen.findByText('Test 4');
+ expect(within(screen.getByRole('group',{name:'Lọc khối'})).getByRole('button',{name:'Khối 4'}).getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(within(screen.getByRole('group',{name:'Lọc khối'})).getByRole('button',{name:'Khối 4'}));
+ firstB.unmount();
+
+ // Teacher A returns and automatically gets Khối 5 + saved selectors.
+ mount('tests',teacherA);
+ await screen.findByText('Test 5');
+ expect(within(screen.getByRole('group',{name:'Lọc khối'})).getByRole('button',{name:'Khối 5'}).getAttribute('aria-pressed')).toBe('true');
+ expect((screen.getByLabelText('Lọc chương trình') as HTMLSelectElement).value).toBe('p5');
+ expect((screen.getByLabelText('Lọc phạm vi') as HTMLSelectElement).value).toBe('private');
 });
 it('allows teachers to multi-select eligible tests and open practice in bulk',async()=>{
  const bank={...fixture(),tests:[

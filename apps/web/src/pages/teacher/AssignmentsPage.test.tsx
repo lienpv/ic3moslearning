@@ -27,7 +27,7 @@ const multiGradeCatalog={
  students:[],
 } as any;
 
-afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();});
 
 it('keeps all items and the zero threshold while editing a multi-topic task',async()=>{
  const writes:any[]=[];
@@ -140,4 +140,27 @@ it('allows opening the create dialog when viewing all classes',async()=>{
  expect(createBtn.disabled).toBe(false);
  fireEvent.click(createBtn);
  expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+it('remembers selected class per account and falls back when a class is removed',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({tasks:[]})));
+ const first=render(<AssignmentsPage catalog={multiGradeCatalog} storageKey="s1/gv-a"/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ fireEvent.change(screen.getByLabelText('Lọc theo lớp giao bài'),{target:{value:'c5a'}});
+ first.unmount();
+
+ const second=render(<AssignmentsPage catalog={multiGradeCatalog} storageKey="s1/gv-a"/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c5a');
+ second.unmount();
+
+ const other=render(<AssignmentsPage catalog={multiGradeCatalog} storageKey="s1/gv-b"/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c4a');
+ other.unmount();
+
+ const reduced={...multiGradeCatalog,classes:multiGradeCatalog.classes.filter((c:any)=>c.id!=='c5a')};
+ render(<AssignmentsPage catalog={reduced} storageKey="s1/gv-a"/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c4a');
 });

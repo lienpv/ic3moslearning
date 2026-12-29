@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState,useRef} from 'react';
 import {RefreshCw,Search,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
+import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
 import ExamViolations from './ExamViolations';
@@ -11,9 +12,10 @@ interface ResultRow{studentId:string;fullName:string;className:string;machine:st
 interface ReportRow{fullName:string;machine:string;tasks:number[];at:string}
 interface ReportClass{className:string;students:ReportRow[]}
 function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
+function validTaskPref(value:string|null):string{if(value==='all'||value==='none')return value;const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=20?String(n):'all';}
 
-export default function ResultsPage({catalog}:{catalog:TeacherCatalog}){
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(catalog.classes[0]?.id||''),[task,setTask]=useState('all'),[query,setQuery]=useState('');
+export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),catalog.classes,catalog.classes[0]?.id||'')),[task,setTask]=useState(()=>validTaskPref(readTeacherPref(storageKey,'results.task'))),[query,setQuery]=useState('');
  const [rows,setRows]=useState<ResultRow[]>([]),[reports,setReports]=useState<ReportClass[]>([]);
  const [loadingRows,setLoadingRows]=useState(false),[loadingReports,setLoadingReports]=useState(false),[error,setError]=useState('');
  const [count,setCount]=useState<number|null>(null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
@@ -43,8 +45,8 @@ export default function ResultsPage({catalog}:{catalog:TeacherCatalog}){
  return <div className="results-page">
   <div className="teacher-filters results-filters">
    <input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
-   <select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-   <select aria-label="Nhiệm vụ" value={task} onChange={e=>setTask(e.target.value)}><option value="all">Tất cả nhiệm vụ</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select>
+   <select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+   <select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả nhiệm vụ</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select>
    <label className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Tìm học sinh" value={query} onChange={e=>setQuery(e.target.value)}/></label>
   </div>
   <ExamViolations day={day} classId={classId||undefined}/>

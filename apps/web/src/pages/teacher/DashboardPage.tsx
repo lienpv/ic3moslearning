@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {BarChart3,CheckCircle2,ListChecks,XCircle} from 'lucide-react';
 import {apiFetch} from '../../lib/api';
+import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import {buildDashboard,type DashboardSource} from '../../../../../packages/shared/src/dashboard';
 import {BarChart} from './components/BarChart';
@@ -8,8 +9,8 @@ import TeacherHealthBanner from '../../components/TeacherHealthBanner';
 import './results.css';
 function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
 
-export default function DashboardPage({catalog}:{catalog:TeacherCatalog}){
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(catalog.classes[0]?.id||''),[days,setDays]=useState<7|14>(7);
+export default function DashboardPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'dashboard.classId'),catalog.classes,catalog.classes[0]?.id||'')),[days,setDays]=useState<7|14>(()=>readTeacherPref(storageKey,'dashboard.days')==='14'?14:7);
  const [source,setSource]=useState<{key:string;value:DashboardSource}|null>(null),[error,setError]=useState('');
  const key=JSON.stringify([day,classId,days]),validDay=/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00Z'));
  useEffect(()=>{
@@ -22,8 +23,8 @@ export default function DashboardPage({catalog}:{catalog:TeacherCatalog}){
   <TeacherHealthBanner/>
   <div className="teacher-filters assignments-filters">
    <input aria-label="Ngày dashboard" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
-   <select aria-label="Lớp dashboard" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-   <select aria-label="Khoảng ngày" value={days} onChange={e=>setDays(Number(e.target.value) as 7|14)}><option value={7}>7 ngày</option><option value={14}>14 ngày</option></select>
+   <select aria-label="Lớp dashboard" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'dashboard.classId',next);}}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+   <select aria-label="Khoảng ngày" value={days} onChange={e=>{const next=Number(e.target.value) as 7|14;setDays(next);writeTeacherPref(storageKey,'dashboard.days',String(next));}}><option value={7}>7 ngày</option><option value={14}>14 ngày</option></select>
   </div>
   {error&&<p role="alert" className="form-error">{error}</p>}
   {!data?<p role="status">Đang tải dashboard…</p>:<>
