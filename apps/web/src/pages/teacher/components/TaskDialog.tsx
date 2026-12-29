@@ -94,9 +94,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
  const topics=useMemo(
   ()=>catalog.topics.filter(
    topic=>
-    topic.kind==='teacher'&&
-    (topic.effectiveScope===undefined||topic.effectiveScope==='private')&&
-    (!catalog.actorId||topic.ownerId===catalog.actorId)&&
+    !(topic.effectiveScope==='private'&&!!catalog.actorId&&!!topic.ownerId&&topic.ownerId!==catalog.actorId)&&
     topic.ready&&
     topic.questions>0&&
     (activeGrade===null||topic.grade===activeGrade),

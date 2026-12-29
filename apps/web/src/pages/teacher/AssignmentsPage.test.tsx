@@ -186,3 +186,33 @@ it('auto-selects the class scheduled right now from timetable and lets teacher o
   vi.useRealTimers();
  }
 });
+
+it('shows ready shared system and school topics in TaskDialog and hides other teachers private topics',async()=>{
+ const sharedCatalog={
+  actorId:'gv-1',
+  classes:[{id:'c4a',name:'4.A',grade:4}],
+  students:[],
+  topics:[
+   {id:'sys-1',grade:4,kind:'shared',effectiveScope:'system',ownerId:null,ready:true,questions:12,subject:'Chủ đề 1',title:'Test Hệ thống'},
+   {id:'sch-1',grade:4,kind:'shared',effectiveScope:'school',ownerId:'admin-1',ready:true,questions:10,subject:'Chủ đề 2',title:'Test Trường'},
+   {id:'oth-1',grade:4,kind:'teacher',effectiveScope:'private',ownerId:'gv-2',ready:true,questions:8,subject:'Chủ đề 3',title:'Test GV khác'},
+  ],
+ } as any;
+ const writes:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}
+  return Response.json({tasks:[]});
+ }));
+ render(<AssignmentsPage catalog={sharedCatalog}/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
+ const dialog=screen.getByRole('dialog');
+ expect(within(dialog).getByRole('option',{name:'Chủ đề 1 — Test Hệ thống'})).toBeTruthy();
+ expect(within(dialog).getByRole('option',{name:'Chủ đề 2 — Test Trường'})).toBeTruthy();
+ expect(within(dialog).queryByRole('option',{name:'Chủ đề 3 — Test GV khác'})).toBeNull();
+
+ fireEvent.change(within(dialog).getByLabelText('Bộ đề'),{target:{value:'sys-1'}});
+ fireEvent.click(within(dialog).getByRole('button',{name:'Giao nhiệm vụ'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0].items).toEqual([{topicId:'sys-1',times:3,thr:900}]);
+});

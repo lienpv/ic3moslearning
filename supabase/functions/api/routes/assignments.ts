@@ -32,7 +32,7 @@ export function registerAssignments(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
    if((input.items as Record<string,unknown>[]).filter(value=>value.topicId===topicId).length!==1)throw new ApiError(400,'Mỗi bộ đề chỉ xuất hiện một lần trong nhiệm vụ.');
    const topic=catalog.topics.find(row=>row.id===topicId);
    if(!topic)throw new ApiError(400,'Bộ đề không thuộc quyền quản lý của bạn.');
-   if(topic.kind!=='teacher'||topic.effectiveScope!==undefined&&topic.effectiveScope!=='private'||catalog.actorId&&topic.ownerId!==catalog.actorId)throw new ApiError(403,'Hãy sao chép bộ đề vào kho riêng trước khi giao bài.');
+   if(topic.effectiveScope==='private'&&catalog.actorId&&topic.ownerId&&topic.ownerId!==catalog.actorId)throw new ApiError(403,'Bộ đề riêng này không thuộc quyền sở hữu của bạn.');
    const mismatch=classes.find(cls=>cls.grade!==topic.grade);
    if(mismatch){const name=catalog.classes.find(cls=>cls.id===mismatch.id)?.name||'Lớp đã chọn';throw new ApiError(400,`Lớp ${name} không cùng khối với bộ đề ${topicId}.`);}
    // Full readiness is checked again inside the assignment transaction for the teacher’s private topics.
