@@ -130,6 +130,57 @@ it('shows read-only school info and student login link for non-admin teachers', 
   await screen.findByText('Tiểu học Nguyễn Trãi');
   expect(screen.getByRole('button', { name: 'Link HS' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Thêm trường/trung tâm' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Thêm giáo viên' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Giáo viên' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Xóa' })).toBeNull();
+});
+
+it('lets admin quickly add a teacher for a specific branch from Schools page', async () => {
+  const writes: { path: string; method?: string; body?: any }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (init?.method === 'POST' && path === '/api/teacher/users') {
+        writes.push({ path, method: init.method, body: JSON.parse(String(init.body)) });
+        return Response.json(
+          {
+            id: 'u-new',
+            username: 'gv.nhanh',
+            displayName: 'Cô Nhanh',
+            temporaryPassword: 'IC3-QuickPass',
+          },
+          { status: 201 },
+        );
+      }
+      return Response.json(schoolsFixture);
+    }),
+  );
+
+  render(<SchoolsPage />);
+  await screen.findByText('Cơ sở 2');
+
+  const branchRow = screen.getByText('Cơ sở 2').closest('tr')!;
+  fireEvent.click(within(branchRow).getByRole('button', { name: 'Giáo viên' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.change(within(dialog).getByLabelText('Họ và tên giáo viên'), {
+    target: { value: 'Cô Nhanh' },
+  });
+  fireEvent.change(within(dialog).getByLabelText('Tên đăng nhập'), {
+    target: { value: 'gv.nhanh' },
+  });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo tài khoản' }));
+
+  await waitFor(() => expect(writes).toHaveLength(1));
+  expect(writes[0]).toMatchObject({
+    path: '/api/teacher/users',
+    method: 'POST',
+    body: {
+      username: 'gv.nhanh',
+      displayName: 'Cô Nhanh',
+      role: 'teacher',
+      schoolIds: ['s1b'],
+    },
+  });
+  expect(await screen.findByText('IC3-QuickPass')).toBeTruthy();
 });

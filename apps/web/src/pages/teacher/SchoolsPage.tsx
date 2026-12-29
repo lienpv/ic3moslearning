@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Link2, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Check, Link2, Pencil, Plus, RefreshCw, Search, Trash2, UserPlus } from 'lucide-react';
 import {
   buildSchoolTree,
   type SchoolRecord,
@@ -8,6 +8,7 @@ import {
 import { apiFetch } from '../../lib/api';
 import { Button } from '../../components/ui/button';
 import EditorDialog from './components/EditorDialog';
+import QuickTeacherDialog from './components/QuickTeacherDialog';
 import './schools.css';
 
 type DialogState =
@@ -22,6 +23,7 @@ export default function SchoolsPage({ onChanged }: { onChanged?: () => void } = 
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [quickTeacherSchoolId, setQuickTeacherSchoolId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [copiedId, setCopiedId] = useState('');
@@ -194,10 +196,22 @@ export default function SchoolsPage({ onChanged }: { onChanged?: () => void } = 
             Tải lại
           </Button>
           {canManage && (
-            <Button disabled={loading} onClick={() => openCreate('')}>
-              <Plus size={15} />
-              Thêm trường/trung tâm
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                disabled={loading || !data?.schools.length}
+                onClick={() =>
+                  setQuickTeacherSchoolId(data?.currentSchoolId || data?.schools[0]?.id || '')
+                }
+              >
+                <UserPlus size={15} />
+                Thêm giáo viên
+              </Button>
+              <Button disabled={loading} onClick={() => openCreate('')}>
+                <Plus size={15} />
+                Thêm trường/trung tâm
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -307,6 +321,16 @@ export default function SchoolsPage({ onChanged }: { onChanged?: () => void } = 
                             </>
                           )}
                         </Button>
+                        {canManage && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setQuickTeacherSchoolId(school.id)}
+                          >
+                            <UserPlus size={14} />
+                            Giáo viên
+                          </Button>
+                        )}
                         {canManage && !school.isBranch && (
                           <Button
                             size="sm"
@@ -512,6 +536,17 @@ export default function SchoolsPage({ onChanged }: { onChanged?: () => void } = 
             </Button>
           </div>
         </EditorDialog>
+      )}
+      {quickTeacherSchoolId !== null && data && (
+        <QuickTeacherDialog
+          schools={data.schools}
+          initialSchoolId={quickTeacherSchoolId || undefined}
+          onClose={() => setQuickTeacherSchoolId(null)}
+          onCreated={() => {
+            void load();
+            onChanged?.();
+          }}
+        />
       )}
     </section>
   );
