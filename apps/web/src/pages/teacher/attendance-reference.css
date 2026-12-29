@@ -1,7 +1,11 @@
 /* Attendance grid dimensions and colors follow legacy teacher/Index.html, lines 67–91. */
-.attendance-reference{gap:12px;min-width:0}
-.attendance-reference-toolbar{margin-bottom:2px}
-.attendance-reference-toolbar .regular-lock{margin-left:6px;border:0;background:transparent;padding:0;align-self:end}
+.attendance-reference{gap:14px;min-width:0}
+.attendance-reference-toolbar{margin-bottom:0;padding:12px 14px;border:1px solid #e0e7f0;border-radius:12px;background:#fff;align-items:flex-end}
+.attendance-reference-toolbar>label:not(.regular-lock){font-size:13px;font-weight:500;color:#4a5a73;gap:6px}
+.attendance-reference-toolbar input[type=date],.attendance-reference-toolbar select{height:40px;min-height:40px;padding:0 11px;border:1px solid #dbe3ed;border-radius:8px;background:#fff;color:#19283d;font-size:14px}
+.attendance-reference-toolbar input[type=date]{width:152px}
+.attendance-reference-toolbar select{width:auto;min-width:130px;max-width:220px}
+.attendance-reference-toolbar .regular-lock{margin-left:4px;border:0;background:transparent;padding:0;height:40px;min-height:40px;align-self:end;font-size:14px;color:#19283d}
 .attendance-reference-toolbar .regular-lock input{min-height:0;width:17px;height:17px;padding:0}
 .attendance-session-info{display:flex;align-items:center;justify-content:flex-end;gap:6px;color:#5a697e;font-size:14px;min-height:26px}
 .attendance-session-info button{height:auto;padding:3px 7px;font-size:13px}

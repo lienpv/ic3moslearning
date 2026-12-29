@@ -57,10 +57,12 @@ export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
   }}>Tải lại</button></div>}
   {loading && <p role="status">Đang tải cấu hình…</p>}
   {config && settings && <>
-   <label>Phạm vi <select value={scope} disabled={busy || loading} onChange={e => setScope(e.target.value)}>
-    <option value="">Toàn trường</option>
-    {config.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-   </select></label>
+   <div className="settings-toolbar">
+    <label className="settings-scope-field"><span>Phạm vi</span><select value={scope} disabled={busy || loading} onChange={e => setScope(e.target.value)}>
+     <option value="">Toàn trường</option>
+     {config.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+    </select></label>
+   </div>
    {(fields??Object.keys(labels) as Key[]).map(key => {
     const examBlocksAi = key === 'ai' && settings.exam;
     const schoolOverrides = !!selectedClass && (

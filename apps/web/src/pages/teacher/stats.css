@@ -1,15 +1,16 @@
-.stats-page{min-width:0}
-.stats-panel{border:1px solid #dce5ee;border-radius:14px;background:#fff;padding:18px 20px;margin-bottom:14px}
-.stats-card-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #eef2f6}
-.stats-toolbar-left,.stats-toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.stats-month-field{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#1e293b}
-.stats-month-field input{height:38px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-size:14px;font-weight:500;outline:none}
-.stats-month-field input:focus{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb1a}
-.stats-assume{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#334155;cursor:pointer;user-select:none}
-.stats-assume input{accent-color:#2563eb;width:16px;height:16px;margin:0}
-.stats-error{margin:14px 0 0}
-.stats-loading{margin:18px 0 6px;color:#475569;font-size:14px}
-.stats-print-body{padding-top:16px}
+.stats-page{min-width:0;display:grid;gap:14px}
+.stats-toolbar-card{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #e0e7f0;border-radius:12px;background:#fff}
+.stats-toolbar-left,.stats-toolbar-right{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.stats-toolbar-card button{height:40px;border-radius:8px;font-size:14px;gap:6px}
+.stats-month-field{display:grid;gap:6px;font-size:13px;font-weight:500;color:#4a5a73}
+.stats-month-field input{height:40px;padding:0 11px;border:1px solid #dbe3ed;border-radius:8px;background:#fff;color:#19283d;font:inherit;font-size:14px;font-weight:400;outline:none}
+.stats-month-field input:focus{border-color:#315ee8;box-shadow:0 0 0 2px #315ee81a}
+.stats-assume{display:inline-flex;align-items:center;gap:8px;height:40px;font-size:14px;color:#19283d;cursor:pointer;user-select:none}
+.stats-assume input{accent-color:#315ee8;width:16px;height:16px;margin:0}
+.stats-panel{border:1px solid #e0e7f0;border-radius:12px;background:#fff;padding:18px 20px}
+.stats-error{margin:0 0 12px}
+.stats-loading{margin:4px 0;color:#475569;font-size:14px}
+.stats-print-body{padding-top:0}
 
 /* Horizontal weekly teaching matrix */
 .teaching-matrix-title{text-align:center;font-size:16px;font-weight:700;color:#0f172a;margin:0 0 14px}

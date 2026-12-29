@@ -101,31 +101,31 @@ export default function StatsPage({view}:{catalog:TeacherCatalog;view?:'teaching
 
  return (
   <div className="stats-page">
-   <section className="stats-panel stats-card">
-    <div className="stats-card-toolbar">
-     <div className="stats-toolbar-left">
-      <label className="stats-month-field">
-       <span>Tháng</span>
-       <input aria-label="Tháng thống kê" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
+   <div className="stats-toolbar-card">
+    <div className="stats-toolbar-left">
+     <label className="stats-month-field">
+      <span>Tháng</span>
+      <input aria-label="Tháng thống kê" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
+     </label>
+     <Button type="button" size="sm" disabled={loading} onClick={()=>setReloadKey(k=>k+1)}>Xem</Button>
+     {needTeaching&&(
+      <label className="stats-assume">
+       <input type="checkbox" checked={assume} onChange={e=>setAssume(e.target.checked)}/>
+       Giả định cho cả tháng
       </label>
-      <Button type="button" size="sm" disabled={loading} onClick={()=>setReloadKey(k=>k+1)}>Xem</Button>
-      {needTeaching&&(
-       <label className="stats-assume">
-        <input type="checkbox" checked={assume} onChange={e=>setAssume(e.target.checked)}/>
-        Giả định cho cả tháng
-       </label>
-      )}
-     </div>
-     <div className="stats-toolbar-right">
-      <Button variant="outline" size="sm" disabled={loading||exporting||!ready} onClick={()=>void handleExportExcel()}>
-       <Download size={15}/>Xuất Excel
-      </Button>
-      <Button variant="outline" size="sm" disabled={loading||!ready} onClick={()=>printPage('Thống kê '+month)}>
-       <Download size={15}/>Xuất PDF
-      </Button>
-     </div>
+     )}
     </div>
+    <div className="stats-toolbar-right">
+     <Button variant="outline" size="sm" disabled={loading||exporting||!ready} onClick={()=>void handleExportExcel()}>
+      <Download size={15}/>Xuất Excel
+     </Button>
+     <Button variant="outline" size="sm" disabled={loading||!ready} onClick={()=>printPage('Thống kê '+month)}>
+      <Download size={15}/>Xuất PDF
+     </Button>
+    </div>
+   </div>
 
+   <section className="stats-panel stats-card">
     {error&&<p role="alert" className="form-error stats-error">{error}</p>}
 
     {!ready?(

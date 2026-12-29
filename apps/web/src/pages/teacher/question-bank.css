@@ -1,4 +1,6 @@
-.question-bank-page{display:grid;gap:16px;min-width:0;width:100%}
+.question-bank-page{display:grid;gap:14px;min-width:0;width:100%}
+.bank-controls-card{display:grid;gap:12px;padding:14px 16px;border:1px solid #e0e7f0;border-radius:12px;background:#fff}
+.bank-controls-card .bank-filters{padding-top:12px;border-top:1px solid #edf1f6}
 .bank-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bank-grade-group{display:inline-flex;border:1.5px solid #2563eb;border-radius:8px;overflow:hidden;background:#fff;flex-shrink:0}
 .bank-grade-btn{height:38px;padding:0 15px;border:0;border-right:1px solid #2563eb;background:#fff;color:#2563eb;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .12s,color .12s}

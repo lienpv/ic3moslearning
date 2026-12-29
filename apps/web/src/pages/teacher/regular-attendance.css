@@ -36,7 +36,7 @@
 .attendance-actions{display:flex;flex-wrap:wrap;gap:8px}
 
 /* Timetable Excel-style layout & multi-version timeline */
-.timetable-toolbar{justify-content:flex-end;align-items:center}
+.timetable-toolbar{justify-content:flex-end;align-items:center;padding:12px 14px;border:1px solid #e0e7f0;border-radius:12px;background:#fff}
 .timetable-subtitle{margin:4px 0 0;font-size:14px;color:#52647d}
 .timetable-toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
 .timetable-notice{margin:0;padding:10px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:14px;font-weight:500}
