@@ -1,10 +1,13 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {apiFetch} from '../../lib/api';
+import {readTeacherPref, writeTeacherPref} from '../../lib/teacherPrefs';
+import {buildSchoolTree, type SchoolRecord} from '../../../../../packages/shared/src/teacherCatalog';
 import ExamSettings from './ExamSettings';
 
 type Key = 'exam' | 'ai';
 type Flags = Record<Key, boolean>;
 interface Configuration {
+ schoolId?: string;
  school: Flags;
  classes: {id: string; name: string; preferences: Flags; effective: Flags}[];
 }
@@ -13,7 +16,18 @@ const labels: Record<Key, string> = {
  ai: 'Trợ giúp với AI'
 };
 
-export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
+export default function SettingsPage({fields, schools = [], storageKey}:{fields?:Key[]; schools?:SchoolRecord[]; storageKey?:string} = {}) {
+ const assignableSchools = useMemo(() => schools.filter(s => s.assigned !== false), [schools]);
+ const schoolTree = useMemo(() => buildSchoolTree(assignableSchools), [assignableSchools]);
+ const [schoolId, setSchoolId] = useState(() => {
+  if (assignableSchools.length <= 1) return assignableSchools[0]?.id || '';
+  const saved = readTeacherPref(storageKey, 'settings.schoolId');
+  return saved && assignableSchools.some(s => s.id === saved) ? saved : assignableSchools[0]?.id || '';
+ });
+ const effectiveSchoolId = assignableSchools.length <= 1
+  ? (assignableSchools[0]?.id || '')
+  : (schoolId && assignableSchools.some(s => s.id === schoolId) ? schoolId : assignableSchools[0]?.id || '');
+
  const [config, setConfig] = useState<Configuration | null>(null);
  const [scope, setScope] = useState('');
  const [busy, setBusy] = useState(false);
@@ -24,12 +38,14 @@ export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
  useEffect(() => {
   let active = true;
   setLoading(true);
-  apiFetch<Configuration>('/api/teacher/settings')
+  setScope('');
+  const query = effectiveSchoolId ? `?schoolId=${encodeURIComponent(effectiveSchoolId)}` : '';
+  apiFetch<Configuration>('/api/teacher/settings' + query)
    .then(data => {if (active) setConfig(data);})
    .catch(e => {if (active) setError(e.message);})
    .finally(() => {if (active) setLoading(false);});
   return () => {active = false;};
- }, [revision]);
+ }, [revision, effectiveSchoolId]);
 
  async function change(key: Key, enabled: boolean) {
   setBusy(true);
@@ -37,7 +53,7 @@ export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
   try {
    const updated = await apiFetch<Configuration>('/api/teacher/settings', {
     method: 'PUT',
-    body: JSON.stringify({classId: scope || null, key, enabled})
+    body: JSON.stringify({classId: scope || null, ...(effectiveSchoolId ? {schoolId: effectiveSchoolId} : {}), key, enabled})
    });
    setConfig(updated);
   } catch (e) {
@@ -58,6 +74,18 @@ export default function SettingsPage({fields}:{fields?:Key[]} = {}) {
   {loading && <p role="status">Đang tải cấu hình…</p>}
   {config && settings && <>
    <div className="settings-toolbar">
+    {assignableSchools.length > 1 && (
+     <label className="settings-scope-field">
+      <span>Trường / Cơ sở</span>
+      <select aria-label="Trường / Cơ sở cấu hình" value={effectiveSchoolId} disabled={busy || loading} onChange={e => {
+       const next = e.target.value;
+       setSchoolId(next);
+       writeTeacherPref(storageKey, 'settings.schoolId', next);
+      }}>
+       {schoolTree.map(s => <option key={s.id} value={s.id}>{s.isBranch ? `└ ${s.name}` : s.name}</option>)}
+      </select>
+     </label>
+    )}
     <label className="settings-scope-field"><span>Phạm vi</span><select value={scope} disabled={busy || loading} onChange={e => setScope(e.target.value)}>
      <option value="">Toàn trường</option>
      {config.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}

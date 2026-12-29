@@ -153,3 +153,28 @@ it.each([['','0'],['12','12']])('sets the machine at login when the input is %j'
  fireEvent.click(screen.getByRole('button',{name:'Vào học'}));
  await waitFor(()=>expect(onLogin).toHaveBeenCalledWith(expect.objectContaining({kind:'student',id:'a',machine:expected})));
 });
+
+it('shows school selector for multiple schools, filters classes, and persists selection',async()=>{
+ localStorage.clear();
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/public/classes')return Response.json([
+   {id:'c1',name:'4.1',schoolId:'s1',school:'TH A',schoolCode:'THA',schoolLabel:'TH A'},
+   {id:'c2',name:'4.1',schoolId:'s2',school:'CS 2',schoolCode:'THB2',parentSchool:'TH B',schoolLabel:'TH B — CS 2'}
+  ]);
+  if(path.endsWith('/students'))return Response.json({status:'open',pinRequired:false,students:[{id:'st2',fullName:'Lê Bình'}]});
+  return Response.json({});
+ }));
+ render(<LoginPanel teacher={false} onLogin={()=>{}}/>);
+ const schoolBox=await screen.findByRole('combobox',{name:'Trường hoặc cơ sở của em'});
+ expect((screen.getByRole('combobox',{name:'Lớp của em'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(schoolBox);
+ fireEvent.click(await screen.findByRole('option',{name:'TH B — CS 2'}));
+ expect(localStorage.getItem('ic3.student.schoolId')).toBe('s2');
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Lớp của em'}) as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ const options=await screen.findAllByRole('option',{name:'4.1'});
+ expect(options).toHaveLength(1);
+ fireEvent.click(options[0]);
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'}) as HTMLButtonElement).disabled).toBe(false));
+ localStorage.clear();
+});

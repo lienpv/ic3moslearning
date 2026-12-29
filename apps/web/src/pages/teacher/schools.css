@@ -71,7 +71,11 @@
 }
 
 .schools-table {
-  min-width: 720px;
+  min-width: 780px;
+}
+
+.schools-branch-row td:first-child {
+  background: #f8fafd;
 }
 
 .schools-name-cell {
@@ -81,26 +85,63 @@
   flex-wrap: wrap;
 }
 
+.schools-name-cell.is-branch {
+  padding-left: 20px;
+}
+
+.schools-branch-mark {
+  color: #7c8ca3;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .schools-name-cell b {
   color: #19283d;
   font-size: 14.5px;
 }
 
-.schools-current-badge {
+.schools-branch-meta {
+  display: block;
+  padding-left: 20px;
+}
+
+.schools-current-badge,
+.schools-branch-badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #edf2ff;
-  color: #2850c8;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.schools-current-badge {
+  background: #edf2ff;
+  color: #2850c8;
+}
+
+.schools-branch-badge {
+  background: #f1f5f9;
+  color: #475569;
+}
+
 .schools-scale-cell {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.schools-scale-sub {
+  display: block;
+  color: #5a697e;
+  font-size: 12px;
+}
+
+.schools-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .schools-delete-btn {
@@ -119,34 +160,29 @@
 
 .schools-form-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
-.schools-page .topic-editor-form textarea {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid #dbe3ed;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 15px;
-  color: #19283d;
-  background: #fff;
-  resize: vertical;
+.schools-form-note {
+  margin: 0;
+  font-size: 13px;
+  color: #5a697e;
 }
 
-@media (max-width: 600px) {
+.schools-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
   .schools-search-field {
     max-width: none;
   }
-  .schools-toolbar-actions {
-    width: 100%;
-  }
-  .schools-toolbar-actions button {
-    flex: 1;
-  }
+
   .schools-form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

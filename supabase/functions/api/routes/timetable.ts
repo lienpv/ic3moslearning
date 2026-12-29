@@ -19,6 +19,8 @@ function validTimetableVersion(value:unknown):value is TimetableVersion{
  return ['1','2','3','4','5'].every(day=>Array.isArray(days[day])&&days[day].length===8&&days[day].every(cell=>typeof cell==='string'&&cell.length<=120));
 }
 
+const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+
 export function registerTimetable(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  async function hash(c:Context){const raw=requestSessionToken(c.req.raw);if(!raw)throw new ApiError(401,'Bạn cần đăng nhập lại.');return tokenHash(raw);}
  app.get('/api/teacher/timetable',async c=>c.json(await db.rpc<{versions:TimetableVersion[]}>('teacher_timetable_get',{p_token_hash:await hash(c)})));
@@ -31,12 +33,22 @@ export function registerTimetable(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
   await db.rpc('teacher_timetable_save',{p_token_hash:await hash(c),p_versions:versions});
   return c.body(null,204);
  });
- app.get('/api/teacher/period-times',async c=>c.json(await db.rpc<{times:string[]}>('teacher_period_times_get',{p_token_hash:await hash(c)})));
+ app.get('/api/teacher/period-times',async c=>{
+  const rawSchoolId=c.req.query('schoolId');
+  let schoolId:string|null=null;
+  if(rawSchoolId){if(!uuid(rawSchoolId))throw new ApiError(400,'Trường/Cơ sở chưa hợp lệ.');schoolId=rawSchoolId.toLowerCase();}
+  return c.json(await db.rpc<{schoolId?:string;times:string[];bySchool?:Record<string,string[]>}>('teacher_period_times_get',{p_token_hash:await hash(c),p_school_id:schoolId}));
+ });
  app.put('/api/teacher/period-times',async c=>{
   const input=await readTeacherBody(c);
   if(!Array.isArray(input.times)||input.times.length!==8||!input.times.every(value=>typeof value==='string'&&(!value||parsePeriodRange(value)!==null)))
    throw new ApiError(400,'Cần nhập đúng 8 khung giờ.');
-  await db.rpc('teacher_period_times_save',{p_token_hash:await hash(c),p_times:input.times});
+  let schoolId:string|null=null;
+  if(input.schoolId!==undefined&&input.schoolId!==null&&input.schoolId!==''){
+   if(!uuid(input.schoolId))throw new ApiError(400,'Trường/Cơ sở chưa hợp lệ.');
+   schoolId=input.schoolId.toLowerCase();
+  }
+  await db.rpc('teacher_period_times_save',{p_token_hash:await hash(c),p_times:input.times,p_school_id:schoolId});
   return c.body(null,204);
  });
 }

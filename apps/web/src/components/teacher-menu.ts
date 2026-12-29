@@ -6,7 +6,7 @@ export const teacherNavigation = [
  {id:'questions',title:'NGÂN HÀNG ĐỀ',items:[{path:'/giao-vien/chuong-trinh',title:'Chương trình/Môn học',icon:GraduationCap},{path:'/giao-vien/chu-de',title:'Chủ đề',icon:FolderOpen},{path:'/giao-vien/bo-de',title:'Bộ đề',icon:BookOpen}]},
  {id:'teaching',title:'HOẠT ĐỘNG GIẢNG DẠY',items:[{path:'/giao-vien/diem-danh',title:'Điểm danh',icon:ClipboardCheck},{path:'/giao-vien/giao-bai',title:'Giao bài',icon:ClipboardList},{path:'/giao-vien/ket-qua',title:'Theo dõi kết quả',icon:TableProperties},{path:'/giao-vien/che-do-thi',title:'Chế độ thi/Ôn tập',icon:MonitorCheck},{path:'/giao-vien/ai-tich-hop',title:'AI & Tích hợp',icon:Sparkles}]},
  {id:'reports',title:'THỐNG KÊ - BÁO CÁO',items:[{path:'/giao-vien/thong-ke/so-tiet-day',title:'Số tiết dạy',icon:CalendarRange},{path:'/giao-vien/thong-ke/so-luong-hoc-sinh',title:'Số lượng học sinh',icon:ChartNoAxesCombined}]},
- {id:'system',title:'HỆ THỐNG',items:[{path:'/giao-vien/cau-hinh',title:'Cấu hình chung',icon:Settings},{path:'/giao-vien/phan-quyen',title:'Đăng nhập & Phân quyền',icon:ShieldCheck,blank:true}]}
+ {id:'system',title:'HỆ THỐNG',items:[{path:'/giao-vien/cau-hinh',title:'Cấu hình chung',icon:Settings},{path:'/giao-vien/phan-quyen',title:'Đăng nhập & Phân quyền',icon:ShieldCheck}]}
 ];
 export function teacherMenuItem(path:string){
  return teacherNavigation.flatMap(group=>group.items).find(item=>path===item.path||(item.path!=='/giao-vien'&&path.startsWith(item.path+'/')));

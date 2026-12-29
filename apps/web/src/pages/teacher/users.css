@@ -1,0 +1,265 @@
+.users-page {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.users-denied {
+  padding: 20px;
+  border: 1px solid #e0e7f0;
+  border-radius: 12px;
+  background: #fff;
+  color: #4a5a73;
+}
+
+.users-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid #e0e7f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.users-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.users-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4a5a73;
+}
+
+.users-field select {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #19283d;
+  width: fit-content;
+  min-width: 124px;
+  max-width: 260px;
+}
+
+.users-search-field {
+  flex: 1 1 200px;
+  min-width: 170px;
+  max-width: 280px;
+}
+
+.users-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #7c8ca3;
+}
+
+.users-search-box:focus-within {
+  border-color: #315ee8;
+  box-shadow: 0 0 0 2px #315ee81a;
+}
+
+.users-search-box input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: #19283d;
+}
+
+.users-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.users-toolbar-actions button {
+  height: 40px;
+  border-radius: 8px;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.users-table {
+  min-width: 820px;
+}
+
+.users-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.users-name-cell b {
+  color: #19283d;
+  font-size: 14.5px;
+}
+
+.users-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.users-badge.is-self {
+  background: #edf2ff;
+  color: #2850c8;
+}
+
+.users-badge.is-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.users-badge.is-active {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.users-badge.is-locked {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.users-school-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.users-school-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.users-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.users-delete-btn {
+  color: #b42318 !important;
+}
+
+.users-delete-btn:hover:not(:disabled) {
+  background: #fef3f2 !important;
+}
+
+.users-empty {
+  text-align: center !important;
+  color: #5a697e !important;
+  padding: 28px 16px !important;
+}
+
+.users-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.users-school-fieldset {
+  border: 1px solid #dbe3ed;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.users-school-fieldset legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: #19283d;
+  padding: 0 4px;
+}
+
+.users-school-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #19283d;
+  cursor: pointer;
+}
+
+.users-school-option.is-branch {
+  padding-left: 20px;
+}
+
+.users-school-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.users-temp-box {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #c7d7fe;
+  border-radius: 10px;
+  background: #f5f8ff;
+}
+
+.users-temp-box code {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+}
+
+.users-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+  .users-search-field {
+    max-width: none;
+  }
+
+  .users-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

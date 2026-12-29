@@ -10,11 +10,20 @@ const uuid = (v: unknown): v is string =>
 const clean = (v: string) => v.normalize('NFC').trim().replace(/\s+/g, ' ');
 
 function readSchoolFields(input: Record<string, unknown>, create: boolean): Record<string, unknown> {
-  const allowed = ['name', 'code', 'address', 'phone', 'note'];
+  const allowed = ['name', 'code', 'address', 'phone', 'note', 'parentId'];
   if (Object.keys(input).some(key => !allowed.includes(key))) {
     throw new ApiError(400, 'Thông tin trường/trung tâm chưa hợp lệ.');
   }
   const out: Record<string, unknown> = {};
+  if ('parentId' in input) {
+    if (input.parentId === null || input.parentId === '') {
+      out.parentId = null;
+    } else if (uuid(input.parentId)) {
+      out.parentId = input.parentId.toLowerCase();
+    } else {
+      throw new ApiError(400, 'Trường cha chưa hợp lệ.');
+    }
+  }
   if (create || 'name' in input) {
     if (typeof input.name !== 'string') throw new ApiError(400, 'Hãy nhập tên trường/trung tâm.');
     const name = clean(input.name);

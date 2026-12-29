@@ -5,7 +5,7 @@ import {apiFetch} from '../../lib/api';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {useAutoClass} from '../../lib/useAutoClass';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
-import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
 import ExamViolations from './ExamViolations';
 
@@ -23,7 +23,7 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  const [count,setCount]=useState<number|null>(null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
  const [sort,setSort]=useState<{key:'fullName'|'className'|'machine';asc:boolean}>({key:'fullName',asc:true});
  const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false);
- const autoClass=useAutoClass();
+ const autoClass=useAutoClass(undefined,catalog.classes);
  const matchedAutoClass=autoClass?matchClassByName(catalog.classes,autoClass):undefined;
  const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
  useEffect(()=>{if(!manualClass.current&&!deleting&&!confirmDelete&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass,deleting,confirmDelete]);
@@ -51,7 +51,7 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  return <div className="results-page">
   <div className="results-filters">
    <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-   <label className="results-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label className="results-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,catalog.classes)}</option>)}</select></label>
    <label className="results-field"><span>Nhiệm vụ</span><select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select></label>
    <label className="results-field results-search-field"><span>Tìm học sinh</span><span className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Nhập tên học sinh…" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>
   </div>

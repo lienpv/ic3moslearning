@@ -5,7 +5,7 @@ import {apiFetch} from '../../lib/api';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {useAutoClass} from '../../lib/useAutoClass';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
-import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import TaskDialog,{type AssignmentTask} from './components/TaskDialog';
 import '../../components/roster-dialog.css';
 import './assignments.css';
@@ -23,7 +23,7 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[dialogOpen,setDialogOpen]=useState(false),[editTask,setEditTask]=useState<AssignmentTask|undefined>();
  const copyRequest=useRef<{signature:string;id:string}|null>(null);const loadVersion=useRef(0);const manualClass=useRef(false);
  const [copyConfirm,setCopyConfirm]=useState<CopyResult|null>(null);
- const autoClass=useAutoClass();
+ const autoClass=useAutoClass(undefined,catalog.classes);
  const matchedAutoClass=autoClass?matchClassByName(catalog.classes,autoClass):undefined;
  const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
  useEffect(()=>{if(!manualClass.current&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass]);
@@ -54,7 +54,7 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
   <div className="assignments-toolbar">
    <div className="assignments-filter-group">
     <label className="assignments-field"><span>Ngày</span><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-    <label className="assignments-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label className="assignments-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,catalog.classes)}</option>)}</select></label>
     {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
    </div>
    <div className="assignment-actions">

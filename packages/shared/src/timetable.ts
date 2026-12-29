@@ -42,10 +42,36 @@ export function parsePeriodRange(value:string):{start:number;end:number}|null{
  const start=h1*60+m1,end=h2*60+m2;return start<end?{start,end}:null;
 }
 
-export function matchClassByName<T extends{name:string}>(classes:readonly T[],className:string|null|undefined):T|undefined{
+export function matchClassByName<T extends{name:string;schoolLabel?:string;schoolName?:string}>(classes:readonly T[],className:string|null|undefined):T|undefined{
  if(!className)return undefined;
- const key=className.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+ const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+ const key=norm(className);
  if(!key)return undefined;
- return classes.find(c=>c.name.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi')===key);
+ const exact=classes.find(c=>norm(c.name)===key);
+ if(exact)return exact;
+ return classes.find(c=>{
+  const label=c.schoolLabel||c.schoolName;
+  return !!label&&norm(`${c.name} — ${label}`)===key;
+ });
+}
+
+export function autoClassForSchools<T extends{id:string;name:string;schoolId?:string;schoolLabel?:string;schoolName?:string}>(
+ versions:readonly TimetableVersion[],
+ defaultTimes:readonly string[],
+ bySchool:Record<string,readonly string[]>|undefined,
+ classes:readonly T[],
+ now:Date
+):T|undefined{
+ const direct=autoClassFor(versions,defaultTimes,now);
+ const matchedDirect=matchClassByName(classes,direct);
+ if(matchedDirect)return matchedDirect;
+ if(!bySchool)return undefined;
+ for(const [,times] of Object.entries(bySchool)){
+  const candidate=autoClassFor(versions,times,now);
+  if(!candidate)continue;
+  const matched=matchClassByName(classes,candidate);
+  if(matched)return matched;
+ }
+ return undefined;
 }
 

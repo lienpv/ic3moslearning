@@ -1,22 +1,92 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {Button} from './ui/button';
 import {apiFetch} from '../lib/api';
 import SearchSelect from './SearchSelect';
 export interface UserSession{role?:'admin'|'teacher';kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string;machine?:string}
-interface ClassOption{id:string;name:string}
+interface ClassOption{id:string;name:string;schoolId?:string;school?:string;schoolCode?:string|null;parentSchoolId?:string|null;parentSchool?:string|null;schoolLabel?:string}
+interface SchoolOption{id:string;label:string;group?:string;code?:string|null}
 interface StudentOption{id:string;fullName:string}
 interface StudentRoster{pinRequired?:boolean;status:'open'|'chua';students:StudentOption[]}
+const STUDENT_SCHOOL_KEY='ic3.student.schoolId';
 export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLogin:(user:UserSession)=>void;onLoginStart?:()=>void}){
  const [classes,setClasses]=useState<ClassOption[]>([]),[students,setStudents]=useState<StudentOption[]>([]);
  const [pinRequired,setPinRequired]=useState(true);
  const [machine,setMachine]=useState('');
  const [rosterClassId,setRosterClassId]=useState('');
  const [rosterStatus,setRosterStatus]=useState<'open'|'chua'>('open');
- const [classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');
+ const [schoolId,setSchoolId]=useState(''),[classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');
  const previousClass=useRef('');const [rosterRevision,setRosterRevision]=useState(0);
  const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false);
- useEffect(()=>{if(teacher)return;const controller=new AbortController();void apiFetch<ClassOption[]>('/api/public/classes',{signal:controller.signal}).then(setClasses).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[teacher]);
+
+ const schools=useMemo<SchoolOption[]>(()=>{
+  const map=new Map<string,SchoolOption>();
+  for(const cls of classes){
+   if(!cls.schoolId||map.has(cls.schoolId))continue;
+   map.set(cls.schoolId,{
+    id:cls.schoolId,
+    label:cls.schoolLabel||cls.school||cls.schoolId,
+    group:cls.parentSchool||undefined,
+    code:cls.schoolCode||null
+   });
+  }
+  return Array.from(map.values());
+ },[classes]);
+
+ const urlSchoolParam=useMemo(()=>{
+  try{return new URLSearchParams(window.location.search).get('school')?.trim()||'';}
+  catch{return '';}
+ },[]);
+
+ const showSchoolSelect=schools.length>1||(schools.length===1&&!!urlSchoolParam);
+
+ const visibleClasses=useMemo(()=>{
+  if(!showSchoolSelect)return classes;
+  if(!schoolId)return [];
+  return classes.filter(cls=>cls.schoolId===schoolId);
+ },[classes,showSchoolSelect,schoolId]);
+
+ useEffect(()=>{
+  if(teacher)return;
+  const controller=new AbortController();
+  void apiFetch<ClassOption[]>('/api/public/classes',{signal:controller.signal})
+   .then(list=>{
+    if(controller.signal.aborted)return;
+    setClasses(list);
+    const schoolList=Array.from(new Map(list.filter(c=>c.schoolId).map(c=>[c.schoolId!,{id:c.schoolId!,code:c.schoolCode||null}])).values());
+    if(!schoolList.length)return;
+    let initial='';
+    if(urlSchoolParam){
+     const paramLower=urlSchoolParam.toLowerCase();
+     const matched=schoolList.find(s=>s.id.toLowerCase()===paramLower||(s.code&&s.code.toLowerCase()===paramLower));
+     if(matched)initial=matched.id;
+    }
+    if(!initial){
+     try{
+      const saved=localStorage.getItem(STUDENT_SCHOOL_KEY)||'';
+      if(saved&&schoolList.some(s=>s.id===saved))initial=saved;
+     }catch{}
+    }
+    if(initial)setSchoolId(initial);
+   })
+   .catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+  return()=>controller.abort();
+ },[teacher,urlSchoolParam]);
+
+ function handleSelectSchool(nextSchoolId:string){
+  setSchoolId(nextSchoolId);
+  try{
+   if(nextSchoolId)localStorage.setItem(STUDENT_SCHOOL_KEY,nextSchoolId);
+   else localStorage.removeItem(STUDENT_SCHOOL_KEY);
+  }catch{}
+  setClassId('');
+  setStudentId('');
+  setPin('');
+  setStudents([]);
+  setRosterStatus('open');
+  setRosterClassId('');
+ }
+
  useEffect(()=>{
   if(previousClass.current!==classId){
    previousClass.current=classId;
@@ -63,7 +133,8 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
  }catch(e){setError(e instanceof Error?e.message:'Chưa đăng nhập được.');}finally{setBusy(false);}}
  return <div className="entry-form">
   {!teacher&&<>
-   <div className="entry-field"><span>Lớp</span><SearchSelect label="Lớp của em"value={classId}onChange={setClassId}items={classes.map(cls=>({id:cls.id,label:cls.name,group:/^\d+\./.test(cls.name)?'Khối '+cls.name.split('.')[0]:undefined}))}placeholder="— Chọn lớp —"/></div>
+   {showSchoolSelect&&<div className="entry-field"><span>Trường / Cơ sở</span><SearchSelect label="Trường hoặc cơ sở của em" value={schoolId} onChange={handleSelectSchool} items={schools.map(s=>({id:s.id,label:s.label,group:s.group}))} placeholder="— Chọn trường/cơ sở —"/></div>}
+   <div className="entry-field"><span>Lớp</span><SearchSelect label="Lớp của em" value={classId} onChange={setClassId} disabled={showSchoolSelect&&!schoolId} items={visibleClasses.map(cls=>({id:cls.id,label:cls.name,group:/^\d+\./.test(cls.name)?'Khối '+cls.name.split('.')[0]:undefined}))} placeholder={showSchoolSelect&&!schoolId?'— Chọn trường trước —':'— Chọn lớp —'}/></div>
    <div className="entry-field"><div className="reference-roster-heading"><span>Họ và tên</span><button type="button"className="reference-roster-reload"disabled={!classId||loading}onClick={()=>setRosterRevision(value=>value+1)}>↻ Tải lại danh sách</button></div><SearchSelect label="Tên của em"value={studentId}onChange={id=>{setStudentId(id);setPin('');}}disabled={!rosterReady||rosterStatus==='chua'}items={students.map(student=>({id:student.id,label:student.fullName}))}placeholder={loading?'Đang lấy danh sách…':classId?'— Chọn tên —':'— Chọn lớp trước —'}/></div>
    {rosterReady&&rosterStatus==='chua'&&<p className="form-hint" role="status">Lớp chưa được điểm danh hôm nay. Hãy báo giáo viên.</p>}
    {rosterReady&&rosterStatus==='open'&&!students.length&&<p className="form-hint">Chưa có tên trong danh sách? Em hãy báo thầy cô kiểm tra điểm danh.</p>}

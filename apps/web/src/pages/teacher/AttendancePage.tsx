@@ -3,7 +3,7 @@ import {UserRoundX} from 'lucide-react';
 import {apiFetch,ApiError} from '../../lib/api';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
-import type {TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
 import {useAutoClass} from '../../lib/useAutoClass';
 import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
@@ -31,7 +31,7 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  const frozen=saving||uncertain,disabled=frozen||loading;
  const request=useRef<{payload:string;id:string}|null>(null),generation=useRef(0),owner=useRef(''),loadedOwner=useRef(''),manualClass=useRef(false),draftRef=useRef(draft),grid=useRef<HTMLDivElement>(null);
  draftRef.current=draft;
- const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]),autoClass=useAutoClass(onAutoError);
+ const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]),autoClass=useAutoClass(onAutoError,classes);
  const load=useCallback(async()=>{
   if(!classId){setLoading(false);setError('');return null;}
   const sequence=++generation.current,modeVersion=modeCommit.current?.version??0;setLoading(true);setError('');setLoadError(false);
@@ -125,7 +125,7 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  return <section className="regular-page attendance-reference">
   <div className="regular-toolbar attendance-reference-toolbar">
    <label>Ngày<input aria-label="Ngày điểm danh" type="date" max={todayVN()} value={draft.day} disabled={frozen} onChange={event=>void changeDay(event.target.value)}/></label>
-   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{cls.name}</option>)}</optgroup>)}</select></label>
+   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
    {classId&&<label className="regular-lock"><input aria-label="Đăng nhập theo điểm danh" type="checkbox" checked={modeWrite?.classId===classId?modeWrite.locked:data?.locked??true} disabled={!data||disabled||!!modeWrite} onChange={()=>void toggleLock()}/>Đăng nhập theo điểm danh</label>}
   </div>
   {error&&<p role="alert" className="form-error">{error}{loadError&&classId&&<Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void load().then(value=>{if(value)replace(newAttendanceDraft(value,draft.day,preferredPeriods()));})}>Tải lại</Button>}</p>}

@@ -3,13 +3,18 @@ import {FileSpreadsheet,Download,Upload,X,CheckCircle2} from 'lucide-react';
 import {Button} from './ui/button';
 import {apiFetch} from '../lib/api';
 import {parseImportWorkbook,type WorkbookSheet,type ImportData,type ImportIssue,type ImportScope} from '../../../../packages/shared/src/excelImport';
+import {buildSchoolTree,type SchoolRecord} from '../../../../packages/shared/src/teacherCatalog';
 import './excel-import.css';
 interface Preview{issues:ImportIssue[];counts:{newClasses:number;newStudents:number;existingStudents:number;newTopics:number};students:{className:string;externalId:string;fullName:string}[]}
 interface ResultStudent{id:string;className:string;externalId:string;fullName:string;created:boolean}
 interface PinRow extends ResultStudent{pin:string}
 interface Batch{offset:number;requestId:string;pins:string[]}
 function generatePin(){let n:number;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=4294960000);return String(n%10000).padStart(4,'0');}
-export default function ExcelImportPanel({onClose,onImported,scope='all',existingClasses=[]}:{onClose:()=>void;onImported:()=>void;scope?:ImportScope;existingClasses?:{name:string;grade:number}[]}){
+export default function ExcelImportPanel({onClose,onImported,scope='all',existingClasses=[],schools=[],defaultSchoolId=''}:{onClose:()=>void;onImported:()=>void;scope?:ImportScope;existingClasses?:{name:string;grade:number;schoolId?:string}[];schools?:SchoolRecord[];defaultSchoolId?:string}){
+ const assignableSchools=schools.filter(s=>s.assigned!==false);
+ const schoolTree=buildSchoolTree(assignableSchools);
+ const [schoolId,setSchoolId]=useState(()=>defaultSchoolId&&assignableSchools.some(s=>s.id===defaultSchoolId)?defaultSchoolId:assignableSchools[0]?.id||'');
+ const scopedExisting=schoolId?existingClasses.filter(c=>!c.schoolId||c.schoolId===schoolId):existingClasses;
  const feature={all:'dữ liệu',classes:'lớp học',students:'học sinh',topics:'bộ đề'}[scope];
  const template={all:'IC3_Import_v1.xlsx',classes:'IC3_LopHoc.xlsx',students:'IC3_HocSinh.xlsx',topics:'IC3_BoDe.xlsx'}[scope];
  const dialog=useRef<HTMLDialogElement>(null),fileInput=useRef<HTMLInputElement>(null);
@@ -23,8 +28,8 @@ export default function ExcelImportPanel({onClose,onImported,scope='all',existin
   try{
    if(!/\.xlsx$/i.test(file.name)||file.size>2*1024*1024)throw Error('Chọn file .xlsx tối đa 2 MB theo mẫu.');
    const {default:read}=await import('read-excel-file/browser');const workbook=await read(file);
-   const parsed=parseImportWorkbook(workbook,{scope,existingClasses});setSheets(workbook);setData(parsed.data);setIssues(parsed.issues);
-   if(!parsed.issues.length){const result=await apiFetch<Preview>('/api/teacher/import/preview',{method:'POST',body:JSON.stringify({sheets:workbook,scope})});setPreview(result);setIssues(result.issues);}
+   const parsed=parseImportWorkbook(workbook,{scope,existingClasses:scopedExisting});setSheets(workbook);setData(parsed.data);setIssues(parsed.issues);
+   if(!parsed.issues.length){const result=await apiFetch<Preview>('/api/teacher/import/preview',{method:'POST',body:JSON.stringify({sheets:workbook,scope,...(schoolId&&scope!=='topics'?{schoolId}:{})})});setPreview(result);setIssues(result.issues);}
   }catch(e){setError(e instanceof Error?e.message:'Không đọc được tệp. Hãy dùng mẫu .xlsx.');}finally{setBusy(false);}
  }
  async function commit(){
@@ -32,7 +37,7 @@ export default function ExcelImportPanel({onClose,onImported,scope='all',existin
   try{
    do{
     const batch=pending.current??{offset:next,requestId:crypto.randomUUID(),pins:data.students.slice(next,next+5).map(()=>generatePin())};pending.current=batch;
-    const result=await apiFetch<{students:ResultStudent[]}>('/api/teacher/import/commit',{method:'POST',body:JSON.stringify({sheets,scope,...batch})});
+    const result=await apiFetch<{students:ResultStudent[]}>('/api/teacher/import/commit',{method:'POST',body:JSON.stringify({sheets,scope,...batch,...(schoolId&&scope!=='topics'?{schoolId}:{})})});
     const previousCount=savedPins.current.length;
     result.students.forEach((student,index)=>{if(student.created&&!savedPins.current.some(s=>s.id===student.id))savedPins.current.push({...student,pin:batch.pins[index]});});
     if(savedPins.current.length>previousCount)setDownloaded(false);
@@ -53,6 +58,7 @@ export default function ExcelImportPanel({onClose,onImported,scope='all',existin
  return <dialog ref={dialog} className="import-dialog" aria-labelledby="import-title" onCancel={event=>{event.preventDefault();close();}}>
   <div className="import-header"><span className="import-symbol"><FileSpreadsheet size={25}/></span><div><span className="import-eyebrow">NHẬP {feature.toLocaleUpperCase('vi')}</span><h2 id="import-title">Nhập {feature} từ Excel</h2></div><Button variant="ghost" size="sm" aria-label="Đóng nhập Excel" disabled={busy} onClick={close}><X size={20}/></Button></div>
   <p className="import-intro">{scope==='classes'?'Nhập lớp học, khối và ghi chú.':scope==='students'?'Nhập học sinh vào lớp đã có. Học sinh hiện có giữ nguyên PIN.':scope==='topics'?'Nhập danh mục bộ đề và link chỉnh sửa Google Forms. Câu hỏi và đáp án sẽ lấy từ Forms.':'Nhập lớp, học sinh và danh mục bộ đề. Câu hỏi và đáp án sẽ lấy từ Google Forms.'}</p>
+  {!started&&scope!=='topics'&&assignableSchools.length>1&&<label className="roster-form" style={{marginBottom:12}}><span>Trường / Cơ sở</span><select aria-label="Trường / Cơ sở nhập Excel" value={schoolId} disabled={busy} onChange={e=>{setSchoolId(e.target.value);setPreview(null);setData(null);setSheets(null);setIssues([]);setFileName('');}}>{schoolTree.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
   {!started&&<div className="import-upload"><a className="import-template" href={'/templates/'+template} download><Download size={17}/>Tải file mẫu Excel</a><label className="import-file"><Upload size={22}/><b>{busy?'Đang kiểm tra…':fileName||'Chọn file Excel đã điền'}</b><span>.xlsx · tối đa 2 MB · 2000 dòng</span><input ref={fileInput} type="file" accept=".xlsx" aria-label="Chọn file Excel" disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label></div>}
   {error&&<p role="alert" className="form-error">{error}</p>}
   {!!issues.length&&<div className="import-issues" role="alert"><h3>Cần sửa {issues.length} lỗi trước khi nhập</h3><ul>{issues.slice(0,100).map((issue,i)=><li key={i}><b>{issue.sheet} · dòng {issue.row}{issue.column?' · '+issue.column:''}</b><span>{issue.message}</span></li>)}</ul>{issues.length>100&&<p>Hiển thị 100 lỗi đầu. Sửa file và chọn lại để kiểm tra tiếp.</p>}</div>}

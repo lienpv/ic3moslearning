@@ -10,6 +10,8 @@ const schoolsFixture = {
   schools: [
     {
       id: 's1',
+      parentId: null,
+      parentName: null,
       name: 'Tiểu học Nguyễn Trãi',
       code: 'TH-NT',
       address: '123 Lê Lợi',
@@ -20,10 +22,30 @@ const schoolsFixture = {
       teachers: 2,
       classes: 4,
       students: 120,
+      branchCount: 1,
       createdAt: '2026-12-01T00:00:00Z',
     },
     {
+      id: 's1b',
+      parentId: 's1',
+      parentName: 'Tiểu học Nguyễn Trãi',
+      name: 'Cơ sở 2',
+      code: 'TH-NT-2',
+      address: '78 Pasteur',
+      phone: '0909998888',
+      note: '',
+      aiEnabled: false,
+      examEnabled: false,
+      teachers: 1,
+      classes: 2,
+      students: 60,
+      branchCount: 0,
+      createdAt: '2026-12-01T01:00:00Z',
+    },
+    {
       id: 's2',
+      parentId: null,
+      parentName: null,
       name: 'Trung tâm Tin học',
       code: 'TT-TH',
       address: '45 Trần Hưng Đạo',
@@ -34,6 +56,7 @@ const schoolsFixture = {
       teachers: 0,
       classes: 0,
       students: 0,
+      branchCount: 0,
       createdAt: '2026-12-02T00:00:00Z',
     },
   ],
@@ -44,7 +67,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('allows admin to search, create, edit, and delete unused schools', async () => {
+it('renders parent-branch hierarchy, creates a branch, and deletes unused schools', async () => {
   const writes: { path: string; method?: string; body?: any }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -66,15 +89,24 @@ it('allows admin to search, create, edit, and delete unused schools', async () =
 
   const currentRow = screen.getByText('Tiểu học Nguyễn Trãi').closest('tr')!;
   expect(within(currentRow).getByText('Trường hiện tại')).toBeTruthy();
+  expect(within(currentRow).getByText('6 lớp · 180 học sinh')).toBeTruthy();
   expect((within(currentRow).getByRole('button', { name: 'Xóa' }) as HTMLButtonElement).disabled).toBe(true);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Thêm trường/trung tâm' }));
+  const branchRow = screen.getByText('Cơ sở 2').closest('tr')!;
+  expect(within(branchRow).getByText('Phân hiệu')).toBeTruthy();
+
+  fireEvent.click(within(currentRow).getByRole('button', { name: 'Chi nhánh' }));
   const createDialog = screen.getByRole('dialog');
-  fireEvent.change(within(createDialog).getByLabelText('Tên trường/trung tâm'), { target: { value: 'TH Lê Quý Đôn' } });
-  fireEvent.change(within(createDialog).getByLabelText('Mã trường/trung tâm'), { target: { value: 'TH-LQD' } });
+  expect((within(createDialog).getByLabelText('Trường cha') as HTMLSelectElement).value).toBe('s1');
+  fireEvent.change(within(createDialog).getByLabelText('Tên trường/trung tâm'), { target: { value: 'Cơ sở 3' } });
+  fireEvent.change(within(createDialog).getByLabelText('Mã trường/trung tâm'), { target: { value: 'TH-NT-3' } });
   fireEvent.click(within(createDialog).getByRole('button', { name: 'Thêm mới' }));
   await waitFor(() => expect(writes).toHaveLength(1));
-  expect(writes[0]).toMatchObject({ path: '/api/teacher/schools', method: 'POST', body: { name: 'TH Lê Quý Đôn', code: 'TH-LQD' } });
+  expect(writes[0]).toMatchObject({
+    path: '/api/teacher/schools',
+    method: 'POST',
+    body: { parentId: 's1', name: 'Cơ sở 3', code: 'TH-NT-3' },
+  });
 
   const unusedRow = screen.getByText('Trung tâm Tin học').closest('tr')!;
   fireEvent.click(within(unusedRow).getByRole('button', { name: 'Xóa' }));
@@ -83,7 +115,7 @@ it('allows admin to search, create, edit, and delete unused schools', async () =
   expect(writes[1]).toMatchObject({ path: '/api/teacher/schools/s2', method: 'DELETE' });
 });
 
-it('shows read-only school info for non-admin teachers', async () => {
+it('shows read-only school info and student login link for non-admin teachers', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () =>
@@ -96,6 +128,7 @@ it('shows read-only school info for non-admin teachers', async () => {
   );
   render(<SchoolsPage />);
   await screen.findByText('Tiểu học Nguyễn Trãi');
+  expect(screen.getByRole('button', { name: 'Link HS' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Thêm trường/trung tâm' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Xóa' })).toBeNull();

@@ -57,6 +57,8 @@ export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig})
   if(create||'khoi'in input){if(![3,4,5].includes(input.khoi as number))throw new ApiError(400,'Khối phải là 3, 4 hoặc 5.');data.khoi=input.khoi;}
   if(data.name&&data.khoi&&Number((data.name as string)[0])!==data.khoi)throw new ApiError(400,'Khối không khớp tên lớp.');
   if('note'in input)data.note=field(input,'note',1000);if('locked'in input){if(typeof input.locked!=='boolean')throw new ApiError(400,'Trạng thái lớp chưa hợp lệ.');data.locked=input.locked;}
+  if('schoolId'in input){if(input.schoolId===null||input.schoolId===''){}else if(uuid(input.schoolId))data.schoolId=(input.schoolId as string).toLowerCase();else throw new ApiError(400,'Trường/Cơ sở chưa hợp lệ.');}
+  if('teacherId'in input){if(input.teacherId===null||input.teacherId===''){}else if(uuid(input.teacherId))data.teacherId=(input.teacherId as string).toLowerCase();else throw new ApiError(400,'Giáo viên phụ trách chưa hợp lệ.');}
   return data;
  }
  app.get('/api/teacher/classes',async c=>{const catalog=await db.rpc<{classes:({grade:number}&Payload)[]}>('teacher_catalog',{p_token_hash:await token(c)});return c.json(catalog.classes.map(({grade,...cls})=>({...cls,khoi:grade})));});

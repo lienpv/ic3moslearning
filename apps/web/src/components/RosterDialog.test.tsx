@@ -46,3 +46,15 @@ it('binds students added from attendance to its selected day, including retries'
  fireEvent.change(screen.getByLabelText('Danh sách học sinh'),{target:{value:'Học sinh thử ngày cũ'}});fireEvent.click(screen.getByRole('button',{name:'Thêm học sinh'}));await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Thử lại, nhập tiếp'}));await screen.findByText('PIN cho 1 học sinh');
  expect(bodies).toHaveLength(2);expect(bodies[0].enrolledOn).toBe('2026-10-05');expect(bodies[1]).toEqual(bodies[0]);
 });
+it('lets admin choose school and teacher when creating a class',async()=>{
+ const bodies:Record<string,unknown>[]=[];vi.stubGlobal('fetch',vi.fn(async(_:string,init:RequestInit)=>{bodies.push(JSON.parse(init.body as string));return Response.json({id:'new'});}));
+ const schools=[{id:'s1',parentId:null,name:'TH A',code:'A',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:0,students:0,createdAt:'2026-12-01T00:00:00Z'},{id:'s2',parentId:'s1',parentName:'TH A',name:'CS 2',code:'A2',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:0,students:0,createdAt:'2026-12-01T00:00:00Z'}];
+ const teachers=[{id:'u1',username:'admin',displayName:'Admin',role:'admin' as const,active:true,mustChangePassword:false,schoolId:'s1',schoolIds:['s1'],classes:0,hasHistory:false},{id:'u2',username:'gv.lan',displayName:'Cô Lan',role:'teacher' as const,active:true,mustChangePassword:false,schoolId:'s2',schoolIds:['s2'],classes:0,hasHistory:false}];
+ render(<RosterDialog action={{kind:'class.create'}} classes={[]} schools={schools} defaultSchoolId="s1" teachers={teachers} currentUserId="u1" isAdmin onClose={vi.fn()} onSaved={vi.fn()}/>);
+ fireEvent.change(screen.getByLabelText('Trường / Cơ sở'),{target:{value:'s2'}});
+ fireEvent.change(screen.getByLabelText('Giáo viên phụ trách'),{target:{value:'u2'}});
+ fireEvent.change(screen.getByLabelText('Tên lớp'),{target:{value:'4.1'}});
+ fireEvent.click(screen.getByRole('button',{name:'Thêm lớp'}));
+ await waitFor(()=>expect(bodies).toHaveLength(1));
+ expect(bodies[0]).toMatchObject({schoolId:'s2',teacherId:'u2',name:'4.1',khoi:4});
+});
