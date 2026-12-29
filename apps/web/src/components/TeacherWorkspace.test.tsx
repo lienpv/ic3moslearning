@@ -33,7 +33,7 @@ it('opens assignment page with task defaults and ready-topic selection',async()=
  expect(await screen.findByRole('dialog')).toBeTruthy();
  expect(screen.getByLabelText('Số lần')).toHaveProperty('value','3');
  expect(screen.getByLabelText('Điểm đạt')).toHaveProperty('value','900');
- expect(screen.getByRole('option',{name:'Thiết bị — Bàn phím'})).toBeTruthy();
+ expect(screen.getByLabelText('Thiết bị — Bàn phím')).toBeTruthy();
 });
 
 it('shows result chips, local name filtering, and dashboard cards',async()=>{

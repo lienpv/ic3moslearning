@@ -38,7 +38,7 @@ it('keeps all items and the zero threshold while editing a multi-topic task',asy
  render(<AssignmentsPage catalog={catalog}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Sửa'}));
  const dialog=screen.getByRole('dialog');
- expect(within(dialog).getAllByRole('spinbutton').some(input=>(input as HTMLInputElement).value==='0')).toBe(true);
+ expect((within(dialog).getByLabelText('Điểm đạt Bài 1') as HTMLInputElement).value).toBe('0');
  fireEvent.click(within(dialog).getByRole('button',{name:'Lưu thay đổi'}));
  await waitFor(()=>expect(writes).toHaveLength(1));
  expect(writes[0].items).toEqual([{topicId:'t1',times:1,thr:0},{topicId:'t2',times:3,thr:900}]);
@@ -54,7 +54,7 @@ it('reuses the same request id after an unknown create response',async()=>{
  await screen.findByText('Chưa có nhiệm vụ');
  fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
  const dialog=screen.getByRole('dialog');
- fireEvent.change(within(dialog).getByLabelText('Bộ đề'),{target:{value:'t1'}});
+ fireEvent.click(within(dialog).getByLabelText('Thử — Bài 1'));
  fireEvent.click(within(dialog).getByRole('button',{name:'Giao nhiệm vụ'}));
  await screen.findByRole('alert');
  fail=false;
@@ -80,7 +80,7 @@ it('deletes the row class when viewing all classes',async()=>{
  expect(writes[0]).toMatch(/assignments\/c\/\d{4}-\d{2}-\d{2}\/1$/);
 });
 
-it('scopes class pills to active grade and updates options when switching grade',async()=>{
+it('scopes class pills to active grade and updates topic checklist when switching grade',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({tasks:[]})));
  render(<AssignmentsPage catalog={multiGradeCatalog}/>);
  await screen.findByText('Chưa có nhiệm vụ');
@@ -95,40 +95,37 @@ it('scopes class pills to active grade and updates options when switching grade'
  expect((within(dialog).getByLabelText('4.A') as HTMLInputElement).checked).toBe(true);
  expect((within(dialog).getByLabelText('4.B') as HTMLInputElement).checked).toBe(true);
 
- fireEvent.change(within(dialog).getByLabelText('Bộ đề'),{target:{value:'t4-1'}});
+ fireEvent.click(within(dialog).getByLabelText('Tin 4 — Bài 4.1'));
  fireEvent.click(within(dialog).getByRole('tab',{name:'Khối 5'}));
 
  expect(within(dialog).queryByLabelText('4.A')).toBeNull();
  expect((within(dialog).getByLabelText('5.A') as HTMLInputElement).checked).toBe(true);
- expect((within(dialog).getByLabelText('Bộ đề') as HTMLSelectElement).value).toBe('');
- expect(within(dialog).getByRole('option',{name:'Tin 5 — Bài 5.1'})).toBeTruthy();
+ expect(within(dialog).queryByLabelText('Tin 4 — Bài 4.1')).toBeNull();
+ expect(within(dialog).getByLabelText('Tin 5 — Bài 5.1')).toBeTruthy();
 });
 
-it('applies quick presets across rows, inherits values on add, and disables duplicate topics',async()=>{
+it('checks an entire subject group at once and applies quick presets to selected and new items',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({tasks:[]})));
  render(<AssignmentsPage catalog={multiGradeCatalog}/>);
  await screen.findByText('Chưa có nhiệm vụ');
  fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
  const dialog=screen.getByRole('dialog');
 
- fireEvent.change(within(dialog).getByLabelText('Bộ đề'),{target:{value:'t4-1'}});
+ fireEvent.click(within(dialog).getByLabelText('Chọn chủ đề Tin 4'));
+ expect((within(dialog).getByLabelText('Tin 4 — Bài 4.1') as HTMLInputElement).checked).toBe(true);
+ expect((within(dialog).getByLabelText('Tin 4 — Bài 4.2') as HTMLInputElement).checked).toBe(true);
+
  fireEvent.click(within(dialog).getByRole('button',{name:'2 lần · 800đ'}));
  expect((within(dialog).getByLabelText('Số lần') as HTMLInputElement).value).toBe('2');
  expect((within(dialog).getByLabelText('Điểm đạt') as HTMLInputElement).value).toBe('800');
+ expect((within(dialog).getByLabelText('Số lần Bài 4.1') as HTMLInputElement).value).toBe('2');
+ expect((within(dialog).getByLabelText('Điểm đạt Bài 4.2') as HTMLInputElement).value).toBe('800');
 
- fireEvent.click(within(dialog).getByRole('button',{name:'Thêm bộ đề'}));
- expect((within(dialog).getByLabelText('Số lần 2') as HTMLInputElement).value).toBe('2');
- expect((within(dialog).getByLabelText('Điểm đạt 2') as HTMLInputElement).value).toBe('800');
-
- const secondSelect=within(dialog).getByLabelText('Bộ đề 2') as HTMLSelectElement;
- const dupOption=within(secondSelect).getByRole('option',{name:'Tin 4 — Bài 4.1'}) as HTMLOptionElement;
- expect(dupOption.disabled).toBe(true);
-
- fireEvent.click(within(dialog).getByRole('button',{name:'1 lần · 0đ'}));
- expect((within(dialog).getByLabelText('Số lần 1') as HTMLInputElement).value).toBe('1');
- expect((within(dialog).getByLabelText('Điểm đạt 1') as HTMLInputElement).value).toBe('0');
- expect((within(dialog).getByLabelText('Số lần 2') as HTMLInputElement).value).toBe('1');
- expect((within(dialog).getByLabelText('Điểm đạt 2') as HTMLInputElement).value).toBe('0');
+ fireEvent.click(within(dialog).getByLabelText('Tin 4 — Bài 4.2'));
+ expect((within(dialog).getByLabelText('Tin 4 — Bài 4.2') as HTMLInputElement).checked).toBe(false);
+ fireEvent.click(within(dialog).getByLabelText('Tin 4 — Bài 4.2'));
+ expect((within(dialog).getByLabelText('Số lần Bài 4.2') as HTMLInputElement).value).toBe('2');
+ expect((within(dialog).getByLabelText('Điểm đạt Bài 4.2') as HTMLInputElement).value).toBe('800');
 });
 
 it('allows opening the create dialog when viewing all classes',async()=>{
@@ -167,7 +164,6 @@ it('remembers selected class per account and falls back when a class is removed'
 
 it('auto-selects the class scheduled right now from timetable and lets teacher override manually',async()=>{
  vi.useFakeTimers({shouldAdvanceTime:true});
- // Monday 2026-10-12 07:45 Vietnam time = 00:45 UTC
  vi.setSystemTime(new Date('2026-10-12T00:45:00Z'));
  try{
   vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
@@ -207,11 +203,11 @@ it('shows ready shared system and school topics in TaskDialog and hides other te
  await screen.findByText('Chưa có nhiệm vụ');
  fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
  const dialog=screen.getByRole('dialog');
- expect(within(dialog).getByRole('option',{name:'Chủ đề 1 — Test Hệ thống'})).toBeTruthy();
- expect(within(dialog).getByRole('option',{name:'Chủ đề 2 — Test Trường'})).toBeTruthy();
- expect(within(dialog).queryByRole('option',{name:'Chủ đề 3 — Test GV khác'})).toBeNull();
+ expect(within(dialog).getByLabelText('Chủ đề 1 — Test Hệ thống')).toBeTruthy();
+ expect(within(dialog).getByLabelText('Chủ đề 2 — Test Trường')).toBeTruthy();
+ expect(within(dialog).queryByLabelText('Chủ đề 3 — Test GV khác')).toBeNull();
 
- fireEvent.change(within(dialog).getByLabelText('Bộ đề'),{target:{value:'sys-1'}});
+ fireEvent.click(within(dialog).getByLabelText('Chủ đề 1 — Test Hệ thống'));
  fireEvent.click(within(dialog).getByRole('button',{name:'Giao nhiệm vụ'}));
  await waitFor(()=>expect(writes).toHaveLength(1));
  expect(writes[0].items).toEqual([{topicId:'sys-1',times:3,thr:900}]);
