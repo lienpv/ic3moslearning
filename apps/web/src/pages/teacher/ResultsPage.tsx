@@ -3,6 +3,8 @@ import {RefreshCw,Search,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
+import {useAutoClass} from '../../lib/useAutoClass';
+import {matchClassByName} from '../../../../../packages/shared/src/timetable';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
 import ExamViolations from './ExamViolations';
@@ -20,7 +22,11 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  const [loadingRows,setLoadingRows]=useState(false),[loadingReports,setLoadingReports]=useState(false),[error,setError]=useState('');
  const [count,setCount]=useState<number|null>(null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
  const [sort,setSort]=useState<{key:'fullName'|'className'|'machine';asc:boolean}>({key:'fullName',asc:true});
- const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0);
+ const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false);
+ const autoClass=useAutoClass();
+ const matchedAutoClass=autoClass?matchClassByName(catalog.classes,autoClass):undefined;
+ const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
+ useEffect(()=>{if(!manualClass.current&&!deleting&&!confirmDelete&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass,deleting,confirmDelete]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;rowsVersion.current++;reportsVersion.current++;countVersion.current++;};},[]);
  async function loadRows(){if(!mounted.current)return;const version=++rowsVersion.current;setLoadingRows(true);setError('');try{const result=await apiFetch<{rows:ResultRow[]}>(`/api/teacher/results?day=${day}&classId=${classId}&task=${encodeURIComponent(task)}`);if(mounted.current&&version===rowsVersion.current)setRows(result.rows);}catch(e){if(mounted.current&&version===rowsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được kết quả.');}finally{if(mounted.current&&version===rowsVersion.current)setLoadingRows(false);}}
  async function loadReports(){if(!mounted.current)return;const version=++reportsVersion.current;setLoadingReports(true);try{const result=await apiFetch<{classes:ReportClass[]}>(`/api/teacher/reports?day=${day}&classId=${classId}`);if(mounted.current&&version===reportsVersion.current)setReports(result.classes);}catch(e){if(mounted.current&&version===reportsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được bài hoàn thành.');}finally{if(mounted.current&&version===reportsVersion.current)setLoadingReports(false);}}
@@ -45,7 +51,7 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  return <div className="results-page">
   <div className="results-filters">
    <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-   <label className="results-field"><span>Lớp</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label className="results-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <label className="results-field"><span>Nhiệm vụ</span><select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select></label>
    <label className="results-field results-search-field"><span>Tìm học sinh</span><span className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Nhập tên học sinh…" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>
   </div>

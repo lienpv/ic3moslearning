@@ -4,6 +4,7 @@ import {apiFetch,ApiError} from '../../lib/api';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 import type {TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {matchClassByName} from '../../../../../packages/shared/src/timetable';
 import {useAutoClass} from '../../lib/useAutoClass';
 import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
 import {Button} from '../../components/ui/button';
@@ -48,7 +49,7 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
   });});
   return()=>{generation.current++;};
  },[classId,revision,load,preferredPeriods]);
- useEffect(()=>{if(!disabled&&!dirty&&!manualClass.current&&autoClass){const cls=classes.find(value=>value.name===autoClass);if(cls)setClassId(cls.id);}},[autoClass,classes,disabled,dirty]);
+ useEffect(()=>{if(!disabled&&!dirty&&!manualClass.current&&autoClass){const cls=matchClassByName(classes,autoClass);if(cls)setClassId(cls.id);}},[autoClass,classes,disabled,dirty]);
  useEffect(()=>{try{if(classId)localStorage.setItem(prefix+'.class',classId);}catch{}},[classId,prefix]);
  useEffect(()=>{if(!dirty&&!uncertain)return;const warn=(event:BeforeUnloadEvent)=>event.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,uncertain]);
  useLayoutEffect(()=>{if(grid.current)grid.current.scrollLeft=grid.current.scrollWidth;},[classId,draft.day,draft.n,!!data]);

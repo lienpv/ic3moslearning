@@ -37,8 +37,15 @@ export function autoClassFor(versions:readonly TimetableVersion[],times:readonly
 }
 
 export function parsePeriodRange(value:string):{start:number;end:number}|null{
- const m=/^(\d{1,2})[h:](\d{2})-(\d{1,2})[h:](\d{2})$/.exec(value);if(!m)return null;
+ const m=/^\s*(\d{1,2})[h:](\d{2})\s*[-–]\s*(\d{1,2})[h:](\d{2})\s*$/.exec(value);if(!m)return null;
  const [h1,m1,h2,m2]=m.slice(1).map(Number);if(h1>23||h2>23||m1>59||m2>59)return null;
  const start=h1*60+m1,end=h2*60+m2;return start<end?{start,end}:null;
+}
+
+export function matchClassByName<T extends{name:string}>(classes:readonly T[],className:string|null|undefined):T|undefined{
+ if(!className)return undefined;
+ const key=className.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+ if(!key)return undefined;
+ return classes.find(c=>c.name.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi')===key);
 }
 

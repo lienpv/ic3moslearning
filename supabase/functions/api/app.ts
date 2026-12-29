@@ -21,6 +21,7 @@ import { registerTeacherExam } from './routes/teacherExam.ts';
 import { registerTeacherHealth } from './routes/teacherHealth.ts';
 import { registerTeacherAi } from './routes/teacherAi.ts';
 import { registerStudentAi } from './routes/studentAi.ts';
+import { registerSchools } from './routes/schools.ts';
 
 
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
@@ -61,6 +62,7 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerTeacherHealth(app,{db});
   registerTeacherAi(app,{db,config,fetchFn:formsFetch});
   registerStudentAi(app,{db});
+  registerSchools(app,{db});
 
 
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
@@ -72,7 +74,7 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
     if(error.message in rosterErrors)return c.json({error:rosterErrors[error.message]},409);
     if(error.message==='SESSION_OVERLAP')return c.json({error:'Buổi học trùng tiết với buổi khác trong cùng ngày.'},400);
     if(error.message==='BANK_HISTORY_SCOPE')return c.json({error:'Bộ đề có dữ liệu hoặc nhiệm vụ của lớp ngoài quyền quản lý. Hãy nhờ admin xử lý.'},403);
-    const bankErrors:Record<string,string>={BANK_HISTORY_CHANGED:'Lịch sử vừa thay đổi. Hãy tải lại thống kê và xác nhận lại.',BANK_TEST_HAS_HISTORY:'Bộ đề đã có lượt làm hoặc bài nộp nên không thể xóa, để giữ lịch sử học sinh.',BANK_NOT_EMPTY:'Mục này còn nội dung. Hãy chuyển hoặc xóa nội dung bên trong trước.',BANK_SCOPE_INHERITED:'Phạm vi đang kế thừa từ mục cha. Hãy thay đổi ở mục cha.',BANK_NAME_EXISTS:'Tên đã có trong mục này.'};
+    const bankErrors:Record<string,string>={SCHOOL_IN_USE:'Trường/Trung tâm đang có tài khoản, lớp học hoặc học liệu nên không thể xóa.',SCHOOL_NAME_EXISTS:'Tên hoặc mã trường/trung tâm đã tồn tại.',BANK_HISTORY_CHANGED:'Lịch sử vừa thay đổi. Hãy tải lại thống kê và xác nhận lại.',BANK_TEST_HAS_HISTORY:'Bộ đề đã có lượt làm hoặc bài nộp nên không thể xóa, để giữ lịch sử học sinh.',BANK_NOT_EMPTY:'Mục này còn nội dung. Hãy chuyển hoặc xóa nội dung bên trong trước.',BANK_SCOPE_INHERITED:'Phạm vi đang kế thừa từ mục cha. Hãy thay đổi ở mục cha.',BANK_NAME_EXISTS:'Tên đã có trong mục này.'};
     if(error.message in bankErrors)return c.json({error:bankErrors[error.message]},409);
     const examErrors:Record<string,{status:400|403|409|410;message:string}>={
      EXAM_LOCKED:{status:409,message:'Bài đang bị khóa. Hãy chờ đến thời gian cho phép hoặc nhờ thầy cô mở khóa.'},

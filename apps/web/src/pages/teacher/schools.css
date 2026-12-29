@@ -1,0 +1,152 @@
+.schools-page {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.schools-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid #e0e7f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.schools-search-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4a5a73;
+  flex: 1 1 220px;
+  min-width: 180px;
+  max-width: 340px;
+}
+
+.schools-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #7c8ca3;
+}
+
+.schools-search-box:focus-within {
+  border-color: #315ee8;
+  box-shadow: 0 0 0 2px #315ee81a;
+}
+
+.schools-search-box input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: #19283d;
+}
+
+.schools-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.schools-toolbar-actions button {
+  height: 40px;
+  border-radius: 8px;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.schools-table {
+  min-width: 720px;
+}
+
+.schools-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.schools-name-cell b {
+  color: #19283d;
+  font-size: 14.5px;
+}
+
+.schools-current-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #edf2ff;
+  color: #2850c8;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schools-scale-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.schools-delete-btn {
+  color: #b42318 !important;
+}
+
+.schools-delete-btn:hover:not(:disabled) {
+  background: #fef3f2 !important;
+}
+
+.schools-empty {
+  text-align: center !important;
+  color: #5a697e !important;
+  padding: 28px 16px !important;
+}
+
+.schools-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.schools-page .topic-editor-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: #19283d;
+  background: #fff;
+  resize: vertical;
+}
+
+@media (max-width: 600px) {
+  .schools-search-field {
+    max-width: none;
+  }
+  .schools-toolbar-actions {
+    width: 100%;
+  }
+  .schools-toolbar-actions button {
+    flex: 1;
+  }
+  .schools-form-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -15,7 +15,14 @@ export function useAutoClass(onError?:(message:string|null)=>void):string|null{
      apiFetch<TimetableResponse>('/api/teacher/timetable'),
      apiFetch<PeriodTimesResponse>('/api/teacher/period-times')
     ]);
-    if(active){setAutoClass(autoClassFor(timetable.versions,periods.times,new Date()));onError?.(null);}
+    if(active){
+     if(Array.isArray(timetable?.versions)&&Array.isArray(periods?.times)){
+      setAutoClass(autoClassFor(timetable.versions,periods.times,new Date()));
+     }else{
+      setAutoClass(null);
+     }
+     onError?.(null);
+    }
    }catch(error){
     if(active){setAutoClass(null);onError?.(error instanceof Error?error.message:'Chưa tải được thời khóa biểu để chọn lớp.');}
    }

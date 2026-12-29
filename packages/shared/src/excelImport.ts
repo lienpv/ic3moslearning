@@ -1,6 +1,7 @@
+import {parseBirthDate} from './students.ts';
 export interface WorkbookSheet {sheet:string;data:unknown[][]}
 export interface ImportClass {name:string;grade:number;note:string;row:number}
-export interface ImportStudent {className:string;externalId:string;sourceName:string;fullName:string;note:string;row:number}
+export interface ImportStudent {className:string;externalId:string;sourceName:string;fullName:string;birthDate?:string|null;note:string;row:number}
 export interface ImportTopic {externalId:string;grade:number;subject:string;title:string;formId:string;row:number}
 export interface ImportData {classes:ImportClass[];students:ImportStudent[];topics:ImportTopic[]}
 export interface ImportIssue {sheet:string;row:number;column:string;message:string}
@@ -70,6 +71,7 @@ export function parseImportWorkbook(value:unknown,options:ImportOptions={}):{dat
    continue;
   }
   const headers=(sheet.data[0]||[]).map(cell=>headerKey(clean(cell))),positions=IMPORT_HEADERS[sheetName].map(header=>headers.indexOf(headerKey(header)));
+  const birthDateCol=sheetName==='HocSinh'?headers.indexOf(headerKey('Ngày sinh')):-1;
   positions.forEach((position,index)=>{if(position<0)issue(sheetName,1,IMPORT_HEADERS[sheetName][index],'Thiếu cột trong file mẫu.');});
   if(positions.includes(-1))continue;
   for(let index=1;index<sheet.data.length;index++){
@@ -91,7 +93,17 @@ export function parseImportWorkbook(value:unknown,options:ImportOptions={}):{dat
     const key=className+'\0'+externalId;
     if(studentIds.has(key))issue(sheetName,row,'Mã học sinh','Mã học sinh trùng trong cùng lớp.');studentIds.add(key);
     if(note.length>1000)issue(sheetName,row,'Ghi chú','Ghi chú tối đa 1000 ký tự.');
-    data.students.push({className,externalId,sourceName,fullName:sourceName,note,row});
+    let birthDate:string|undefined;
+    if(birthDateCol>=0){
+     const rawBirth=original[birthDateCol];
+     const hasBirth=rawBirth instanceof Date||(typeof rawBirth==='string'&&rawBirth.trim()!=='')||typeof rawBirth==='number';
+     if(hasBirth){
+      const parsed=parseBirthDate(rawBirth);
+      if(!parsed)issue(sheetName,row,'Ngày sinh','Ngày sinh dạng dd/mm/yyyy hoặc yyyy-mm-dd.');
+      else birthDate=parsed;
+     }
+    }
+    data.students.push({className,externalId,sourceName,fullName:sourceName,...(birthDate?{birthDate}:{}),note,row});
    }else{
     const [externalId,,subject,title,link]=cells,khoi=grade(1);
     required(0,64);required(2,200);required(3,200);

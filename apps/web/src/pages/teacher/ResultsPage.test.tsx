@@ -26,3 +26,20 @@ it('remembers class and task filters per account',async()=>{
  expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('a');
  expect((screen.getByLabelText('Nhiệm vụ') as HTMLSelectElement).value).toBe('all');
 });
+it('auto-selects the class scheduled right now from timetable on ResultsPage',async()=>{
+ vi.useFakeTimers({shouldAdvanceTime:true});
+ vi.setSystemTime(new Date('2026-10-12T00:45:00Z'));
+ try{
+  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+   if(path==='/api/teacher/timetable')return Response.json({versions:[{name:'HK1',from:'2026-09-01',cells:{'1':['4.B','','','','','','',''],'2':[],'3':[],'4':[],'5':[]}}]});
+   if(path==='/api/teacher/period-times')return Response.json({times:['07h30-08h05','','','','','','','']});
+   return Response.json(path.includes('/results?')?{rows:[]}:path.includes('/count')?{count:0}:{classes:[]});
+  }));
+  const {waitFor}=await import('@testing-library/react');
+  render(<ResultsPage catalog={catalog}/>);
+  await waitFor(()=>expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b'));
+  expect(screen.getByText('Theo TKB')).toBeTruthy();
+ }finally{
+  vi.useRealTimers();
+ }
+});

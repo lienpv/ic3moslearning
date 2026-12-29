@@ -164,3 +164,25 @@ it('remembers selected class per account and falls back when a class is removed'
  await screen.findByText('Chưa có nhiệm vụ');
  expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c4a');
 });
+
+it('auto-selects the class scheduled right now from timetable and lets teacher override manually',async()=>{
+ vi.useFakeTimers({shouldAdvanceTime:true});
+ // Monday 2026-10-12 07:45 Vietnam time = 00:45 UTC
+ vi.setSystemTime(new Date('2026-10-12T00:45:00Z'));
+ try{
+  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+   if(path==='/api/teacher/timetable')return Response.json({versions:[{name:'HK1',from:'2026-09-01',cells:{'1':['5.A','','','','','','',''],'2':[],'3':[],'4':[],'5':[]}}]});
+   if(path==='/api/teacher/period-times')return Response.json({times:['07h30-08h05','','','','','','','']});
+   return Response.json({tasks:[]});
+  }));
+  render(<AssignmentsPage catalog={multiGradeCatalog}/>);
+  await waitFor(()=>expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c5a'));
+  expect(screen.getByText('Theo TKB')).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText('Lọc theo lớp giao bài'),{target:{value:'c4b'}});
+  expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c4b');
+  expect(screen.queryByText('Theo TKB')).toBeNull();
+ }finally{
+  vi.useRealTimers();
+ }
+});

@@ -98,16 +98,20 @@ input.tt-cell-input::-webkit-calendar-picker-indicator{display:none!important}
 
 .regular-save{display:flex;justify-content:flex-end}
 .regular-period-times>p{margin:0;color:#5a6b84;font-size:15px}
-.period-times-grid{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:12px}
-.period-times-grid label{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #e0e7ef;border-radius:9px;font-size:15px}
-.period-times-grid label span{width:32px;font-weight:700}
-.period-times-grid input{min-width:0;width:100%}
+.period-session-group{display:grid;gap:10px}
+.period-session-title{margin:0;font-size:14px;font-weight:700;color:#315ee8;letter-spacing:.01em}
+.period-times-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.period-times-grid label{display:grid;gap:6px;padding:10px 12px;border:1px solid #e0e7f0;border-radius:10px;background:#f8fafd;font-size:13.5px;color:#4a5a73}
+.period-times-grid label span{font-weight:700;color:#19283d;width:auto}
+.period-times-grid input{min-width:0;width:100%;height:38px;min-height:38px;padding:0 10px;font-size:14px;border-color:#dbe3ed;font-variant-numeric:tabular-nums}
+.period-times-actions{display:flex;justify-content:flex-end}
 
 @media(max-width:960px){
  .attendance-layout{grid-template-columns:1fr}
  .attendance-editor{position:static}
  .timetable-layout{grid-template-columns:1fr}
  .tt-editor-tools{margin-left:0}
+ .period-times-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:600px){
  .regular-toolbar{align-items:stretch}

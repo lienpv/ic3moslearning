@@ -40,6 +40,19 @@
   min-width: 0;
 }
 
+.auto-class-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #edf2ff;
+  color: #2850c8;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
 .results-field input[type=date],
 .results-field select {
   font: inherit;
