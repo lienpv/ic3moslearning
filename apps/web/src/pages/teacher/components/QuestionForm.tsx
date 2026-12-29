@@ -1,5 +1,5 @@
 import {useState,useRef,useEffect,type ClipboardEvent,type KeyboardEvent} from 'react';
-import {Plus,X,Check} from 'lucide-react';
+import {Plus,X,Check,ArrowLeftRight} from 'lucide-react';
 import type {QuestionDraft,TeacherQuestion} from '../../../lib/teacherContentClient';
 import {editableQuestionIssue} from '../../../lib/teacherContentClient';
 import {isValidHotRegion,type HotRegion} from '../../../../../../packages/shared/src';
@@ -196,7 +196,43 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
     <div className="qf-editor-side-controls">
      <ImageUpload compact label="Ảnh câu hỏi" path={image} disabled={locked} readOnly={readOnly} onBusyChange={value=>uploadBusy('question',value)} onChange={path=>{changed();setImage(path);}}/>
      <label className="qf-type-select"><span>Loại câu hỏi</span>
-      <select aria-label="Loại câu hỏi" value={qtype} onChange={event=>{changed();const type=event.target.value as QuestionDraft['qtype'];setType(type);if(type==='mc')setAnswer(previous=>previous.slice(0,1));}}>
+      <select aria-label="Loại câu hỏi" value={qtype} onChange={event=>{
+       changed();
+       const type=event.target.value as QuestionDraft['qtype'];
+       if(qtype==='grid'&&type==='match'){
+        if(rows.some(r=>r.text.trim()||r.correctIndex>=0)){
+         const converted:MatchPair[]=rows.slice(0,8).map(row=>({
+          left:row.text,
+          right:row.correctIndex>=0?(options[row.correctIndex]?.text||''):'',
+          points:row.points||'1'
+         }));
+         while(converted.length<2)converted.push({left:'',right:'',points:'1'});
+         setMatchPairs(converted);
+        }else if(options.some(o=>o.text.trim())){
+         const converted:MatchPair[]=options.slice(0,8).map(opt=>({left:'',right:opt.text,points:'1'}));
+         while(converted.length<2)converted.push({left:'',right:'',points:'1'});
+         setMatchPairs(converted);
+        }
+       }else if(qtype==='match'&&type==='grid'){
+        if(matchPairs.some(p=>p.left.trim()||p.right.trim())){
+         const uniqueRights:string[]=[];
+         for(const pair of matchPairs){
+          const rightText=pair.right.trim();
+          if(rightText&&!uniqueRights.includes(rightText))uniqueRights.push(rightText);
+         }
+         const nextOptions=uniqueRights.map(text=>({text,image:null as string|null}));
+         while(nextOptions.length<2)nextOptions.push({text:'',image:null});
+         setOptions(nextOptions.slice(0,8));
+         setRows(matchPairs.map(pair=>({
+          text:pair.left,
+          correctIndex:nextOptions.slice(0,8).findIndex(o=>o.text.trim()!==''&&o.text.trim()===pair.right.trim()),
+          points:pair.points||'1'
+         })));
+        }
+       }
+       setType(type);
+       if(type==='mc')setAnswer(previous=>previous.slice(0,1));
+      }}>
        <option value="mc">Một đáp án</option>
        <option value="cb">Nhiều đáp án</option>
        <option value="grid">Câu bảng</option>
@@ -222,7 +258,10 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
       {!readOnly&&<Button type="button" size="sm" variant="ghost" className="qf-icon-btn" aria-label={'Xóa cặp '+(index+1)} title={'Xóa cặp '+(index+1)} disabled={matchPairs.length<=2} onClick={()=>{changed();setMatchPairs(prev=>prev.filter((_,i)=>i!==index));}}><X size={16}/></Button>}
      </div>)}
     </div>
-    {!readOnly&&<Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" disabled={matchPairs.length>=8} onClick={()=>{changed();setMatchPairs(prev=>[...prev,{left:'',right:'',points:'1'}]);}}><Plus size={16}/>Thêm cặp ghép</Button>}
+    {!readOnly&&<div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
+     <Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" disabled={matchPairs.length>=8} onClick={()=>{changed();setMatchPairs(prev=>[...prev,{left:'',right:'',points:'1'}]);}}><Plus size={16}/>Thêm cặp ghép</Button>
+     <Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" onClick={()=>{changed();setMatchPairs(prev=>prev.map(p=>({...p,left:p.right,right:p.left})));}}><ArrowLeftRight size={15}/>Đảo vế trái ↔ phải</Button>
+    </div>}
    </section>:qtype!=='grid'?<section className="qf-options-section">
     {!readOnly&&<p className="qf-helper-text">Bấm vào ô tròn/vuông bên trái để đánh dấu đáp án đúng. Nhấn Enter ở ô lựa chọn để thêm nhanh.</p>}
     <div className="qf-options-list">

@@ -133,3 +133,80 @@ it('creates a match question with paired items and rejects duplicate right-side 
   ]
  });
 });
+
+it('converts a grid question to match pairs, supports swapping sides, and saves as match',async()=>{
+ const save=vi.fn(async(_draft:any,_id:string)=>{});
+ const gridInitial={
+  id:'q-grid-1',
+  qtype:'grid' as const,
+  required:true,
+  body:'Ghép hoạt động với mục đích',
+  image:null,
+  options:[{text:'Giải trí',image:null},{text:'Giao tiếp',image:null},{text:'Thông tin',image:null}],
+  rows:[
+   {text:'Xem video hài',correct:'Giải trí',points:2},
+   {text:'Gửi email',correct:'Giao tiếp',points:1},
+   {text:'Google Scholar',correct:'Thông tin',points:3}
+  ],
+  answer:[],
+  points:6,
+  position:0
+ };
+ render(<QuestionForm inline initial={gridInitial} onSave={save} onClose={()=>{}}/>);
+ fireEvent.change(screen.getByLabelText('Loại câu hỏi'),{target:{value:'match'}});
+
+ expect((screen.getByLabelText('Vế trái cặp 1') as HTMLInputElement).value).toBe('Xem video hài');
+ expect((screen.getByLabelText('Vế phải cặp 1') as HTMLInputElement).value).toBe('Giải trí');
+ expect((screen.getByLabelText('Điểm cặp 1') as HTMLInputElement).value).toBe('2');
+ expect((screen.getByLabelText('Vế trái cặp 2') as HTMLInputElement).value).toBe('Gửi email');
+ expect((screen.getByLabelText('Vế phải cặp 2') as HTMLInputElement).value).toBe('Giao tiếp');
+ expect((screen.getByLabelText('Vế trái cặp 3') as HTMLInputElement).value).toBe('Google Scholar');
+ expect((screen.getByLabelText('Vế phải cặp 3') as HTMLInputElement).value).toBe('Thông tin');
+ expect((screen.getByLabelText('Điểm cặp 3') as HTMLInputElement).value).toBe('3');
+
+ fireEvent.click(screen.getByRole('button',{name:'Đảo vế trái ↔ phải'}));
+ expect((screen.getByLabelText('Vế trái cặp 1') as HTMLInputElement).value).toBe('Giải trí');
+ expect((screen.getByLabelText('Vế phải cặp 1') as HTMLInputElement).value).toBe('Xem video hài');
+
+ fireEvent.click(screen.getByRole('button',{name:'Lưu câu hỏi'}));
+ await waitFor(()=>expect(save).toHaveBeenCalledTimes(1));
+ expect(save.mock.calls[0][0]).toMatchObject({
+  qtype:'match',
+  points:6,
+  answer:[],
+  options:[{text:'Xem video hài',image:null},{text:'Gửi email',image:null},{text:'Google Scholar',image:null}],
+  rows:[
+   {text:'Giải trí',correct:'Xem video hài',points:2},
+   {text:'Giao tiếp',correct:'Gửi email',points:1},
+   {text:'Thông tin',correct:'Google Scholar',points:3}
+  ]
+ });
+});
+
+it('converts a match question back to grid preserving rows, columns, and correct answers',()=>{
+ const matchInitial={
+  id:'q-match-1',
+  qtype:'match' as const,
+  required:true,
+  body:'Ghép hoạt động với mục đích',
+  image:null,
+  options:[{text:'Giải trí',image:null},{text:'Giao tiếp',image:null}],
+  rows:[
+   {text:'Xem video hài',correct:'Giải trí',points:2},
+   {text:'Gửi email',correct:'Giao tiếp',points:1}
+  ],
+  answer:[],
+  points:3,
+  position:0
+ };
+ render(<QuestionForm inline initial={matchInitial} onSave={async()=>{}} onClose={()=>{}}/>);
+ fireEvent.change(screen.getByLabelText('Loại câu hỏi'),{target:{value:'grid'}});
+
+ expect((screen.getByLabelText('Nội dung dòng 1') as HTMLInputElement).value).toBe('Xem video hài');
+ expect((screen.getByLabelText('Nội dung dòng 2') as HTMLInputElement).value).toBe('Gửi email');
+ expect((screen.getByLabelText('Nội dung lựa chọn 1') as HTMLInputElement).value).toBe('Giải trí');
+ expect((screen.getByLabelText('Nội dung lựa chọn 2') as HTMLInputElement).value).toBe('Giao tiếp');
+ expect((screen.getByLabelText('Đáp án đúng dòng 1 cột 1') as HTMLInputElement).checked).toBe(true);
+ expect((screen.getByLabelText('Đáp án đúng dòng 2 cột 2') as HTMLInputElement).checked).toBe(true);
+ expect((screen.getByLabelText('Điểm dòng 1') as HTMLInputElement).value).toBe('2');
+});
