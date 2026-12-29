@@ -102,3 +102,34 @@ it.each([{qtype:'unknown'},{options:{broken:true}},{answer:[7]}])('rejects unsaf
  expect(screen.queryByRole('button',{name:'Lưu câu hỏi'})).toBeNull();
  expect(save).not.toHaveBeenCalled();
 });
+
+it('creates a match question with paired items and rejects duplicate right-side pieces',async()=>{
+ const save=vi.fn(async(_draft:any,_id:string)=>{});
+ render(<QuestionForm inline questionNumber={5} onSave={save} onClose={()=>{}}/>);
+ fireEvent.change(screen.getByLabelText('Câu hỏi'),{target:{value:'Em hãy ghép nối hoạt động với mục đích.'}});
+ fireEvent.change(screen.getByLabelText('Loại câu hỏi'),{target:{value:'match'}});
+ fireEvent.change(screen.getByLabelText('Vế trái cặp 1'),{target:{value:'Xem video hài'}});
+ fireEvent.change(screen.getByLabelText('Vế phải cặp 1'),{target:{value:'Giải trí'}});
+ fireEvent.change(screen.getByLabelText('Vế trái cặp 2'),{target:{value:'Gửi email'}});
+ fireEvent.change(screen.getByLabelText('Vế phải cặp 2'),{target:{value:'Giải trí'}});
+ fireEvent.change(screen.getByLabelText('Vế trái cặp 3'),{target:{value:'Tìm tài liệu'}});
+ fireEvent.change(screen.getByLabelText('Vế phải cặp 3'),{target:{value:'Thông tin'}});
+ fireEvent.click(screen.getByRole('button',{name:'Lưu câu hỏi'}));
+ expect(await screen.findByRole('alert')).toHaveProperty('textContent','Nội dung các mảnh ghép bên phải không được trùng nhau.');
+ expect(save).not.toHaveBeenCalled();
+
+ fireEvent.change(screen.getByLabelText('Vế phải cặp 2'),{target:{value:'Giao tiếp'}});
+ fireEvent.click(screen.getByRole('button',{name:'Lưu câu hỏi'}));
+ await waitFor(()=>expect(save).toHaveBeenCalledTimes(1));
+ expect(save.mock.calls[0][0]).toMatchObject({
+  qtype:'match',
+  points:3,
+  answer:[],
+  options:[{text:'Giải trí',image:null},{text:'Giao tiếp',image:null},{text:'Thông tin',image:null}],
+  rows:[
+   {text:'Xem video hài',correct:'Giải trí',points:1},
+   {text:'Gửi email',correct:'Giao tiếp',points:1},
+   {text:'Tìm tài liệu',correct:'Thông tin',points:1}
+  ]
+ });
+});

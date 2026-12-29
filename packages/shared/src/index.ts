@@ -26,7 +26,7 @@ export function isValidDot(value: unknown): value is Dot {
 }
 
 export interface AnswerQuestion {
-  id: string; qtype: 'mc' | 'cb' | 'grid' | 'hot'; required?: boolean;
+  id: string; qtype: 'mc' | 'cb' | 'grid' | 'hot' | 'match'; required?: boolean;
   options: readonly { text: string }[]; rows: readonly { text: string }[] | null;
 }
 export type AnswerState = 'blank' | 'partial' | 'complete' | 'invalid';
@@ -43,8 +43,12 @@ export function inspectStudentAnswer(question: AnswerQuestion, answer: unknown):
   const values = Array.from(answer) as unknown[];
   if (!values.every(value => typeof value === 'number' && Number.isInteger(value))) return 'invalid';
   const indices = values as number[];
-  if (question.qtype === 'grid') {
+  if (question.qtype === 'grid' || question.qtype === 'match') {
     if (!question.rows?.length || indices.length !== question.rows.length || indices.some(value => value < -1 || value >= question.options.length)) return 'invalid';
+    if (question.qtype === 'match') {
+      const used = indices.filter(value => value >= 0);
+      if (new Set(used).size !== used.length) return 'invalid';
+    }
     return indices.every(value => value === -1) ? 'blank' : indices.some(value => value === -1) ? 'partial' : 'complete';
   }
   if (question.qtype !== 'mc' && question.qtype !== 'cb') return 'invalid';

@@ -6,7 +6,7 @@ export interface GeminiPart {
 }
 
 export interface PromptQuestion {
-  qtype: 'mc' | 'cb' | 'grid' | 'hot';
+  qtype: 'mc' | 'cb' | 'grid' | 'hot' | 'match';
   body: string;
   image: string | null;
   options: { text: string; image?: string | null }[];
@@ -44,6 +44,13 @@ export async function buildParts(
     const r = q.answer as HotRegion;
     lines.push('Loại câu hỏi: Bấm vào hình.');
     lines.push(`Vùng đáp án đúng (phần trăm ảnh): x=${r.x}%, y=${r.y}%, rộng=${r.w}%, cao=${r.h}%.`);
+  } else if (q.qtype === 'match') {
+    lines.push('Loại câu hỏi: Ghép nối (kéo ghép 2 cột thành cặp đúng).');
+    lines.push('Các cặp ghép đúng:');
+    for (const row of q.rows || []) {
+      if (!row.correct) continue;
+      lines.push(`- ${row.text} → ${row.correct}`);
+    }
   } else if (q.qtype === 'grid') {
     lines.push('Loại câu hỏi: Nối/chọn bảng.');
     lines.push('Các cột: ' + q.options.map(o => o.text).join(' | '));

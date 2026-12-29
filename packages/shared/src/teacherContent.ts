@@ -1,5 +1,5 @@
 export type TopicKind = 'shared' | 'teacher';
-export type QuestionType = 'mc' | 'cb' | 'grid' | 'hot';
+export type QuestionType = 'mc' | 'cb' | 'grid' | 'hot' | 'match';
 
 export interface QuestionOption { text: string; image?: string | null }
 export interface GridAnswerRow { text: string; correct: string; points: number }

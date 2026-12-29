@@ -19,6 +19,7 @@ interface Props{
  onClose:(reload?:boolean)=>void;
 }
 interface FormRow{text:string;correctIndex:number;points:string}
+interface MatchPair{left:string;right:string;points:string}
 
 export default function QuestionForm(props:Props){
  const issue=props.initial?editableQuestionIssue(props.initial):null;
@@ -41,6 +42,7 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
  const [hotRegion,setHotRegion]=useState<HotRegion|null>(initial&&isValidHotRegion(initial.answer)?initial.answer:null);
  const [points,setPoints]=useState(String(initial?.points??1));
  const [rows,setRows]=useState<FormRow[]>(initial?.rows?.map(row=>({text:row.text,correctIndex:initial.options.findIndex(option=>option.text===row.correct),points:String(row.points)}))||[{text:'',correctIndex:-1,points:'1'}]);
+ const [matchPairs,setMatchPairs]=useState<MatchPair[]>(()=>initial?.qtype==='match'&&initial.rows?.length?initial.rows.map(row=>({left:row.text,right:row.correct,points:String(row.points)})):[{left:'',right:'',points:'1'},{left:'',right:'',points:'1'},{left:'',right:'',points:'1'}]);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[uploads,setUploads]=useState<Record<string,boolean>>({}),[uncertain,setUncertain]=useState(false);
  const [pasteNotice,setPasteNotice]=useState('');
  const pending=useRef<{input:QuestionDraft;requestId:string}|null>(null),sending=useRef(false);
@@ -76,6 +78,16 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
     options:[],answer:hotRegion??[],rows:null,points:Number(points)
    };
   }
+  if(qtype==='match'){
+   const normalized=matchPairs.map(pair=>({left:pair.left.trim(),right:pair.right.trim(),points:Number(pair.points)}));
+   return{
+    qtype:'match',required,body:body.trim(),image,
+    options:normalized.map(pair=>({text:pair.right,image:null})),
+    rows:normalized.map(pair=>({text:pair.left,correct:pair.right,points:pair.points})),
+    answer:[],
+    points:normalized.reduce((sum,pair)=>sum+(Number.isFinite(pair.points)?pair.points:0),0)
+   };
+  }
   return{
    qtype,required,body:body.trim(),image,
    options:options.map(option=>({...option,text:option.text.trim()})),
@@ -90,6 +102,17 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
    if(!input.image)return 'Câu bấm vào hình cần tải lên một ảnh hợp lệ.';
    if(!isValidHotRegion(input.answer))return 'Hãy kéo chuột trên ảnh để khoanh một vùng đáp án đúng hợp lệ.';
    if(!Number.isFinite(input.points)||input.points<=0)return 'Điểm câu hỏi phải lớn hơn 0.';
+   return '';
+  }
+  if(input.qtype==='match'){
+   const pairs=input.rows||[];
+   if(pairs.length<2||pairs.length>8)return 'Câu ghép nối cần từ 2 đến 8 cặp ghép.';
+   for(const [i,pair] of pairs.entries()){
+    if(!pair.text||!pair.correct)return 'Nhập đầy đủ vế trái và vế phải cho cặp '+(i+1)+'.';
+    if(!Number.isFinite(pair.points)||pair.points<=0)return 'Điểm cặp '+(i+1)+' phải lớn hơn 0.';
+   }
+   if(new Set(pairs.map(p=>p.text)).size!==pairs.length)return 'Nội dung các mục bên trái không được trùng nhau.';
+   if(new Set(pairs.map(p=>p.correct)).size!==pairs.length)return 'Nội dung các mảnh ghép bên phải không được trùng nhau.';
    return '';
   }
   if(input.options.length<2||input.options.length>8||input.options.some(option=>!option.text))return 'Nhập đầy đủ từ 2 đến 8 lựa chọn.';
@@ -160,6 +183,7 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
   }
  }
  const gridTotalPoints=rows.reduce((sum,row)=>{const n=Number(row.points);return sum+(Number.isFinite(n)&&n>0?n:0);},0);
+ const matchTotalPoints=matchPairs.reduce((sum,pair)=>{const n=Number(pair.points);return sum+(Number.isFinite(n)&&n>0?n:0);},0);
  const formBody=<form className="question-form qf-form" onSubmit={event=>{event.preventDefault();void save();}}>
   <fieldset disabled={locked}>
    <div className="qf-editor-top">
@@ -176,6 +200,7 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
        <option value="mc">Một đáp án</option>
        <option value="cb">Nhiều đáp án</option>
        <option value="grid">Câu bảng</option>
+       <option value="match">Ghép nối</option>
        <option value="hot">Bấm vào hình</option>
       </select>
      </label>
@@ -185,6 +210,19 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
 
    {qtype==='hot'?<section className="qf-hot-section">
     {image?<RegionEditor image={image} value={hotRegion} disabled={locked} readOnly={readOnly} onChange={next=>{changed();setHotRegion(next);}}/>:<p className="qf-helper-text">Hãy bấm biểu tượng ảnh ở góc phải (hoặc dán ảnh bằng Ctrl+V) để tải ảnh cho câu bấm hình.</p>}
+   </section>:qtype==='match'?<section className="qf-match-section">
+    {!readOnly&&<p className="qf-helper-text">Nhập từng cặp ghép đúng (Vế trái cố định ↔ Mảnh ghép bên phải). Khi học sinh làm bài, các mảnh ghép bên phải sẽ tự động xáo trộn.</p>}
+    <div className="qf-match-list">
+     {matchPairs.map((pair,index)=><div className="qf-match-edit-row" key={index}>
+      <span className="qf-grid-idx">{index+1}.</span>
+      <input aria-label={'Vế trái cặp '+(index+1)} placeholder={'Vế trái '+(index+1)} value={pair.left} onChange={event=>{changed();setMatchPairs(prev=>prev.map((p,i)=>i===index?{...p,left:event.target.value}:p));}}/>
+      <span className="qf-match-arrow" aria-hidden="true">↔</span>
+      <input aria-label={'Vế phải cặp '+(index+1)} placeholder={'Mảnh ghép '+(index+1)} value={pair.right} onChange={event=>{changed();setMatchPairs(prev=>prev.map((p,i)=>i===index?{...p,right:event.target.value}:p));}}/>
+      <input type="number" aria-label={'Điểm cặp '+(index+1)} min="0" step="any" value={pair.points} onChange={event=>{changed();setMatchPairs(prev=>prev.map((p,i)=>i===index?{...p,points:event.target.value}:p));}}/>
+      {!readOnly&&<Button type="button" size="sm" variant="ghost" className="qf-icon-btn" aria-label={'Xóa cặp '+(index+1)} title={'Xóa cặp '+(index+1)} disabled={matchPairs.length<=2} onClick={()=>{changed();setMatchPairs(prev=>prev.filter((_,i)=>i!==index));}}><X size={16}/></Button>}
+     </div>)}
+    </div>
+    {!readOnly&&<Button type="button" variant="outline" size="sm" className="qf-add-inline-btn" disabled={matchPairs.length>=8} onClick={()=>{changed();setMatchPairs(prev=>[...prev,{left:'',right:'',points:'1'}]);}}><Plus size={16}/>Thêm cặp ghép</Button>}
    </section>:qtype!=='grid'?<section className="qf-options-section">
     {!readOnly&&<p className="qf-helper-text">Bấm vào ô tròn/vuông bên trái để đánh dấu đáp án đúng. Nhấn Enter ở ô lựa chọn để thêm nhanh.</p>}
     <div className="qf-options-list">
@@ -242,7 +280,7 @@ function EditableQuestionForm({initial,readOnly=false,inline=false,questionNumbe
   {error&&<p role="alert" className="form-error">{error}</p>}
   <footer className="qf-card-footer">
    <div className="qf-footer-points">
-    {qtype!=='grid'?<label className="qf-points-field">Điểm câu hỏi<input type="number" aria-label="Điểm câu hỏi" min="0" step="any" disabled={locked} value={points} onChange={event=>{changed();setPoints(event.target.value);}}/></label>:<span className="qf-grid-total">Tổng điểm: <b>{gridTotalPoints}</b></span>}
+    {qtype==='grid'?<span className="qf-grid-total">Tổng điểm: <b>{gridTotalPoints}</b></span>:qtype==='match'?<span className="qf-grid-total">Tổng điểm: <b>{matchTotalPoints}</b></span>:<label className="qf-points-field">Điểm câu hỏi<input type="number" aria-label="Điểm câu hỏi" min="0" step="any" disabled={locked} value={points} onChange={event=>{changed();setPoints(event.target.value);}}/></label>}
    </div>
    <div className="qf-footer-right">
     <label className="qf-switch">

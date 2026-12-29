@@ -44,7 +44,7 @@ function publicQuestions(snapshot: Snapshot, aiIds?: Set<string>): PublicQuizQue
     required: q.required,
     image: q.image,
     options: q.qtype === 'hot' ? [] : q.options.map((o, i) => ({ i, text: o.text, image: ((o as { image?: string | null }).image ?? null) })),
-    rows: q.qtype === 'grid' ? (q.rows?.map((row, i) => ({ i, text: row.text })) ?? null) : null,
+    rows: (q.qtype === 'grid' || q.qtype === 'match') ? (q.rows?.map((row, i) => ({ i, text: row.text })) ?? null) : null,
     ...(aiIds ? { ai: aiIds.has(q.id) } : {})
   }));
 }
@@ -103,12 +103,13 @@ export function registerStudentQuiz(app: Hono, { db }: { db: ApiDb; config: ApiC
       }
       const selected = Array.isArray(value.answers[q.id]) ? value.answers[q.id] as number[] : [];
       const rawMax = q.rows?.reduce((total, row) => total + row.points, 0) || 0;
+      const isRowBased = q.qtype === 'grid' || q.qtype === 'match';
       return {
         questionId: q.id,
-        correct: q.qtype === 'grid' ? [] : [...(q.answer as number[])],
+        correct: isRowBased ? [] : [...(q.answer as number[])],
         earned1000: mark.earned1000,
         max1000: mark.max1000,
-        rows: q.qtype === 'grid' ? (q.rows || []).map((row, i) => {
+        rows: isRowBased ? (q.rows || []).map((row, i) => {
           const index = q.options.findIndex(option => option.text === row.correct);
           const max = rawMax > 0 ? Math.round(row.points / rawMax * mark.max1000 * 10) / 10 : 0;
           return { i, correct: index < 0 ? null : index, earned1000: index >= 0 && selected[i] === index ? max : 0, max1000: max };

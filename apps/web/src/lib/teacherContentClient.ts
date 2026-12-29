@@ -3,7 +3,7 @@ import { isValidHotRegion, type HotRegion } from '../../../../packages/shared/sr
 import { apiFetch, ApiError } from './api';
 
 export interface QuestionDraft {
-  qtype: 'mc' | 'cb' | 'grid' | 'hot';
+  qtype: 'mc' | 'cb' | 'grid' | 'hot' | 'match';
   required: boolean;
   body: string;
   image: string | null;
@@ -23,7 +23,7 @@ const image = (value: unknown) => value === undefined || value === null || typeo
 
 export function editableQuestionIssue(value: unknown): string | null {
   if (!record(value)) return 'Dữ liệu câu hỏi chưa hợp lệ, chưa thể soạn.';
-  if (!['mc', 'cb', 'grid', 'hot'].includes(value.qtype)) return 'Dạng câu hỏi này chưa được hỗ trợ soạn.';
+  if (!['mc', 'cb', 'grid', 'hot', 'match'].includes(value.qtype)) return 'Dạng câu hỏi này chưa được hỗ trợ soạn.';
   if (typeof value.body !== 'string' || value.required !== undefined && typeof value.required !== 'boolean' || typeof value.points !== 'number' || !Number.isFinite(value.points) || value.points < 0 || !image(value.image)) {
     return 'Thông tin câu hỏi chưa hợp lệ, chưa thể soạn.';
   }
@@ -41,7 +41,7 @@ export function editableQuestionIssue(value: unknown): string | null {
   if (!Array.isArray(answer) || answer.some((index: unknown) => !Number.isInteger(index) || (index as number) < 0 || (index as number) >= value.options.length) || new Set(answer).size !== answer.length) {
     return 'Chỉ số đáp án chưa hợp lệ, chưa thể soạn.';
   }
-  if (value.qtype === 'grid' && value.rows != null && (!Array.isArray(value.rows) || value.rows.some((row: unknown) => !record(row) || typeof row.text !== 'string' || row.correct != null && typeof row.correct !== 'string' || typeof row.points !== 'number' || !Number.isFinite(row.points) || row.points < 0))) {
+  if ((value.qtype === 'grid' || value.qtype === 'match') && value.rows != null && (!Array.isArray(value.rows) || value.rows.some((row: unknown) => !record(row) || typeof row.text !== 'string' || row.correct != null && typeof row.correct !== 'string' || typeof row.points !== 'number' || !Number.isFinite(row.points) || row.points < 0))) {
     return 'Dữ liệu dòng chưa hợp lệ, chưa thể soạn.';
   }
   return null;
@@ -84,7 +84,7 @@ export async function loadQuestionContext(id: string): Promise<QuestionContext> 
       qtype: raw.qtype,
       image: raw.image ?? null,
       options: raw.options.map((option: any) => ({ text: option.text, image: option.image ?? null })),
-      rows: raw.qtype === 'grid' && Array.isArray(raw.rows) ? raw.rows.map((row: any) => ({ text: row.text, correct: row.correct ?? '', points: row.points })) : null,
+      rows: (raw.qtype === 'grid' || raw.qtype === 'match') && Array.isArray(raw.rows) ? raw.rows.map((row: any) => ({ text: row.text, correct: row.correct ?? '', points: row.points })) : null,
       answer: [...(raw.answer ?? [])]
     };
   });
@@ -93,7 +93,7 @@ export async function loadQuestionContext(id: string): Promise<QuestionContext> 
 
 export function questionTypeLabel(question: TeacherQuestionRow) {
   const type = question.qtype === 'unsupported' ? question.originalType : question.qtype;
-  return type === 'mc' ? 'Một đáp án' : type === 'cb' ? 'Nhiều đáp án' : type === 'grid' ? 'Câu bảng' : type === 'hot' ? 'Câu bấm hình' : 'Dạng câu hỏi khác';
+  return type === 'mc' ? 'Một đáp án' : type === 'cb' ? 'Nhiều đáp án' : type === 'grid' ? 'Câu bảng' : type === 'match' ? 'Ghép nối' : type === 'hot' ? 'Câu bấm hình' : 'Dạng câu hỏi khác';
 }
 
 export async function subjectMemberVersions(grade: number, subject: string): Promise<Record<string, number>> {

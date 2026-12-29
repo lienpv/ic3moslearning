@@ -12,6 +12,7 @@ import {useConfirmDialog} from './ConfirmationDialog';
 import ResultTaskReport from './ResultTaskReport';
 import PrivateQuizImage from './PrivateQuizImage';
 import QuestionHot from './components/QuestionHot';
+import QuestionMatch from './components/QuestionMatch';
 import AiBox from './components/AiBox';
 import ExamOverlay from '../../components/ExamOverlay';
 import {examClient} from '../../lib/examClient';
@@ -61,7 +62,7 @@ export default function QuizPage({client,topicId,machine,onClose,onFresh,onReaut
    <div className="study-question-meta"><span>Câu hỏi {position+1}/{questions.length}</span><button aria-label="Đánh dấu câu này" aria-pressed={entry.flags.includes(q.id)} onClick={()=>client.flag(topicId,q.id)}><Bookmark size={22} fill={entry.flags.includes(q.id)?'#d9262c':'none'}/></button></div>
    {client.error&&<p className="study-notice" role="status">{client.error}</p>}{error&&<p role="alert" className="form-error">{error}</p>}
    <div className="study-question-content"><h1>{q.body}</h1>{q.image&&q.qtype!=='hot'&&<button className="study-image" onClick={()=>setZoom(q.image)}><PrivateQuizImage client={client}versionId={attempt.versionId}path={q.image}alt="Ảnh câu hỏi; nhấn để phóng to"className=""/></button>}
-    <fieldset disabled={locked||busy}><legend className="study-sr-only">{q.body}</legend>{q.qtype==='hot'&&q.image?<QuestionHot client={client} versionId={attempt.versionId} image={q.image} dots={hotDots} disabled={locked||busy} onChange={dots=>choose(dots)}/>:q.qtype==='grid'?<div className="study-grid-rows">{q.rows?.map(row=><div key={q.id+'/'+row.i}className="study-grid-row"><QuizSelect label={row.text} value={selected[row.i]??-1} options={choices} disabled={locked||busy}
+    <fieldset disabled={locked||busy}><legend className="study-sr-only">{q.body}</legend>{q.qtype==='hot'&&q.image?<QuestionHot client={client} versionId={attempt.versionId} image={q.image} dots={hotDots} disabled={locked||busy} onChange={dots=>choose(dots)}/>:q.qtype==='match'?<QuestionMatch rows={q.rows||[]} choices={choices} selected={selected} disabled={locked||busy} onChange={next=>choose(next)}/>:q.qtype==='grid'?<div className="study-grid-rows">{q.rows?.map(row=><div key={q.id+'/'+row.i}className="study-grid-row"><QuizSelect label={row.text} value={selected[row.i]??-1} options={choices} disabled={locked||busy}
  onChange={value=>{const next=q.rows!.map(r=>selected[r.i]??-1);next[row.i]=value;choose(next);}}/><span>{row.text}</span></div>)}</div>:<div className="study-choices">{choices.map(o=><label key={o.i} className={selected.includes(o.i)?'selected':''}><input type={q.qtype==='cb'?'checkbox':'radio'} name={q.id} checked={selected.includes(o.i)} onChange={()=>choose(q.qtype==='mc'?[o.i]:(selected.includes(o.i)?selected.filter(i=>i!==o.i):[...selected,o.i]).sort((a,b)=>a-b))}/><span>{o.text}{o.image&&<button type="button" className="study-image" aria-label={'Phóng to ảnh '+o.text} onClick={e=>{e.preventDefault();setZoom(o.image);}}><PrivateQuizImage client={client}versionId={attempt.versionId}path={o.image}alt={'Ảnh '+o.text}className=""/></button>}</span></label>)}</div>}</fieldset>
     <AiBox questionId={q.id} attemptId={attempt.attemptId} available={q.ai===true} allowed={aiAllowed}/>
    </div>

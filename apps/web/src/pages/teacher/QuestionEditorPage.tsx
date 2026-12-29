@@ -252,6 +252,13 @@ export default function QuestionEditorPage({topic,onChanged}:Props){
             {isCorrect&&<span className="qf-correct-pill">Đúng</span>}
            </li>;
           })}
+         </ul>:question.qtype==='match'&&question.rows?<ul className="qf-match-preview-list">
+          {question.rows.map((row,i)=><li key={i} className="qf-match-preview-row">
+           <span className="qf-match-piece is-left">{row.text}</span>
+           <span className="qf-match-arrow" aria-hidden="true">↔</span>
+           <span className="qf-match-piece is-right">{row.correct}</span>
+           <span className="qf-match-points">{formatPoints(row.points)} điểm</span>
+          </li>)}
          </ul>:question.qtype==='grid'&&question.rows?<div className="qf-grid-matrix-wrap">
           <table className="qf-grid-matrix is-preview">
            <thead><tr><th>Dòng</th>{question.options.map((opt,j)=><th key={j}>{opt.text}</th>)}<th className="qf-grid-points-col">Điểm</th></tr></thead>

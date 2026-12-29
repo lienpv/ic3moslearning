@@ -1,7 +1,7 @@
 import { inspectStudentAnswer, isValidDot, isValidHotRegion, type Dot, type HotRegion } from '@ic3/shared';
 
 export interface QuestionRow {
-  id: string; qtype: 'mc' | 'cb' | 'grid' | 'hot'; required: boolean;
+  id: string; qtype: 'mc' | 'cb' | 'grid' | 'hot' | 'match'; required: boolean;
   options: { text: string }[];
   rows: { text: string; correct: string | null; points: number }[] | null;
   answer: number[] | HotRegion; points: number;
@@ -27,14 +27,15 @@ export function gradeQuestion(question: QuestionRow, answer: unknown): QuestionR
     const scored = gradeHot(question.answer as HotRegion, answer, question.points);
     return { questionId: question.id, earned: Math.min(scored.max, scored.earned), max: scored.max };
   }
-  const scoredRows = question.qtype === 'grid' ? (question.rows || []).filter(row => row.correct !== null && validPoints(row.points)) : [];
-  const max = question.qtype === 'grid' ? scoredRows.reduce((sum, row) => sum + row.points, 0) : validPoints(question.points) ? question.points : 0;
+  const isRowBased = question.qtype === 'grid' || question.qtype === 'match';
+  const scoredRows = isRowBased ? (question.rows || []).filter(row => row.correct !== null && validPoints(row.points)) : [];
+  const max = isRowBased ? scoredRows.reduce((sum, row) => sum + row.points, 0) : validPoints(question.points) ? question.points : 0;
   const result: QuestionResult = { questionId: question.id, earned: 0, max: Number.isFinite(max) ? max : 0 };
   const state = inspectStudentAnswer(question, answer);
   if (state === 'blank' || state === 'invalid') return result;
   const selected = answer as number[];
   const correctKey = question.answer as number[];
-  if (question.qtype === 'grid') {
+  if (isRowBased) {
     result.earned = (question.rows || []).reduce((sum, row, index) => sum + (row.correct !== null && validPoints(row.points) && selected[index] >= 0 && question.options[selected[index]]?.text === row.correct ? row.points : 0), 0);
   } else if (selected.length === correctKey.length && selected.every(index => correctKey.includes(index))) {
     result.earned = result.max;
@@ -61,7 +62,7 @@ export function assertQuizReady(questions: QuestionRow[]): void {
   if (!Array.isArray(questions) || !questions.length) fail();
   const ids = new Set<string>(); let hasPoints = false;
   for (const question of questions) {
-    if (!question || typeof question.id !== 'string' || !question.id.trim() || ids.has(question.id) || !['mc', 'cb', 'grid', 'hot'].includes(question.qtype) || !validPoints(question.points)) fail();
+    if (!question || typeof question.id !== 'string' || !question.id.trim() || ids.has(question.id) || !['mc', 'cb', 'grid', 'hot', 'match'].includes(question.qtype) || !validPoints(question.points)) fail();
     ids.add(question.id);
     if (question.qtype === 'hot') {
       if (!isValidHotRegion(question.answer) || !Array.isArray(question.options) || question.options.length !== 0) fail();
@@ -69,7 +70,17 @@ export function assertQuizReady(questions: QuestionRow[]): void {
       continue;
     }
     if (!Array.isArray(question.options) || !question.options.length || !question.options.every(option => option && typeof option.text === 'string' && option.text.trim().length > 0)) fail();
-    if (question.qtype === 'grid') {
+    if (question.qtype === 'match') {
+      if (question.options.length < 2 || question.options.length > 8) fail();
+      if (!Array.isArray(question.rows) || question.rows.length < 2 || question.rows.length > 8 || question.rows.length > question.options.length) fail();
+      const usedCorrect = new Set<string>();
+      for (const row of question.rows!) {
+        if (!row || typeof row.text !== 'string' || !row.text.trim() || typeof row.correct !== 'string' || !row.correct.trim() || usedCorrect.has(row.correct) || !validPoints(row.points) || question.options.filter(option => option.text === row.correct).length !== 1) { fail(); continue; }
+        usedCorrect.add(row.correct);
+        if (row.points > 0) hasPoints = true;
+      }
+      if (!Number.isFinite(question.rows!.reduce((sum, row) => sum + row.points, 0))) fail();
+    } else if (question.qtype === 'grid') {
       if (!Array.isArray(question.rows) || !question.rows.length) fail();
       for (const row of question.rows!) {
         if (!row || typeof row.text !== 'string' || !row.text.trim() || typeof row.correct !== 'string' || !row.correct.trim() || !validPoints(row.points) || question.options.filter(option => option.text === row.correct).length !== 1) fail();
