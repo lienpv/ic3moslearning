@@ -137,20 +137,23 @@ export default function AiPage({ storageKey }: { storageKey?: string } = {}) {
               {settings ? `Hôm nay đã dùng ${settings.used}/${settings.limit} lượt` : 'Quản lý tạo lời giải'}
             </h2>
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <select
-              aria-label="Lọc khối AI"
-              value={grade}
-              onChange={e => {
-                const next = e.target.value;
-                setGrade(next);
-                writeTeacherPref(storageKey, 'ai.grade', next);
-              }}
-              style={{ height: 38, borderRadius: 8, border: '1px solid #d6dfeb', padding: '0 10px' }}
-            >
-              <option value="">Tất cả khối</option>
-              {[3, 4, 5].map(g => <option key={g} value={String(g)}>Khối {g}</option>)}
-            </select>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+            <label style={{ display: 'grid', gap: 4, fontSize: 12.5, fontWeight: 500, color: '#4a5a73' }}>
+              <span>Khối</span>
+              <select
+                aria-label="Lọc khối AI"
+                value={grade}
+                onChange={e => {
+                  const next = e.target.value;
+                  setGrade(next);
+                  writeTeacherPref(storageKey, 'ai.grade', next);
+                }}
+                style={{ height: 38, borderRadius: 8, border: '1px solid #d6dfeb', padding: '0 10px', fontSize: 14, color: '#19283d', background: '#fff' }}
+              >
+                <option value="">Tất cả</option>
+                {[3, 4, 5].map(g => <option key={g} value={String(g)}>Khối {g}</option>)}
+              </select>
+            </label>
             <Button size="sm" variant="outline" disabled={loading} onClick={() => void load()}>
               <RefreshCw size={15} />Tải lại
             </Button>

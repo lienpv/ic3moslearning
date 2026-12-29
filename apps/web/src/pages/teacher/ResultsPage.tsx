@@ -43,11 +43,11 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  const passedCount=filtered.reduce((sum,row)=>sum+row.attempts.filter(attempt=>attempt.passed===true).length,0);
  const reportCount=filteredReports.reduce((sum,item)=>sum+item.students.length,0);
  return <div className="results-page">
-  <div className="teacher-filters results-filters">
-   <input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
-   <select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-   <select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả nhiệm vụ</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select>
-   <label className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Tìm học sinh" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+  <div className="results-filters">
+   <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
+   <label className="results-field"><span>Lớp</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label className="results-field"><span>Nhiệm vụ</span><select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select></label>
+   <label className="results-field results-search-field"><span>Tìm học sinh</span><span className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Nhập tên học sinh…" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>
   </div>
   <ExamViolations day={day} classId={classId||undefined}/>
   {error&&<p role="alert" className="form-error">{error}</p>}

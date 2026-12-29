@@ -262,10 +262,6 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
  return (
   <section className="regular-page regular-config">
    <div className="regular-toolbar timetable-toolbar">
-    <div>
-     <h2>Thời khóa biểu</h2>
-     <p className="timetable-subtitle">Quản lý nhiều đợt áp dụng trong năm học theo ngày hiệu lực, nhập/xuất đúng mẫu Excel S1–C3.</p>
-    </div>
     <div className="timetable-toolbar-actions">
      <Button disabled={saving||loading} variant="outline" onClick={addCopy}>
       <Copy size={15}/>+ Phiên bản mới (sao chép)

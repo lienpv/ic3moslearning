@@ -47,8 +47,8 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
  return <div className="assignments-page">
   <div className="assignments-toolbar">
    <div className="assignments-filter-group">
-    <label><CalendarDays size={15}/><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-    <select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+    <label className="assignments-field"><span>Ngày</span><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
+    <label className="assignments-field"><span>Lớp</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
    </div>
    <div className="assignment-actions">

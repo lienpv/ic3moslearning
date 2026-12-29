@@ -6,7 +6,7 @@
 
 .assignments-toolbar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
@@ -18,54 +18,46 @@
 
 .assignments-filter-group {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px;
   flex-wrap: wrap;
   min-width: 0;
 }
 
-.assignments-filter-group > label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.assignments-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4a5a73;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.assignments-field input[type=date],
+.assignments-field select {
   height: 40px;
   padding: 0 11px;
   border: 1px solid #dbe3ed;
   border-radius: 8px;
   background: #fff;
-  color: #5a697e;
-}
-
-.assignments-filter-group > label:focus-within {
-  border-color: #315ee8;
-  box-shadow: 0 0 0 2px #315ee81a;
-}
-
-.assignments-filter-group input {
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: #19283d;
-  min-width: 132px;
-}
-
-.assignments-filter-group select {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #dbe3ed;
-  border-radius: 8px;
-  background: #fff;
   color: #19283d;
   font: inherit;
   font-size: 14px;
+}
+
+.assignments-field input[type=date] {
+  width: 152px;
+}
+
+.assignments-field select {
   width: auto;
   min-width: 115px;
   max-width: 210px;
 }
 
-.assignments-filter-group select:focus {
+.assignments-field input[type=date]:focus,
+.assignments-field select:focus {
   outline: 0;
   border-color: #315ee8;
   box-shadow: 0 0 0 2px #315ee81a;
@@ -74,8 +66,8 @@
 .assignments-count-pill {
   display: inline-flex;
   align-items: center;
-  height: 30px;
-  padding: 0 11px;
+  height: 40px;
+  padding: 0 12px;
   border-radius: 999px;
   background: #edf2ff;
   color: #2850c8;
