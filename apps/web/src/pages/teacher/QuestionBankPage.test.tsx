@@ -16,3 +16,224 @@ it('offers history cleanup only for the teacher own private tests and editable a
 it('waits for refreshed versions after history cleanup before allowing test deletion',async()=>{let resolve!:(value:Response)=>void;const refresh=new Promise<Response>(r=>{resolve=r;}),writes:any[]=[];let bankReads=0;vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{if(path.endsWith('/history'))return Response.json({topicId:'t1',title:'Private test',version:1,ready:true,stateHash:'a'.repeat(64),attempts:1,activeAttempts:0,submissions:1,drafts:0,versions:1,reports:0,classes:1,students:1});if(path.endsWith('/history/purge'))return Response.json({topicId:'t1',version:2,ready:false,deleted:{attempts:1}});if(init?.method==='DELETE'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}bankReads++;if(bankReads===2)return refresh;const bank=fixture();if(bankReads>2)bank.tests=bank.tests.filter(t=>t.id!=='t1');return Response.json(bank);}));mount();await screen.findByText('Private test');fireEvent.click(within(screen.getByText('Private test').closest('tr')!).getByRole('button',{name:'Xóa lịch sử'}));await screen.findByLabelText('Tôi xác nhận xóa vĩnh viễn lịch sử của bộ đề này.');fireEvent.click(screen.getByLabelText('Tôi xác nhận xóa vĩnh viễn lịch sử của bộ đề này.'));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Xóa lịch sử'}));await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());const row=screen.getByText('Private test').closest('tr')!;expect((within(row).getByRole('button',{name:'Xóa'})as HTMLButtonElement).disabled).toBe(true);const bank=fixture();bank.tests[0].version=2;bank.tests[0].ready=false;resolve(Response.json(bank));await waitFor(()=>expect((within(row).getByRole('button',{name:'Xóa'})as HTMLButtonElement).disabled).toBe(false));fireEvent.click(within(row).getByRole('button',{name:'Xóa'}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Xóa'}));await waitFor(()=>expect(writes).toHaveLength(1));expect(writes[0].version).toBe(2);});
 it('links the test title to its question manager and enables Forms import even without a saved formId',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture())));mount('tests');const titleLink=await screen.findByRole('link',{name:'Private test'});expect(titleLink.getAttribute('href')).toBe('/giao-vien/bo-de/t1');const row=titleLink.closest('tr')!;const formsBtn=within(row).getByRole('button',{name:'Nhập từ Forms'}) as HTMLButtonElement;expect(formsBtn.disabled).toBe(false);});
 it('shows bulk Google Forms import button only when editable tests have a formId',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture())));const ui=mount('tests');await screen.findByText('Shared test');expect(screen.queryByRole('button',{name:'Nhập hàng loạt từ Forms'})).toBeNull();ui.unmount();vi.stubGlobal('fetch',vi.fn(async()=>Response.json(fixture(true))));mount('tests',{...user,role:'admin'});expect(await screen.findByRole('button',{name:'Nhập hàng loạt từ Forms'})).toBeTruthy();});
+it('allows teachers to multi-select eligible tests and open practice in bulk',async()=>{
+ const bank={...fixture(),tests:[
+  {...access,id:'t1',externalId:null,title:'Unready 1',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},
+  {...access,id:'t2',externalId:null,title:'Unready 2',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:3,ready:false},
+  {...access,id:'t3',externalId:null,title:'Already ready',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:true},
+  {...access,id:'t4',externalId:null,title:'Empty test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:0,ready:false},
+  {...access,ownerId:null,scope:'system',effectiveScope:'system',canEdit:false,canShare:false,id:'t5',externalId:null,title:'Readonly shared',grade:4,subject:'Common subject',programId:'p2',subjectId:'s2',programTitle:'Common program',kind:'shared',formId:null,questions:5,ready:false},
+ ]};
+ const opened:string[]=[];
+ const onChanged=vi.fn();
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'&&path.endsWith('/availability')){
+   const body=JSON.parse(String(init.body));
+   expect(body).toEqual({ready:true});
+   const id=path.split('/')[4];
+   opened.push(id);
+   const match=bank.tests.find(t=>t.id===id);
+   if(match)match.ready=true;
+   return Response.json({ready:true});
+  }
+  return Response.json(bank);
+ }));
+ const programsUi=mount('programs');
+ await screen.findByText('Own program');
+ expect(screen.queryByRole('checkbox')).toBeNull();
+ programsUi.unmount();
+
+ render(<MemoryRouter><QuestionBankPage view="tests" user={user} onChanged={onChanged}/></MemoryRouter>);
+ await screen.findByText('Unready 1');
+ expect((screen.getByRole('checkbox',{name:'Chọn Unready 1'}) as HTMLInputElement).disabled).toBe(false);
+ expect((screen.getByRole('checkbox',{name:'Chọn Unready 2'}) as HTMLInputElement).disabled).toBe(false);
+ expect((screen.getByRole('checkbox',{name:'Chọn Already ready'}) as HTMLInputElement).disabled).toBe(false);
+ expect((screen.getByRole('checkbox',{name:'Chọn Empty test'}) as HTMLInputElement).disabled).toBe(false);
+ expect((screen.getByRole('checkbox',{name:'Chọn Readonly shared'}) as HTMLInputElement).disabled).toBe(true);
+
+ const bulkBtn=screen.getByRole('button',{name:'Mở luyện tập đã chọn'}) as HTMLButtonElement;
+ expect(bulkBtn.disabled).toBe(true);
+
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn tất cả bộ đề có thể thao tác'}));
+ const activeBtn=screen.getByRole('button',{name:'Mở luyện tập (2)'});
+ fireEvent.click(activeBtn);
+
+ const dialog=await screen.findByRole('dialog');
+ fireEvent.click(within(dialog).getByRole('button',{name:'Mở 2 bộ đề'}));
+
+ await waitFor(()=>expect(opened).toEqual(['t1','t2']));
+ await screen.findByText('Đã mở luyện tập 2 bộ đề.');
+ expect(screen.queryByRole('dialog')).toBeNull();
+ expect(onChanged).toHaveBeenCalledTimes(1);
+});
+it('allows multi-select bulk closing practice for ready tests',async()=>{
+ const bank={...fixture(),tests:[
+  {...access,id:'t1',externalId:null,title:'Ready 1',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:true},
+  {...access,id:'t2',externalId:null,title:'Ready 2',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:3,ready:true},
+  {...access,id:'t3',externalId:null,title:'Not ready',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},
+ ]};
+ const closed:string[]=[];
+ const onChanged=vi.fn();
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'&&path.endsWith('/availability')){
+   expect(JSON.parse(String(init.body))).toEqual({ready:false});
+   const id=path.split('/')[4];
+   closed.push(id);
+   const match=bank.tests.find(t=>t.id===id);
+   if(match)match.ready=false;
+   return Response.json({ready:false});
+  }
+  return Response.json(bank);
+ }));
+ render(<MemoryRouter><QuestionBankPage view="tests" user={user} onChanged={onChanged}/></MemoryRouter>);
+ await screen.findByText('Ready 1');
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn tất cả bộ đề có thể thao tác'}));
+ fireEvent.click(screen.getByRole('button',{name:'Đóng luyện tập (2)'}));
+
+ const dialog=await screen.findByRole('dialog');
+ fireEvent.click(within(dialog).getByRole('button',{name:'Đóng 2 bộ đề'}));
+
+ await waitFor(()=>expect(closed).toEqual(['t1','t2']));
+ await screen.findByText('Đã đóng luyện tập 2 bộ đề.');
+ expect(screen.queryByRole('dialog')).toBeNull();
+ expect(onChanged).toHaveBeenCalledTimes(1);
+});
+it('supports bulk history purge skipping tests without history and requiring explicit confirmation',async()=>{
+ const bank={...fixture(),tests:[
+  {...access,id:'t1',externalId:null,title:'Has history',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:true},
+  {...access,id:'t2',externalId:null,title:'No history',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:true},
+ ]};
+ const purged:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path.endsWith('/t1/history')){
+   return Response.json({topicId:'t1',title:'Has history',version:1,ready:true,stateHash:'a'.repeat(64),attempts:3,activeAttempts:0,submissions:2,drafts:0,versions:1,reports:1,students:2,classes:1});
+  }
+  if(path.endsWith('/t2/history')){
+   return Response.json({topicId:'t2',title:'No history',version:1,ready:true,stateHash:'b'.repeat(64),attempts:0,activeAttempts:0,submissions:0,drafts:0,versions:0,reports:0,students:0,classes:0});
+  }
+  if(path.endsWith('/history/purge')&&init?.method==='POST'){
+   const body=JSON.parse(String(init.body));
+   purged.push({path,body});
+   bank.tests[0].ready=false;
+   return Response.json({topicId:'t1',version:2,ready:false,deleted:{attempts:3}});
+  }
+  return Response.json(bank);
+ }));
+ mount('tests');
+ await screen.findByText('Has history');
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn tất cả bộ đề có thể thao tác'}));
+ fireEvent.click(screen.getByRole('button',{name:'Xóa lịch sử (2)'}));
+
+ const dialog=await screen.findByRole('dialog');
+ await within(dialog).findByText('Chưa có lịch sử');
+ const confirmBtn=within(dialog).getByRole('button',{name:'Xóa lịch sử (1)'}) as HTMLButtonElement;
+ expect(confirmBtn.disabled).toBe(true);
+
+ fireEvent.click(within(dialog).getByLabelText('Tôi xác nhận xóa vĩnh viễn lịch sử của 1 bộ đề có dữ liệu.'));
+ expect(confirmBtn.disabled).toBe(false);
+ fireEvent.click(confirmBtn);
+
+ await waitFor(()=>expect(purged).toHaveLength(1));
+ expect(purged[0].path).toContain('/t1/history/purge');
+ expect(purged[0].body).toMatchObject({stateHash:'a'.repeat(64),confirm:true});
+ expect(purged[0].body.requestId).toMatch(/^[a-f0-9-]{36}$/);
+ await screen.findByText(/Đã xóa lịch sử của 1 bộ đề\./);
+ expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('keeps admin sharing and bulk practice open selections strictly separated',async()=>{
+ const bank={...fixture(true),tests:[
+  {...access,canShare:true,id:'t1',externalId:null,title:'Shareable ready',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:1,ready:true},
+  {...access,ownerId:null,scope:'system',effectiveScope:'system',canEdit:true,canShare:false,id:'t2',externalId:null,title:'Shared unready',grade:4,subject:'Common subject',programId:'p2',subjectId:'s2',programTitle:'Common program',kind:'shared',formId:null,questions:2,ready:false},
+ ]};
+ const shareCalls:any[]=[];
+ const openCalls:string[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path.endsWith('/sharing')&&init?.method==='POST'){
+   shareCalls.push(JSON.parse(String(init.body)));
+   return Response.json({catalog:bank});
+  }
+  if(init?.method==='PUT'&&path.endsWith('/availability')){
+   openCalls.push(path);
+   return Response.json({ready:true});
+  }
+  return Response.json(bank);
+ }));
+ mount('tests',{...user,role:'admin'});
+ await screen.findByText('Shared unready');
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn Shared unready'}));
+ expect((screen.getByRole('button',{name:'Thiết lập chia sẻ'}) as HTMLButtonElement).disabled).toBe(true);
+ expect((screen.getByRole('button',{name:'Mở luyện tập (1)'}) as HTMLButtonElement).disabled).toBe(false);
+
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn Shareable ready'}));
+ expect((screen.getByRole('button',{name:'Thiết lập chia sẻ'}) as HTMLButtonElement).disabled).toBe(false);
+ expect((screen.getByRole('button',{name:'Mở luyện tập (1)'}) as HTMLButtonElement).disabled).toBe(false);
+
+ fireEvent.click(screen.getByRole('button',{name:'Thiết lập chia sẻ'}));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Xác nhận'}));
+ await waitFor(()=>expect(shareCalls).toHaveLength(1));
+ expect(shareCalls[0].items).toEqual([{id:'t1',version:1}]);
+
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn Shared unready'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mở luyện tập (1)'}));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Mở 1 bộ đề'}));
+ await waitFor(()=>expect(openCalls).toEqual(['/api/teacher/topics/t2/availability']));
+});
+it('keeps dialog open on partial failure and supports retry until all succeed',async()=>{
+ const bank={...fixture(),tests:[
+  {...access,id:'t1',externalId:null,title:'Flaky test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},
+  {...access,id:'t2',externalId:null,title:'Valid test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},
+ ]};
+ let t1Attempts=0;
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'&&path.endsWith('/availability')){
+   if(path.includes('/t1/')){
+    t1Attempts++;
+    if(t1Attempts===1)return Response.json({error:'Bộ đề chưa đủ đáp án hợp lệ.'},{status:409});
+    bank.tests[0].ready=true;
+    return Response.json({ready:true});
+   }
+   bank.tests[1].ready=true;
+   return Response.json({ready:true});
+  }
+  return Response.json(bank);
+ }));
+ mount('tests');
+ await screen.findByText('Flaky test');
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn tất cả bộ đề có thể thao tác'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mở luyện tập (2)'}));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Mở 2 bộ đề'}));
+
+ const dialog=await screen.findByRole('dialog');
+ await within(dialog).findByText('Thành công: 1');
+ expect(within(dialog).getByText('Không thể mở: 1')).toBeTruthy();
+ expect(within(dialog).getAllByText('Bộ đề chưa đủ đáp án hợp lệ.').length).toBeGreaterThan(0);
+ expect(within(dialog).getByRole('button',{name:'Soạn câu hỏi'})).toBeTruthy();
+
+ fireEvent.click(within(dialog).getByRole('button',{name:'Thử lại 1 bộ đề'}));
+ await screen.findByText('Đã mở luyện tập 2 bộ đề.');
+ expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('stops remaining tests early on 401 session expiration',async()=>{
+ const bank={...fixture(),tests:[
+  {...access,id:'t1',externalId:null,title:'First test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},
+  {...access,id:'t2',externalId:null,title:'Second test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},
+ ]};
+ const calls:string[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'&&path.endsWith('/availability')){
+   calls.push(path);
+   return Response.json({error:'Bạn cần đăng nhập lại.'},{status:401});
+  }
+  return Response.json(bank);
+ }));
+ mount('tests');
+ await screen.findByText('First test');
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn tất cả bộ đề có thể thao tác'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mở luyện tập (2)'}));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Mở 2 bộ đề'}));
+
+ const dialog=await screen.findByRole('dialog');
+ await within(dialog).findByText('Đã dừng: 1');
+ expect(within(dialog).getByRole('alert').textContent).toContain('Bạn cần đăng nhập lại.');
+ expect(calls).toHaveLength(1);
+});

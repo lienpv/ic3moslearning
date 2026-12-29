@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState,useRef} from 'react';
-import {RefreshCw,Trash2} from 'lucide-react';
+import {RefreshCw,Search,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
@@ -36,24 +36,34 @@ export default function ResultsPage({catalog}:{catalog:TeacherCatalog}){
  },[rows,query,sort]);
  const filteredReports=useMemo(()=>reports.map(report=>({...report,students:report.students.filter(student=>fold(student.fullName).includes(fold(query)))})).filter(report=>report.students.length),[reports,query]);
  async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});await Promise.all([loadRows(),loadCount(),loadReports()]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
+ const studentCount=new Set(filtered.map(row=>row.studentId)).size;
+ const attemptCount=filtered.reduce((sum,row)=>sum+row.attempts.length,0);
+ const passedCount=filtered.reduce((sum,row)=>sum+row.attempts.filter(attempt=>attempt.passed===true).length,0);
+ const reportCount=filteredReports.reduce((sum,item)=>sum+item.students.length,0);
  return <div className="results-page">
-  <ExamViolations day={day} classId={classId||undefined}/>
   <div className="teacher-filters results-filters">
    <input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/>
    <select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
    <select aria-label="Nhiệm vụ" value={task} onChange={e=>setTask(e.target.value)}><option value="all">Tất cả nhiệm vụ</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select>
-   <input aria-label="Tìm học sinh" placeholder="Tìm học sinh" value={query} onChange={e=>setQuery(e.target.value)}/>
+   <label className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Tìm học sinh" value={query} onChange={e=>setQuery(e.target.value)}/></label>
   </div>
+  <ExamViolations day={day} classId={classId||undefined}/>
   {error&&<p role="alert" className="form-error">{error}</p>}
+  <div className="results-summary">
+   <div className="results-stat is-accent"><span>Học sinh làm bài</span><b>{studentCount}</b></div>
+   <div className="results-stat"><span>Tổng lượt nộp</span><b>{attemptCount}</b></div>
+   <div className="results-stat is-pass"><span>Lượt đạt</span><b>{passedCount}</b></div>
+   <div className="results-stat"><span>Báo hoàn thành</span><b>{reportCount}</b></div>
+  </div>
   <div className="results-grid">
    <section className="results-panel">
-    <div className="results-panel-head"><div><p>KẾT QUẢ LÀM BÀI</p><h2>{new Set(filtered.map(row=>row.studentId)).size} học sinh</h2></div><Button size="sm" variant="outline" disabled={loadingRows} onClick={()=>void loadRows()}><RefreshCw size={15} className={loadingRows?'spinning':''}/>Tải lại</Button></div>
-    <div className="results-table-wrap"><table className="teacher-table results-table"><thead><tr>{([['fullName','Học sinh'],['className','Lớp'],['machine','Máy']] as const).map(([key,label])=><th key={key}><button className="sort-button" onClick={()=>setSort(current=>({key,asc:current.key===key?!current.asc:true}))}>{label}{sort.key===key?(sort.asc?' ↑':' ↓'):''}</button></th>)}<th>Bộ đề</th><th>Các lần nộp</th></tr></thead><tbody>{filtered.map(row=><tr key={row.studentId+'/'+row.topic.id}><td><b>{row.fullName}</b></td><td>{row.className}</td><td>{row.machine||'—'}</td><td><small>{row.topic.chude}</small><b>{row.topic.test}</b></td><td><div className="score-chips">{row.attempts.map(attempt=><span key={attempt.id} data-status={attempt.passed===true?'pass':attempt.passed===false?'fail':'none'} title={attempt.at}><b>{attempt.status==='cancelled'?'Bị hủy':attempt.score===null?'—':attempt.score}</b><small>{attempt.taskNo?`NV${attempt.taskNo}`:''}</small></span>)}</div></td></tr>)}</tbody></table></div>
-    <div className="delete-results"><span>{count===null?'Đang đếm bài nộp…':`Sẽ xóa ${count} bài đã nộp`}</span>{confirmDelete?<div><Button size="sm" variant="default" disabled={deleting||!count} onClick={()=>void removeResults()}>Xác nhận xóa</Button><Button size="sm" variant="outline" onClick={()=>setConfirmDelete(null)}>Hủy</Button></div>:<Button size="sm" variant="outline" disabled={!classId||count===null||count===0||deleting} onClick={()=>setConfirmDelete(count===null?null:{day,classId,count})}><Trash2 size={15}/>Xóa bài đã nộp</Button>}</div>
+    <div className="results-panel-head"><div><p>KẾT QUẢ LÀM BÀI</p><h2>{studentCount} học sinh</h2></div><Button size="sm" variant="outline" disabled={loadingRows} onClick={()=>void loadRows()}><RefreshCw size={14} className={loadingRows?'spinning':''}/>Tải lại</Button></div>
+    <div className="results-table-wrap"><table className="teacher-table results-table"><thead><tr>{([['fullName','Học sinh'],['className','Lớp'],['machine','Máy']] as const).map(([key,label])=><th key={key}><button className="sort-button" onClick={()=>setSort(current=>({key,asc:current.key===key?!current.asc:true}))}>{label}{sort.key===key?(sort.asc?' ↑':' ↓'):''}</button></th>)}<th>Bộ đề</th><th>Các lần nộp</th></tr></thead><tbody>{filtered.map(row=><tr key={row.studentId+'/'+row.topic.id}><td><b>{row.fullName}</b></td><td>{row.className}</td><td>{row.machine||'—'}</td><td><small>{row.topic.chude}</small><b>{row.topic.test}</b></td><td><div className="score-chips">{row.attempts.map(attempt=><span key={attempt.id} data-status={attempt.passed===true?'pass':attempt.passed===false?'fail':'none'} title={attempt.at}><b>{attempt.status==='cancelled'?'Bị hủy':attempt.score===null?'—':attempt.score}</b><small>{attempt.taskNo?`NV${attempt.taskNo}`:''}</small></span>)}</div></td></tr>)}{!loadingRows&&!filtered.length&&<tr><td colSpan={5} className="results-table-empty">Chưa có lượt nộp bài nào phù hợp.</td></tr>}</tbody></table></div>
+    <div className="delete-results"><span>{count===null?'Đang đếm bài nộp…':`Sẽ xóa ${count} bài đã nộp`}</span>{confirmDelete?<div><Button size="sm" variant="default" disabled={deleting||!count} onClick={()=>void removeResults()}>Xác nhận xóa</Button><Button size="sm" variant="outline" onClick={()=>setConfirmDelete(null)}>Hủy</Button></div>:<Button size="sm" variant="outline" disabled={!classId||count===null||count===0||deleting} onClick={()=>setConfirmDelete(count===null?null:{day,classId,count})}><Trash2 size={14}/>Xóa bài đã nộp</Button>}</div>
    </section>
    <section className="results-panel">
-    <div className="results-panel-head"><div><p>BÀI HOÀN THÀNH</p><h2>{filteredReports.reduce((sum,item)=>sum+item.students.length,0)} báo cáo</h2></div><Button size="sm" variant="outline" disabled={loadingReports} onClick={()=>void loadReports()}><RefreshCw size={15} className={loadingReports?'spinning':''}/>Tải lại</Button></div>
-    {filteredReports.length?<div className="report-list">{filteredReports.map(report=><div key={report.className}><h3>{report.className}</h3>{report.students.map(student=><article key={student.fullName}><div><b>{student.fullName}</b><small>Máy: {student.machine||'—'}</small></div><span>{student.tasks.map(no=>`NV${no}`).join(', ')}</span></article>)}</div>)}</div>:<p className="results-empty">Chưa có bài hoàn thành trong ngày.</p>}
+    <div className="results-panel-head"><div><p>BÀI HOÀN THÀNH</p><h2>{reportCount} báo cáo</h2></div><Button size="sm" variant="outline" disabled={loadingReports} onClick={()=>void loadReports()}><RefreshCw size={14} className={loadingReports?'spinning':''}/>Tải lại</Button></div>
+    {filteredReports.length?<div className="report-list">{filteredReports.map(report=><div key={report.className}><div className="report-class-head"><h3>{report.className}</h3><span className="report-class-count">{report.students.length} HS</span></div>{report.students.map(student=><article key={student.fullName}><div><b>{student.fullName}</b><small>Máy: {student.machine||'—'}</small></div><span>{student.tasks.map(no=>`NV${no}`).join(', ')}</span></article>)}</div>)}</div>:<p className="results-empty">Chưa có bài hoàn thành trong ngày.</p>}
    </section>
   </div>
  </div>;

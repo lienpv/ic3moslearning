@@ -44,17 +44,20 @@ export default function AssignmentsPage({catalog}:{catalog:TeacherCatalog}){
   }catch(e){setError(e instanceof Error?e.message:'Chưa sao chép được nhiệm vụ.');}
  }
  return <div className="assignments-page">
-  <div className="teacher-filters assignments-filters">
-   <label><CalendarDays size={16}/><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-   <select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-  </div>
-  <div className="assignment-actions">
-   <Button onClick={()=>{setEditTask(undefined);setDialogOpen(true);}} disabled={!catalog.classes.length}><Plus size={16}/>Giao nhiệm vụ</Button>
-   <Button variant="outline" onClick={()=>void copy()} disabled={!classId}><Copy size={16}/>Sao chép từ ngày trước</Button>
+  <div className="assignments-toolbar">
+   <div className="assignments-filter-group">
+    <label><CalendarDays size={15}/><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
+    <select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Tất cả lớp</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+    {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
+   </div>
+   <div className="assignment-actions">
+    <Button variant="outline" onClick={()=>void copy()} disabled={!classId}><Copy size={15}/>Sao chép từ ngày trước</Button>
+    <Button onClick={()=>{setEditTask(undefined);setDialogOpen(true);}} disabled={!catalog.classes.length}><Plus size={15}/>Giao nhiệm vụ</Button>
+   </div>
   </div>
   {copyConfirm&&<div className="assignment-confirm" role="alert"><b>Ngày đã có nhiệm vụ.</b><span>Sao chép sẽ nối thêm nhiệm vụ vào ngày này.</span><div><Button size="sm" onClick={()=>void copy(true)}>Xác nhận sao chép</Button><Button size="sm" variant="outline" onClick={()=>setCopyConfirm(null)}>Hủy</Button></div></div>}
   {error&&<p role="alert" className="form-error">{error}</p>}
-  {loading?<p role="status">Đang tải nhiệm vụ…</p>:tasks.length?<div className="assignment-list">{tasks.map(task=><article className="assignment-card" key={(task.classId||classId)+'/'+task.no}><div className="assignment-card-head"><div><span>NHIỆM VỤ BÀI HỌC</span><h2>{task.no}</h2><small>{task.className}</small></div><div className="roster-row-actions"><Button size="sm" variant="outline" onClick={()=>{setEditTask(task);setDialogOpen(true);}}>Sửa</Button><Button size="sm" variant="outline" onClick={()=>void remove(task)}><Trash2 size={14}/>Xóa</Button></div></div>{task.items.map(item=><div className="assignment-topic" key={item.topicId}><div><small>{item.chude}</small><b>{item.test}</b></div><span>{item.times} lần · đạt {item.thr}/1000</span></div>)}</article>)}</div>:<div className="assignment-empty"><CalendarDays size={28}/><h2>Chưa có nhiệm vụ</h2><p>Chọn “Giao nhiệm vụ” để tạo bài cho lớp trong ngày này.</p></div>}
+  {loading?<p role="status">Đang tải nhiệm vụ…</p>:tasks.length?<div className="assignment-list">{tasks.map(task=><article className="assignment-card" key={(task.classId||classId)+'/'+task.no}><div className="assignment-card-head"><div className="assignment-card-title"><span className="assignment-card-badge">Nhiệm vụ</span><h2>{task.no}</h2>{task.className&&<span className="assignment-class-pill">{task.className}</span>}<span className="assignment-count-meta">{task.items.length} bộ đề</span></div><div className="roster-row-actions"><Button size="sm" variant="outline" onClick={()=>{setEditTask(task);setDialogOpen(true);}}>Sửa</Button><Button size="sm" variant="ghost" className="assignment-delete-btn" onClick={()=>void remove(task)}><Trash2 size={14}/>Xóa</Button></div></div><div className="assignment-topics">{task.items.map(item=><div className="assignment-topic" key={item.topicId}><div><small>{item.chude}</small><b>{item.test}</b></div><span>{item.times} lần · đạt {item.thr}/1000</span></div>)}</div></article>)}</div>:<div className="assignment-empty"><CalendarDays size={28}/><h2>Chưa có nhiệm vụ</h2><p>Chọn “Giao nhiệm vụ” để tạo bài cho lớp trong ngày này.</p></div>}
   {dialogOpen&&<TaskDialog open={dialogOpen} catalog={catalog} day={day} classId={editTask?.classId||classId||catalog.classes[0]?.id||''} task={editTask} onClose={()=>setDialogOpen(false)} onSaved={()=>void load()}/>}
  </div>;
 }
