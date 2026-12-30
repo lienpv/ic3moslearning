@@ -108,6 +108,14 @@ it('auto-fills manager defaults and saves granular permissions', async () => {
   fireEvent.click(within(row).getByRole('button', { name: 'Phân quyền' }));
   const dialog = screen.getByRole('dialog');
 
+  // Teacher defaults: classes, login, bank, reports = true; schools, teachers = false
+  expect((within(dialog).getByLabelText(/Quản lý Trường\/Trung tâm/) as HTMLInputElement).checked).toBe(false);
+  expect((within(dialog).getByLabelText(/Quản lý Giáo viên/) as HTMLInputElement).checked).toBe(false);
+  expect((within(dialog).getByLabelText(/Quản lý Lớp học & Học sinh/) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByLabelText(/Quản lý chế độ Đăng nhập HS/) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByLabelText(/Quản lý Ngân hàng đề chung/) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByLabelText(/Xem Thống kê – Báo cáo toàn trường/) as HTMLInputElement).checked).toBe(true);
+
   fireEvent.change(within(dialog).getByLabelText('Vai trò tài khoản'), {
     target: { value: 'manager' },
   });

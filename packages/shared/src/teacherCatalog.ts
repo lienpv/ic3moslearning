@@ -70,10 +70,10 @@ export function defaultPermissionsForRole(role: UserRole): Record<PermissionKey,
   return {
     manage_schools: false,
     manage_teachers: false,
-    manage_classes: false,
+    manage_classes: true,
     manage_login: true,
-    manage_bank: false,
-    view_reports: false,
+    manage_bank: true,
+    view_reports: true,
   };
 }
 
