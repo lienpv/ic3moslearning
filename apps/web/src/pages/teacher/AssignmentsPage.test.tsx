@@ -314,3 +314,35 @@ it('sorts classes naturally and pins Áp dụng cho lớp outside the scrolling 
  const labels=Array.from(classesSection.querySelectorAll('.task-class-pill span')).map(el=>el.textContent?.trim());
  expect(labels).toEqual(['4.1','4.2','4.9','4.10']);
 });
+
+it('auto-selects an upcoming class and matching school within 15 minutes before period start',async()=>{
+ vi.useFakeTimers({shouldAdvanceTime:true});
+ vi.setSystemTime(new Date('2026-10-12T00:25:00Z')); // Monday 07:25 UTC+7 (5 min before 07h30)
+ try{
+  const multiSchoolCatalog={
+   classes:[
+    {id:'c-s1',name:'4.1',grade:4,schoolId:'s1',schoolName:'Trường A'},
+    {id:'c-s2',name:'4.2',grade:4,schoolId:'s2',schoolName:'Trường B'},
+   ],
+   topics:[{id:'t1',grade:4,kind:'teacher',ready:true,questions:1,subject:'Thử',title:'Bài 1'}],
+   students:[],
+  } as any;
+  const schools=[
+   {id:'s1',name:'Trường A',code:'TA',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:1,students:0,createdAt:''},
+   {id:'s2',name:'Trường B',code:'TB',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:1,students:0,createdAt:''},
+  ];
+  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+   if(path==='/api/teacher/timetable')return Response.json({versions:[{name:'HK1',from:'2026-09-01',cells:{'1':['4.2','','','','','','',''],'2':[],'3':[],'4':[],'5':[]}}]});
+   if(path==='/api/teacher/period-times')return Response.json({times:['07h30-08h05','','','','','','','']});
+   return Response.json({tasks:[]});
+  }));
+  render(<AssignmentsPage catalog={multiSchoolCatalog} schools={schools}/>);
+  await waitFor(()=>{
+   expect((screen.getByLabelText('Lọc theo trường giao bài') as HTMLSelectElement).value).toBe('s2');
+   expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c-s2');
+  });
+  expect(screen.getAllByText('Theo TKB').length).toBeGreaterThan(0);
+ }finally{
+  vi.useRealTimers();
+ }
+});

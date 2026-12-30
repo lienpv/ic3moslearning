@@ -3,7 +3,7 @@ import {Copy,Download,Plus,Trash2,Upload} from 'lucide-react';
 import {apiFetch} from '../../lib/api';
 import {useTeacherCache} from '../../lib/teacherCache';
 import {sortClasses} from '../../../../../packages/shared/src/students';
-import type {TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {SLOTS} from '../../../../../packages/shared/src/roster';
 import {versionFor,type TimetableVersion} from '../../../../../packages/shared/src/timetable';
 import {
@@ -369,7 +369,7 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
        </div>
 
        <datalist id="teacher-classes">
-        {sortClasses(classes).map(value=><option key={value.id} value={value.name}/>)}
+        {sortClasses(classes).map(value=><option key={value.id} value={formatClassOptionLabel(value,classes)}/>)}
        </datalist>
 
        <div className="timetable-excel-wrap">

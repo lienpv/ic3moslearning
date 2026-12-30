@@ -17,6 +17,7 @@ import {
   type TeacherClass,
 } from '../../../../../packages/shared/src/teacherCatalog';
 import { apiFetch } from '../../lib/api';
+import { formatSuggestionHint, useAutoSuggestion } from '../../lib/useAutoClass';
 import { readTeacherPref, writeTeacherPref } from '../../lib/teacherPrefs';
 import type { UserSession } from '../../components/LoginPanel';
 import { Button } from '../../components/ui/button';
@@ -86,8 +87,19 @@ export default function StudentLoginPage({
   const showSchoolColumn =
     schools.length > 1 ||
     new Set(classes.map(c => c.schoolId).filter(Boolean)).size > 1;
+  const manualSchool = useRef(false);
+  const suggestion = useAutoSuggestion(classes, undefined, { enabled: showSchoolColumn });
+  useEffect(() => {
+    if (!showSchoolColumn || manualSchool.current || !suggestion?.schoolId) return;
+    if (schools.some(s => s.id === suggestion.schoolId)) setSchoolFilter(suggestion.schoolId);
+  }, [showSchoolColumn, suggestion, schools]);
   const effectiveSchoolFilter =
     schoolFilter && schools.some(s => s.id === schoolFilter) ? schoolFilter : '';
+  const isAutoSchool =
+    showSchoolColumn &&
+    !manualSchool.current &&
+    !!suggestion?.schoolId &&
+    suggestion.schoolId === effectiveSchoolFilter;
 
   const visibleClasses = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('vi');
@@ -206,11 +218,22 @@ export default function StudentLoginPage({
         <div className="users-filters">
           {showSchoolColumn && (
             <label className="users-field">
-              <span>Trường / Cơ sở</span>
+              <span>
+                Trường / Cơ sở
+                {isAutoSchool && suggestion && (
+                  <span
+                    className={'auto-class-badge' + (suggestion.status === 'upcoming' ? ' is-upcoming' : '')}
+                    title={formatSuggestionHint(suggestion)}
+                  >
+                    Theo TKB
+                  </span>
+                )}
+              </span>
               <select
                 aria-label="Lọc theo trường hoặc cơ sở"
                 value={effectiveSchoolFilter}
                 onChange={e => {
+                  manualSchool.current = true;
                   setSchoolFilter(e.target.value);
                   setSelectedIds([]);
                   if (storageKey) writeTeacherPref(storageKey, 'login.schoolId', e.target.value);
@@ -431,6 +454,16 @@ export default function StudentLoginPage({
                   </td>
                   <td>
                     <b>{cls.name}</b>
+                    {suggestion?.classId === cls.id && (
+                      <span
+                        className="auto-class-row-tag"
+                        title={formatSuggestionHint(suggestion)}
+                      >
+                        {suggestion.status === 'current'
+                          ? `Đang học · ${suggestion.slot}`
+                          : `Sắp học · ${suggestion.slot}`}
+                      </span>
+                    )}
                   </td>
                   <td>{cls.grade}</td>
                   {showSchoolColumn && <td>{cls.schoolLabel || cls.schoolName || '—'}</td>}

@@ -1,6 +1,18 @@
 import {SLOTS,SlotCode} from './roster.ts';
 
 export interface TimetableVersion{name:string;from:string;cells:Record<'1'|'2'|'3'|'4'|'5',string[]>}
+export interface ScheduleClassCandidate{id:string;name:string;schoolId?:string;parentSchoolId?:string|null;schoolName?:string;schoolLabel?:string}
+export interface AutoClassSuggestion<T extends ScheduleClassCandidate=ScheduleClassCandidate>{
+ cls:T;
+ classId:string;
+ className:string;
+ schoolId:string;
+ schoolLabel:string;
+ slot:SlotCode;
+ periodRange:string;
+ status:'current'|'upcoming';
+ minutesUntilStart:number;
+}
 export function versionFor(versions:readonly TimetableVersion[],day:string):TimetableVersion|null{
  return [...versions].filter(version=>version.from<=day).sort((a,b)=>b.from.localeCompare(a.from))[0]||null;
 }
@@ -42,36 +54,97 @@ export function parsePeriodRange(value:string):{start:number;end:number}|null{
  const start=h1*60+m1,end=h2*60+m2;return start<end?{start,end}:null;
 }
 
-export function matchClassByName<T extends{name:string;schoolLabel?:string;schoolName?:string}>(classes:readonly T[],className:string|null|undefined):T|undefined{
- if(!className)return undefined;
+export function matchClassesByName<T extends{name:string;schoolId?:string;schoolLabel?:string;schoolName?:string}>(classes:readonly T[],className:string|null|undefined,schoolId?:string):T[]{
+ if(!className)return [];
  const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
  const key=norm(className);
- if(!key)return undefined;
- const exact=classes.find(c=>norm(c.name)===key);
- if(exact)return exact;
- return classes.find(c=>{
+ if(!key)return [];
+ const matches=classes.filter(c=>{
+  if(norm(c.name)===key)return true;
   const label=c.schoolLabel||c.schoolName;
-  return !!label&&norm(`${c.name} — ${label}`)===key;
+  if(!label)return false;
+  return norm(`${c.name} — ${label}`)===key||norm(`${c.name} - ${label}`)===key;
  });
+ if(schoolId){
+  const inSchool=matches.filter(c=>c.schoolId===schoolId);
+  if(inSchool.length)return inSchool;
+ }
+ return matches;
 }
 
-export function autoClassForSchools<T extends{id:string;name:string;schoolId?:string;schoolLabel?:string;schoolName?:string}>(
+export function matchClassByName<T extends{name:string;schoolLabel?:string;schoolName?:string}>(classes:readonly T[],className:string|null|undefined):T|undefined{
+ return matchClassesByName(classes,className)[0];
+}
+
+export function suggestClassForSchedule<T extends ScheduleClassCandidate>(
+ versions:readonly TimetableVersion[],
+ defaultTimes:readonly string[],
+ bySchool:Record<string,readonly string[]>|undefined,
+ classes:readonly T[],
+ now:Date,
+ options?:{upcomingWindowMinutes?:number}
+):AutoClassSuggestion<T>|null{
+ if(!versions.length||!classes.length)return null;
+ const schoolNow=new Date(now.getTime()+7*60*60*1000),day=schoolNow.toISOString().slice(0,10);
+ const version=versionFor(versions,day);
+ if(!version)return null;
+ const weekday=new Date(day+'T00:00:00Z').getUTCDay();
+ if(weekday<1||weekday>5)return null;
+ const minutes=schoolNow.getUTCHours()*60+schoolNow.getUTCMinutes();
+ const cells=version.cells[String(weekday) as '1'|'2'|'3'|'4'|'5']||[];
+ const upcomingWindow=options?.upcomingWindowMinutes??15;
+ let bestUpcoming:AutoClassSuggestion<T>|null=null;
+
+ for(let index=0;index<SLOTS.length;index++){
+  const cell=cells[index]||'';
+  if(!cell)continue;
+  const candidates=matchClassesByName(classes,cell);
+  for(const cls of candidates){
+   const times=(cls.schoolId&&bySchool?.[cls.schoolId])||(cls.parentSchoolId&&bySchool?.[cls.parentSchoolId])||defaultTimes;
+   const rawTime=times?.[index]||'';
+   const range=parsePeriodRange(rawTime);
+   if(!range)continue;
+   if(minutes>=range.start&&minutes<range.end){
+    return {
+     cls,
+     classId:cls.id,
+     className:cls.name,
+     schoolId:cls.schoolId||'',
+     schoolLabel:cls.schoolLabel||cls.schoolName||'',
+     slot:SLOTS[index],
+     periodRange:rawTime.trim(),
+     status:'current',
+     minutesUntilStart:0
+    };
+   }
+   if(upcomingWindow>0&&range.start>minutes){
+    const diff=range.start-minutes;
+    if(diff<=upcomingWindow&&(!bestUpcoming||diff<bestUpcoming.minutesUntilStart)){
+     bestUpcoming={
+      cls,
+      classId:cls.id,
+      className:cls.name,
+      schoolId:cls.schoolId||'',
+      schoolLabel:cls.schoolLabel||cls.schoolName||'',
+      slot:SLOTS[index],
+      periodRange:rawTime.trim(),
+      status:'upcoming',
+      minutesUntilStart:diff
+     };
+    }
+   }
+  }
+ }
+ return bestUpcoming;
+}
+
+export function autoClassForSchools<T extends ScheduleClassCandidate>(
  versions:readonly TimetableVersion[],
  defaultTimes:readonly string[],
  bySchool:Record<string,readonly string[]>|undefined,
  classes:readonly T[],
  now:Date
 ):T|undefined{
- const direct=autoClassFor(versions,defaultTimes,now);
- const matchedDirect=matchClassByName(classes,direct);
- if(matchedDirect)return matchedDirect;
- if(!bySchool)return undefined;
- for(const [,times] of Object.entries(bySchool)){
-  const candidate=autoClassFor(versions,times,now);
-  if(!candidate)continue;
-  const matched=matchClassByName(classes,candidate);
-  if(matched)return matched;
- }
- return undefined;
+ return suggestClassForSchedule(versions,defaultTimes,bySchool,classes,now,{upcomingWindowMinutes:0})?.cls;
 }
 

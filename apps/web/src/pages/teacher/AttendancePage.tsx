@@ -5,21 +5,27 @@ import {useTeacherCache} from '../../lib/teacherCache';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 import {sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
-import {formatClassOptionLabel,loginModeLabel,resolveLoginMode,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
-import {matchClassByName} from '../../../../../packages/shared/src/timetable';
-import {useAutoClass} from '../../lib/useAutoClass';
+import {formatClassOptionLabel,loginModeLabel,resolveLoginMode,type SchoolRecord,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {deriveSchoolFilterOptions,formatSuggestionHint,useAutoSuggestion} from '../../lib/useAutoClass';
 import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
 import {Button} from '../../components/ui/button';
 import {attendanceCell,attendanceCounts,compareSessions,displayDay,displayTime,draftCell,editAttendanceDraft,newAttendanceDraft,previousDay,todayVN,type AttendanceData,type AttendanceDraft,type AttendanceSession,type AttendanceStudent} from './attendanceModel';
 import './regular-attendance.css';
 import './attendance-reference.css';
-interface Props{classes:TeacherClass[];onAddStudent?:(classId:string,day:string)=>void;revision?:number;storageKey?:string;notes?:Record<string,string>}
+interface Props{classes:TeacherClass[];schools?:SchoolRecord[];onAddStudent?:(classId:string,day:string)=>void;revision?:number;storageKey?:string;notes?:Record<string,string>}
 function Counts({counts}:{counts:{present:number;absent:number;off:number}}){return <span className="attendance-counts" aria-label={'Có mặt '+counts.present+', Vắng '+counts.absent+(counts.off?', Nghỉ học '+counts.off:'')}><b>{counts.present}</b><span> · </span><b>{counts.absent}</b>{counts.off>0&&<><span> · </span><b>{counts.off}</b></>}</span>;}
-export default function AttendancePage({classes,onAddStudent,revision=0,storageKey='',notes={}}:Props){
+export default function AttendancePage({classes,schools,onAddStudent,revision=0,storageKey='',notes={}}:Props){
  const cache=useTeacherCache();
  const {ask,confirmation}=useEditorConfirm();
- const orderedClasses=useMemo(()=>sortClasses(classes),[classes]);
+ const schoolOptions=useMemo(()=>deriveSchoolFilterOptions(schools,classes),[schools,classes]);
+ const showSchoolFilter=schoolOptions.length>1;
  const prefix='ic3.attendance.'+storageKey;
+ const [schoolFilter,setSchoolFilter]=useState(()=>{try{const saved=localStorage.getItem(prefix+'.school');if(saved&&schoolOptions.some(s=>s.id===saved))return saved;}catch{}return '';});
+ const effectiveSchoolFilter=showSchoolFilter&&schoolFilter&&schoolOptions.some(s=>s.id===schoolFilter)?schoolFilter:'';
+ const orderedClasses=useMemo(()=>{
+  const filtered=!effectiveSchoolFilter?classes:classes.filter(c=>c.schoolId===effectiveSchoolFilter||c.parentSchoolId===effectiveSchoolFilter);
+  return sortClasses(filtered);
+ },[classes,effectiveSchoolFilter]);
  const [classId,setClassId]=useState(()=>{try{const saved=localStorage.getItem(prefix+'.class');if(orderedClasses.some(cls=>cls.id===saved))return saved!;}catch{}return orderedClasses[0]?.id||'';});
  const [snapshot,setSnapshot]=useState<{classId:string;value:AttendanceData}|null>(()=>{const initial=classId?cache?.get<AttendanceData>(`attendance:${classId}`):undefined;return initial?{classId,value:initial.data}:null;});
  const data=snapshot?.classId===classId?snapshot.value:null;
@@ -32,7 +38,10 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  const frozen=saving||uncertain,disabled=frozen||loading;
  const request=useRef<{payload:string;id:string}|null>(null),generation=useRef(0),owner=useRef(''),loadedOwner=useRef(''),manualClass=useRef(false),draftRef=useRef(draft),grid=useRef<HTMLDivElement>(null);
  draftRef.current=draft;
- const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]),autoClass=useAutoClass(onAutoError,classes);
+ const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]);
+ const suggestion=useAutoSuggestion(classes,onAutoError,{enabled:classes.length>0});
+ const isAutoSelected=!manualClass.current&&!!suggestion&&suggestion.classId===classId;
+ const isAutoSchool=showSchoolFilter&&!manualClass.current&&!!suggestion?.schoolId&&suggestion.schoolId===effectiveSchoolFilter;
  const load=useCallback(async()=>{
   if(!classId){setLoading(false);setError('');return null;}
   const sequence=++generation.current;setLoading(true);setError('');setLoadError(false);
@@ -54,8 +63,21 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
   });});
   return()=>{generation.current++;};
  },[classId,revision,load,preferredPeriods,cache]);
- useEffect(()=>{if(!disabled&&!dirty&&!manualClass.current&&autoClass){const cls=matchClassByName(classes,autoClass);if(cls)setClassId(cls.id);}},[autoClass,classes,disabled,dirty]);
+ useEffect(()=>{
+  if(!disabled&&!dirty&&!manualClass.current&&suggestion){
+   if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId)){
+    setSchoolFilter(suggestion.schoolId);
+   }
+   setClassId(suggestion.classId);
+  }
+ },[suggestion,disabled,dirty,showSchoolFilter,schoolOptions]);
+ useEffect(()=>{
+  if(!dirty&&draft.n===0&&!draft.slot&&draft.day===todayVN()&&suggestion&&classId===suggestion.classId){
+   setDraft(current=>current.n===0&&!current.slot&&current.day===todayVN()?{...current,slot:suggestion.slot}:current);
+  }
+ },[suggestion,classId,dirty,draft.n,draft.slot,draft.day]);
  useEffect(()=>{try{if(classId)localStorage.setItem(prefix+'.class',classId);}catch{}},[classId,prefix]);
+ useEffect(()=>{try{if(showSchoolFilter){if(schoolFilter)localStorage.setItem(prefix+'.school',schoolFilter);else localStorage.removeItem(prefix+'.school');}}catch{}},[schoolFilter,showSchoolFilter,prefix]);
  useEffect(()=>{if(!dirty&&!uncertain)return;const warn=(event:BeforeUnloadEvent)=>event.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,uncertain]);
  useLayoutEffect(()=>{if(grid.current)grid.current.scrollLeft=grid.current.scrollWidth;},[classId,draft.day,draft.n,!!data]);
  const students=useMemo(()=>sortStudentsByName(data?.students??[]),[data?.students]),allSessions=useMemo(()=>[...(data?.sessions??[])].sort(compareSessions),[data]);
@@ -76,7 +98,20 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  function replace(next:AttendanceDraft){setDraft(next);setDirty(false);setError('');setMessage('');request.current=null;}
  function change(edit:(current:AttendanceDraft)=>AttendanceDraft){setDraft(edit);setDirty(true);setMessage('');setError('');}
  async function changeDay(day:string){if(day>todayVN()){setError('Không thể điểm danh cho ngày tương lai.');return;}if(!day||day===draft.day||!await guard())return;replace(newAttendanceDraft(data,day,preferredPeriods()));}
+ async function changeSchool(value:string){
+  if(value===schoolFilter||!await guard())return;
+  manualClass.current=true;
+  setSchoolFilter(value);
+  const nextClasses=!value?sortClasses(classes):sortClasses(classes.filter(c=>c.schoolId===value||c.parentSchoolId===value));
+  if(!nextClasses.some(c=>c.id===classId))setClassId(nextClasses[0]?.id||'');
+ }
  async function changeClass(value:string){if(value===classId||!await guard())return;manualClass.current=true;setClassId(value);}
+ async function jumpToSuggestion(){
+  if(!suggestion||!await guard())return;
+  manualClass.current=false;
+  if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);
+  setClassId(suggestion.classId);
+ }
  async function selectSession(session:AttendanceSession){if(data&&await guard())replace(editAttendanceDraft(data,session));}
  async function startNew(){if(await guard())replace(newAttendanceDraft(data,draft.day,preferredPeriods()));}
  function togglePresent(studentId:string){change(current=>({...current,present:{...current.present,[studentId]:!current.present[studentId]},unknown:current.unknown.filter(id=>id!==studentId)}));}
@@ -122,7 +157,9 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  return <section className="regular-page attendance-reference">
   <div className="regular-toolbar attendance-reference-toolbar">
    <label>Ngày<input aria-label="Ngày điểm danh" type="date" max={todayVN()} value={draft.day} disabled={frozen} onChange={event=>void changeDay(event.target.value)}/></label>
-   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
+   {showSchoolFilter&&<label>Trường / Cơ sở{isAutoSchool&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}<select aria-label="Trường điểm danh" value={effectiveSchoolFilter} disabled={frozen} onChange={event=>void changeSchool(event.target.value)}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
+   <label>Lớp{isAutoSelected&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
+   {suggestion&&classId!==suggestion.classId&&<button type="button" className="auto-class-jump" disabled={frozen} title={formatSuggestionHint(suggestion)} onClick={()=>void jumpToSuggestion()}>Theo TKB: {suggestion.className} · {suggestion.slot}</button>}
    {data&&<span className={'teacher-state '+(resolveLoginMode(data)==='free'?'is-login-free':resolveLoginMode(data)==='pin'?'is-lock-pin':'is-lock-attendance')}>Chế độ HS: {loginModeLabel(resolveLoginMode(data))}</span>}
   </div>
   {error&&<p role="alert" className="form-error">{error}{loadError&&classId&&<Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void load().then(value=>{if(value)replace(newAttendanceDraft(value,draft.day,preferredPeriods()));})}>Tải lại</Button>}</p>}

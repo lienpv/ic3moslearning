@@ -4,10 +4,9 @@ import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
-import {useAutoClass} from '../../lib/useAutoClass';
-import {matchClassByName} from '../../../../../packages/shared/src/timetable';
+import {deriveSchoolFilterOptions,formatSuggestionHint,useAutoSuggestion} from '../../lib/useAutoClass';
 import {compareClassNames,compareStudentNames,sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
-import {formatClassOptionLabel,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
 import ExamViolations from './ExamViolations';
 
@@ -18,19 +17,31 @@ interface ReportClass{className:string;students:ReportRow[]}
 function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
 function validTaskPref(value:string|null):string{if(value==='all'||value==='none')return value;const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=20?String(n):'all';}
 
-export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+export default function ResultsPage({catalog,schools,storageKey}:{catalog:TeacherCatalog;schools?:SchoolRecord[];storageKey?:string}){
  const cache=useTeacherCache();
- const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
+ const schoolOptions=useMemo(()=>deriveSchoolFilterOptions(schools,catalog.classes),[schools,catalog.classes]);
+ const showSchoolFilter=schoolOptions.length>1;
+ const [schoolFilter,setSchoolFilter]=useState(()=>{const saved=readTeacherPref(storageKey,'results.schoolId');return saved&&schoolOptions.some(s=>s.id===saved)?saved:'';});
+ const effectiveSchoolFilter=showSchoolFilter&&schoolFilter&&schoolOptions.some(s=>s.id===schoolFilter)?schoolFilter:'';
+ const orderedClasses=useMemo(()=>{
+  const filtered=!effectiveSchoolFilter?catalog.classes:catalog.classes.filter(c=>c.schoolId===effectiveSchoolFilter||c.parentSchoolId===effectiveSchoolFilter);
+  return sortClasses(filtered);
+ },[catalog.classes,effectiveSchoolFilter]);
  const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')),[task,setTask]=useState(()=>validTaskPref(readTeacherPref(storageKey,'results.task'))),[query,setQuery]=useState('');
  const [rows,setRows]=useState<ResultRow[]>(()=>cache?.get<ResultRow[]>(`results:rows:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}:${validTaskPref(readTeacherPref(storageKey,'results.task'))}`)?.data??[]),[reports,setReports]=useState<ReportClass[]>(()=>cache?.get<ReportClass[]>(`results:reports:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}`)?.data??[]);
  const [loadingRows,setLoadingRows]=useState(false),[loadingReports,setLoadingReports]=useState(false),[error,setError]=useState('');
  const [count,setCount]=useState<number|null>(()=>cache?.get<number>(`results:count:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}`)?.data??null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
  const [sort,setSort]=useState<{key:'fullName'|'className'|'machine';asc:boolean}>({key:'fullName',asc:true});
  const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false);
- const autoClass=useAutoClass(undefined,catalog.classes);
- const matchedAutoClass=autoClass?matchClassByName(catalog.classes,autoClass):undefined;
- const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
- useEffect(()=>{if(!manualClass.current&&!deleting&&!confirmDelete&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass,deleting,confirmDelete]);
+ const suggestion=useAutoSuggestion(catalog.classes,undefined,{enabled:catalog.classes.length>0});
+ const isAutoSelected=!manualClass.current&&!!suggestion&&suggestion.classId===classId;
+ const isAutoSchool=showSchoolFilter&&!manualClass.current&&!!suggestion?.schoolId&&suggestion.schoolId===effectiveSchoolFilter;
+ useEffect(()=>{
+  if(!manualClass.current&&!deleting&&!confirmDelete&&suggestion){
+   if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);
+   setClassId(suggestion.classId);
+  }
+ },[suggestion,deleting,confirmDelete,showSchoolFilter,schoolOptions]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;rowsVersion.current++;reportsVersion.current++;countVersion.current++;};},[]);
  async function loadRows(){if(!mounted.current)return;const version=++rowsVersion.current,key=`results:rows:${day}:${classId}:${task}`;setLoadingRows(true);setError('');try{const result=await apiFetch<{rows:ResultRow[]}>(`/api/teacher/results?day=${day}&classId=${classId}&task=${encodeURIComponent(task)}`);cache?.set(key,result.rows);if(mounted.current&&version===rowsVersion.current)setRows(result.rows);}catch(e){if(mounted.current&&version===rowsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được kết quả.');}finally{if(mounted.current&&version===rowsVersion.current)setLoadingRows(false);}}
  async function loadReports(){if(!mounted.current)return;const version=++reportsVersion.current,key=`results:reports:${day}:${classId}`;setLoadingReports(true);try{const result=await apiFetch<{classes:ReportClass[]}>(`/api/teacher/reports?day=${day}&classId=${classId}`);cache?.set(key,result.classes);if(mounted.current&&version===reportsVersion.current)setReports(result.classes);}catch(e){if(mounted.current&&version===reportsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được bài hoàn thành.');}finally{if(mounted.current&&version===reportsVersion.current)setLoadingReports(false);}}
@@ -57,8 +68,10 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  return <div className="results-page">
   <div className="results-filters">
    <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-   <label className="results-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
+   {showSchoolFilter&&<label className="results-field"><span>Trường / Cơ sở{isAutoSchool&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span><select disabled={deleting} aria-label="Trường kết quả" value={effectiveSchoolFilter} onChange={e=>{const next=e.target.value;manualClass.current=true;setSchoolFilter(next);writeTeacherPref(storageKey,'results.schoolId',next);const nextClasses=!next?sortClasses(catalog.classes):sortClasses(catalog.classes.filter(c=>c.schoolId===next||c.parentSchoolId===next));const nextClassId=nextClasses.some(c=>c.id===classId)?classId:(nextClasses[0]?.id||'');setClassId(nextClassId);writeTeacherPref(storageKey,'results.classId',nextClassId);}}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
+   <label className="results-field"><span>Lớp{isAutoSelected&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
    <label className="results-field"><span>Nhiệm vụ</span><select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select></label>
+   {suggestion&&classId!==suggestion.classId&&<button type="button" className="auto-class-jump" disabled={deleting} title={formatSuggestionHint(suggestion)} onClick={()=>{manualClass.current=false;if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);setClassId(suggestion.classId);}}>Theo TKB: {suggestion.className} · {suggestion.slot}</button>}
    <label className="results-field results-search-field"><span>Tìm học sinh</span><span className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Nhập tên học sinh…" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>
   </div>
   <ExamViolations day={day} classId={classId||undefined}/>

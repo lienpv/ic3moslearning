@@ -43,3 +43,42 @@ it('auto-selects the class scheduled right now from timetable on ResultsPage',as
   vi.useRealTimers();
  }
 });
+
+it('auto-selects both matching school and class for duplicate names and offers a 1-click jump after manual switch',async()=>{
+ vi.useFakeTimers({shouldAdvanceTime:true});
+ vi.setSystemTime(new Date('2026-10-12T01:10:00Z')); // Monday 08:10 UTC+7
+ try{
+  const multiCatalog={
+   classes:[
+    {id:'a1',name:'4.1',grade:4,schoolId:'s1',schoolName:'Trường A'},
+    {id:'b1',name:'4.1',grade:4,schoolId:'s2',schoolName:'Trường B'},
+    {id:'b2',name:'4.2',grade:4,schoolId:'s2',schoolName:'Trường B'}
+   ],
+   students:[],
+   topics:[]
+  } as any;
+  const schools=[
+   {id:'s1',name:'Trường A',code:'TA',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:1,students:0,createdAt:''},
+   {id:'s2',name:'Trường B',code:'TB',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:2,students:0,createdAt:''}
+  ];
+  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+   if(path==='/api/teacher/timetable')return Response.json({versions:[{name:'HK1',from:'2026-09-01',cells:{'1':['4.1','','','','','','',''],'2':[],'3':[],'4':[],'5':[]}}]});
+   if(path==='/api/teacher/period-times')return Response.json({
+    times:['07h30-08h05','','','','','','',''],
+    bySchool:{s1:['07h30-08h05','','','','','','',''],s2:['07h45-08h20','','','','','','','']}
+   });
+   return Response.json(path.includes('/results?')?{rows:[]}:path.includes('/count')?{count:0}:{classes:[]});
+  }));
+  const {waitFor}=await import('@testing-library/react');
+  render(<ResultsPage catalog={multiCatalog} schools={schools}/>);
+  await waitFor(()=>{
+   expect((screen.getByLabelText('Trường kết quả') as HTMLSelectElement).value).toBe('s2');
+   expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b1');
+  });
+  fireEvent.change(screen.getByLabelText('Lớp kết quả'),{target:{value:'b2'}});
+  fireEvent.click(await screen.findByRole('button',{name:'Theo TKB: 4.1 · S1'}));
+  await waitFor(()=>expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b1'));
+ }finally{
+  vi.useRealTimers();
+ }
+});

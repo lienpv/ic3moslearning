@@ -4,10 +4,9 @@ import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
-import {useAutoClass} from '../../lib/useAutoClass';
-import {matchClassByName} from '../../../../../packages/shared/src/timetable';
+import {deriveSchoolFilterOptions,formatSuggestionHint,useAutoSuggestion} from '../../lib/useAutoClass';
 import {sortClasses} from '../../../../../packages/shared/src/students';
-import {formatClassOptionLabel,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import TaskDialog,{type AssignmentTask} from './components/TaskDialog';
 import '../../components/roster-dialog.css';
 import './assignments.css';
@@ -20,18 +19,30 @@ function todayVN(){
  return date.toISOString().slice(0,10);
 }
 
-export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+export default function AssignmentsPage({catalog,schools,storageKey}:{catalog:TeacherCatalog;schools?:SchoolRecord[];storageKey?:string}){
  const cache=useTeacherCache();
- const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
+ const schoolOptions=useMemo(()=>deriveSchoolFilterOptions(schools,catalog.classes),[schools,catalog.classes]);
+ const showSchoolFilter=schoolOptions.length>1;
+ const [schoolFilter,setSchoolFilter]=useState(()=>{const saved=readTeacherPref(storageKey,'assignments.schoolId');return saved&&schoolOptions.some(s=>s.id===saved)?saved:'';});
+ const effectiveSchoolFilter=showSchoolFilter&&schoolFilter&&schoolOptions.some(s=>s.id===schoolFilter)?schoolFilter:'';
+ const orderedClasses=useMemo(()=>{
+  const filtered=!effectiveSchoolFilter?catalog.classes:catalog.classes.filter(c=>c.schoolId===effectiveSchoolFilter||c.parentSchoolId===effectiveSchoolFilter);
+  return sortClasses(filtered);
+ },[catalog.classes,effectiveSchoolFilter]);
  const initialClassId=resolveSavedClassId(readTeacherPref(storageKey,'assignments.classId'),orderedClasses,orderedClasses[0]?.id||'');
  const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(initialClassId),[tasks,setTasks]=useState<AssignmentTask[]>(()=>cache?.get<AssignmentTask[]>(`assignments:${todayVN()}:${initialClassId}`)?.data??[]);
  const [loading,setLoading]=useState(()=>!cache?.get(`assignments:${todayVN()}:${initialClassId}`)),[error,setError]=useState(''),[dialogOpen,setDialogOpen]=useState(false),[editTask,setEditTask]=useState<AssignmentTask|undefined>();
  const copyRequest=useRef<{signature:string;id:string}|null>(null);const loadVersion=useRef(0);const manualClass=useRef(false);
  const [copyConfirm,setCopyConfirm]=useState<CopyResult|null>(null);
- const autoClass=useAutoClass(undefined,catalog.classes);
- const matchedAutoClass=autoClass?matchClassByName(catalog.classes,autoClass):undefined;
- const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
- useEffect(()=>{if(!manualClass.current&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass]);
+ const suggestion=useAutoSuggestion(catalog.classes,undefined,{enabled:catalog.classes.length>0});
+ const isAutoSelected=!manualClass.current&&!!suggestion&&suggestion.classId===classId;
+ const isAutoSchool=showSchoolFilter&&!manualClass.current&&!!suggestion?.schoolId&&suggestion.schoolId===effectiveSchoolFilter;
+ useEffect(()=>{
+  if(!manualClass.current&&suggestion){
+   if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);
+   setClassId(suggestion.classId);
+  }
+ },[suggestion,showSchoolFilter,schoolOptions]);
  async function load(showSpinner=true){
   const version=++loadVersion.current,key=`assignments:${day}:${classId}`;if(showSpinner)setLoading(true);setError('');
   try{
@@ -61,7 +72,9 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
   <div className="assignments-toolbar">
    <div className="assignments-filter-group">
     <label className="assignments-field"><span>Ngày</span><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-    <label className="assignments-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
+    {showSchoolFilter&&<label className="assignments-field"><span>Trường / Cơ sở{isAutoSchool&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span><select aria-label="Lọc theo trường giao bài" value={effectiveSchoolFilter} onChange={e=>{const next=e.target.value;manualClass.current=true;setSchoolFilter(next);writeTeacherPref(storageKey,'assignments.schoolId',next);const nextClasses=!next?sortClasses(catalog.classes):sortClasses(catalog.classes.filter(c=>c.schoolId===next||c.parentSchoolId===next));const nextClassId=nextClasses.some(c=>c.id===classId)?classId:(nextClasses[0]?.id||'');setClassId(nextClassId);writeTeacherPref(storageKey,'assignments.classId',nextClassId);}}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
+    <label className="assignments-field"><span>Lớp{isAutoSelected&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
+    {suggestion&&classId!==suggestion.classId&&<button type="button" className="auto-class-jump" title={formatSuggestionHint(suggestion)} onClick={()=>{manualClass.current=false;if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);setClassId(suggestion.classId);}}>Theo TKB: {suggestion.className} · {suggestion.slot}</button>}
     {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
    </div>
    <div className="assignment-actions">

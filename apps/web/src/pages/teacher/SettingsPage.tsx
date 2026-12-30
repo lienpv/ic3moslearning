@@ -1,7 +1,8 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {apiFetch} from '../../lib/api';
+import {formatSuggestionHint, useAutoSuggestion} from '../../lib/useAutoClass';
 import {readTeacherPref, writeTeacherPref} from '../../lib/teacherPrefs';
-import {buildSchoolTree, type SchoolRecord} from '../../../../../packages/shared/src/teacherCatalog';
+import {buildSchoolTree, type SchoolRecord, type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import ExamSettings from './ExamSettings';
 
 type Key = 'exam' | 'ai';
@@ -16,17 +17,26 @@ const labels: Record<Key, string> = {
  ai: 'Trợ giúp với AI'
 };
 
-export default function SettingsPage({fields, schools = [], storageKey}:{fields?:Key[]; schools?:SchoolRecord[]; storageKey?:string} = {}) {
+export default function SettingsPage({fields, schools = [], classes, storageKey}:{fields?:Key[]; schools?:SchoolRecord[]; classes?:TeacherClass[]; storageKey?:string} = {}) {
  const assignableSchools = useMemo(() => schools.filter(s => s.assigned !== false), [schools]);
  const schoolTree = useMemo(() => buildSchoolTree(assignableSchools), [assignableSchools]);
+ const manualSchool = useRef(false);
  const [schoolId, setSchoolId] = useState(() => {
   if (assignableSchools.length <= 1) return assignableSchools[0]?.id || '';
   const saved = readTeacherPref(storageKey, 'settings.schoolId');
   return saved && assignableSchools.some(s => s.id === saved) ? saved : assignableSchools[0]?.id || '';
  });
+ const suggestion = useAutoSuggestion(classes, undefined, {
+  enabled: assignableSchools.length > 1 && !!classes?.length,
+ });
+ useEffect(() => {
+  if (assignableSchools.length <= 1 || manualSchool.current || !suggestion?.schoolId) return;
+  if (assignableSchools.some(s => s.id === suggestion.schoolId)) setSchoolId(suggestion.schoolId);
+ }, [assignableSchools, suggestion]);
  const effectiveSchoolId = assignableSchools.length <= 1
   ? (assignableSchools[0]?.id || '')
   : (schoolId && assignableSchools.some(s => s.id === schoolId) ? schoolId : assignableSchools[0]?.id || '');
+ const isAutoSchool = assignableSchools.length > 1 && !manualSchool.current && !!suggestion?.schoolId && suggestion.schoolId === effectiveSchoolId;
 
  const [config, setConfig] = useState<Configuration | null>(null);
  const [scope, setScope] = useState('');
@@ -76,9 +86,10 @@ export default function SettingsPage({fields, schools = [], storageKey}:{fields?
    <div className="settings-toolbar">
     {assignableSchools.length > 1 && (
      <label className="settings-scope-field">
-      <span>Trường / Cơ sở</span>
+      <span>Trường / Cơ sở{isAutoSchool && suggestion && <span className={'auto-class-badge' + (suggestion.status === 'upcoming' ? ' is-upcoming' : '')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span>
       <select aria-label="Trường / Cơ sở cấu hình" value={effectiveSchoolId} disabled={busy || loading} onChange={e => {
        const next = e.target.value;
+       manualSchool.current = true;
        setSchoolId(next);
        writeTeacherPref(storageKey, 'settings.schoolId', next);
       }}>
