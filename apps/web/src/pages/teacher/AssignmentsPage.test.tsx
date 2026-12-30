@@ -116,8 +116,8 @@ it('checks an entire subject group at once and applies quick presets to selected
  expect((within(dialog).getByLabelText('Tin 4 — Bài 4.2') as HTMLInputElement).checked).toBe(true);
 
  fireEvent.click(within(dialog).getByRole('button',{name:'2 lần · 800đ'}));
- expect((within(dialog).getByLabelText('Số lần') as HTMLInputElement).value).toBe('2');
- expect((within(dialog).getByLabelText('Điểm đạt') as HTMLInputElement).value).toBe('800');
+ expect((within(dialog).getByRole('spinbutton',{name:'Số lần'}) as HTMLInputElement).value).toBe('2');
+ expect((within(dialog).getByRole('spinbutton',{name:'Điểm đạt'}) as HTMLInputElement).value).toBe('800');
  expect((within(dialog).getByLabelText('Số lần Bài 4.1') as HTMLInputElement).value).toBe('2');
  expect((within(dialog).getByLabelText('Điểm đạt Bài 4.2') as HTMLInputElement).value).toBe('800');
 
@@ -213,7 +213,7 @@ it('shows ready shared system and school topics in TaskDialog and hides other te
  expect(writes[0].items).toEqual([{topicId:'sys-1',times:3,thr:900}]);
 });
 
-it('syncs top Số lần and Điểm đạt edits to all selected items when editing an existing task',async()=>{
+it('applies common Số lần and Điểm đạt to ticked items when clicking Áp dụng cho các test đã tick',async()=>{
  const writes:any[]=[];
  vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
   if(init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}
@@ -222,8 +222,10 @@ it('syncs top Số lần and Điểm đạt edits to all selected items when edi
  render(<AssignmentsPage catalog={catalog}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Sửa'}));
  const dialog=screen.getByRole('dialog');
- fireEvent.change(within(dialog).getByLabelText('Số lần'),{target:{value:'2'}});
- fireEvent.change(within(dialog).getByLabelText('Điểm đạt'),{target:{value:'850'}});
+ fireEvent.change(within(dialog).getByRole('spinbutton',{name:'Số lần'}),{target:{value:'2'}});
+ fireEvent.change(within(dialog).getByRole('spinbutton',{name:'Điểm đạt'}),{target:{value:'850'}});
+ expect((within(dialog).getByLabelText('Số lần Bài 1') as HTMLInputElement).value).toBe('3');
+ fireEvent.click(within(dialog).getByRole('button',{name:'Áp dụng cho các test đã tick'}));
  expect((within(dialog).getByLabelText('Số lần Bài 1') as HTMLInputElement).value).toBe('2');
  expect((within(dialog).getByLabelText('Số lần Bài 2') as HTMLInputElement).value).toBe('2');
  expect((within(dialog).getByLabelText('Điểm đạt Bài 1') as HTMLInputElement).value).toBe('850');
@@ -231,6 +233,40 @@ it('syncs top Số lần and Điểm đạt edits to all selected items when edi
  fireEvent.click(within(dialog).getByRole('button',{name:'Lưu thay đổi'}));
  await waitFor(()=>expect(writes).toHaveLength(1));
  expect(writes[0].items).toEqual([{topicId:'t1',times:2,thr:850},{topicId:'t2',times:2,thr:850}]);
+});
+
+it('expands collapsed subjects and lets teacher assign an individual test with custom values',async()=>{
+ const manySubjectsCatalog={
+  classes:[{id:'c4a',name:'4.A',grade:4}],
+  students:[],
+  topics:[
+   {id:'s1t1',grade:4,kind:'shared',ready:true,questions:10,subject:'Chủ đề 1',title:'Test 1'},
+   {id:'s2t1',grade:4,kind:'shared',ready:true,questions:10,subject:'Chủ đề 2',title:'Test 2A'},
+   {id:'s3t1',grade:4,kind:'shared',ready:true,questions:10,subject:'Chủ đề 3',title:'Test 3A'},
+  ],
+ } as any;
+ const writes:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}
+  return Response.json({tasks:[]});
+ }));
+ render(<AssignmentsPage catalog={manySubjectsCatalog}/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
+ const dialog=screen.getByRole('dialog');
+
+ expect(within(dialog).getByLabelText('Chủ đề 1 — Test 1')).toBeTruthy();
+ expect(within(dialog).queryByLabelText('Chủ đề 2 — Test 2A')).toBeNull();
+ fireEvent.click(within(dialog).getByRole('button',{name:'Mở rộng Chủ đề 2'}));
+ const test2=within(dialog).getByLabelText('Chủ đề 2 — Test 2A');
+ expect((within(dialog).getByLabelText('Số lần Test 2A') as HTMLInputElement).disabled).toBe(true);
+ fireEvent.click(test2);
+ expect((within(dialog).getByLabelText('Số lần Test 2A') as HTMLInputElement).disabled).toBe(false);
+ fireEvent.change(within(dialog).getByLabelText('Số lần Test 2A'),{target:{value:'4'}});
+ fireEvent.change(within(dialog).getByLabelText('Điểm đạt Test 2A'),{target:{value:'750'}});
+ fireEvent.click(within(dialog).getByRole('button',{name:'Giao nhiệm vụ'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0].items).toEqual([{topicId:'s2t1',times:4,thr:750}]);
 });
 
 it('validates cleared inline Số lần input and saves new value once entered',async()=>{
