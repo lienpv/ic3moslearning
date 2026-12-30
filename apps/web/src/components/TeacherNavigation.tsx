@@ -39,7 +39,7 @@ export function TeacherNavigation({displayName,role='teacher'}:{displayName:stri
    <div className="teacher-brand"><span>IC</span>IC3Learning<button className="teacher-menu-close" aria-label="Đóng menu" onClick={close}><X size={22}/></button></div>
    <nav aria-label="Quản lý giảng dạy">{teacherNavigation.map(group=><section className="teacher-nav-group" key={group.id}>
     <button className="teacher-nav-heading" aria-expanded={expanded===group.id} aria-controls={'teacher-group-'+group.id} onClick={()=>setExpanded(value=>value===group.id?null:group.id)}><span>{group.title}</span><ChevronDown size={15}/></button>
-    <div className="teacher-nav-links" id={'teacher-group-'+group.id} hidden={expanded!==group.id}>{group.items.map(item=><NavLink key={item.path} to={item.path} end={item.path==='/giao-vien'} onClick={()=>{if(compact)close();}}><item.icon size={18}/><span>{item.title}</span></NavLink>)}</div>
+    <div className="teacher-nav-links" id={'teacher-group-'+group.id} hidden={expanded!==group.id}>{group.items.filter(item=>!('adminOnly'in item&&item.adminOnly)||role==='admin').map(item=><NavLink key={item.path} to={item.path} end={item.path==='/giao-vien'} onClick={()=>{if(compact)close();}}><item.icon size={18}/><span>{item.title}</span></NavLink>)}</div>
    </section>)}</nav>
    <div className="teacher-identity"><span>{displayName.slice(0,1).toUpperCase()}</span><div><b>{displayName}</b><small>{role==='admin'?'Quản trị':role==='manager'?'Quản lý':'Giáo viên'}</small></div></div>
   </aside>

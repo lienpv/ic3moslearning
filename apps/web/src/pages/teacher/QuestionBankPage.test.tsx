@@ -249,6 +249,50 @@ it('keeps admin sharing and bulk practice open selections strictly separated',as
  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Mở 1 bộ đề'}));
  await waitFor(()=>expect(openCalls).toEqual(['/api/teacher/topics/t2/availability']));
 });
+it('allows teachers with only system parents to create private subjects/tests and copy into system subjects',async()=>{
+ const shared={...access,ownerId:null,scope:'system',effectiveScope:'system',canEdit:false,canShare:false};
+ const systemOnly={
+  programs:[{...shared,id:'p-sys',title:'IC3 System Program',grade:4}],
+  subjects:[{...shared,id:'s-sys',programId:'p-sys',title:'System Subject',grade:4}],
+  tests:[{...shared,id:'t-sys',externalId:null,title:'System Test',grade:4,subject:'System Subject',programId:'p-sys',subjectId:'s-sys',programTitle:'IC3 System Program',kind:'shared',formId:null,questions:2,ready:true}],
+ };
+ const writes:{path:string;body:any}[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='POST'){
+   writes.push({path,body:JSON.parse(String(init.body))});
+   return Response.json({id:'new-private'},{status:201});
+  }
+  return Response.json(systemOnly);
+ }));
+
+ const subjUi=mount('subjects');
+ await screen.findByText('System Subject');
+ const addSubj=screen.getByRole('button',{name:'Thêm chủ đề'}) as HTMLButtonElement;
+ expect(addSubj.disabled).toBe(false);
+ expect(within(screen.getByText('System Subject').closest('tr')!).queryByRole('button',{name:'Sửa'})).toBeNull();
+ fireEvent.click(addSubj);
+ const subjDialog=screen.getByRole('dialog');
+ expect(within(subjDialog).getByText(/kho Riêng của bạn/)).toBeTruthy();
+ fireEvent.change(within(subjDialog).getByLabelText('Tên chủ đề'),{target:{value:'My Private Subject'}});
+ fireEvent.click(within(subjDialog).getByRole('button',{name:'Lưu'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0].body).toMatchObject({programId:'p-sys',title:'My Private Subject'});
+ subjUi.unmount();
+
+ mount('tests');
+ await screen.findByText('System Test');
+ const addTest=screen.getByRole('button',{name:'Thêm bộ đề'}) as HTMLButtonElement;
+ expect(addTest.disabled).toBe(false);
+ fireEvent.click(screen.getByRole('button',{name:'Sao chép'}));
+ const copyDialog=screen.getByRole('dialog');
+ expect((within(copyDialog).getByLabelText('Chương trình/Môn học') as HTMLSelectElement).value).toBe('p-sys');
+ expect((within(copyDialog).getByLabelText('Chủ đề') as HTMLSelectElement).value).toBe('s-sys');
+ expect(within(copyDialog).getByText(/kho Riêng của bạn/)).toBeTruthy();
+ fireEvent.click(within(copyDialog).getByRole('button',{name:'Sao chép'}));
+ await waitFor(()=>expect(writes).toHaveLength(2));
+ expect(writes[1].path).toContain('/tests/t-sys/copy');
+ expect(writes[1].body).toMatchObject({targetSubjectId:'s-sys',sourceVersion:1});
+});
 it('keeps dialog open on partial failure and supports retry until all succeed',async()=>{
  const bank={...fixture(),tests:[
   {...access,id:'t1',externalId:null,title:'Flaky test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:2,ready:false},

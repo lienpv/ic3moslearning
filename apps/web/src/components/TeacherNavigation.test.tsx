@@ -6,18 +6,30 @@ import {MemoryRouter} from 'react-router-dom';
 import {TeacherNavigation} from './TeacherNavigation';
 import {teacherNavigation} from './teacher-menu';
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
-function mount(){return render(<MemoryRouter><TeacherNavigation displayName="Giáo viên thử"/></MemoryRouter>);}
+function mount(role:'admin'|'manager'|'teacher'='teacher'){return render(<MemoryRouter><TeacherNavigation displayName="Giáo viên thử" role={role}/></MemoryRouter>);}
 it('starts in teaching and keeps only one group open, with all requested destinations',()=>{
- mount();const nav=screen.getByRole('navigation');
+ mount('teacher');const nav=screen.getByRole('navigation');
  expect(within(nav).getAllByRole('button',{expanded:true}).map(el=>el.textContent)).toEqual(['HOẠT ĐỘNG GIẢNG DẠY']);
  expect(within(nav).getAllByRole('link').map(el=>el.textContent)).toEqual(['Điểm danh','Giao bài','Theo dõi kết quả','Chế độ thi/Ôn tập','AI & Tích hợp']);
  for(const group of teacherNavigation){
   const heading=within(nav).getByRole('button',{name:group.title});
   if(heading.getAttribute('aria-expanded')!=='true')fireEvent.click(heading);
   expect(within(nav).getAllByRole('button',{expanded:true})).toHaveLength(1);
-  expect(within(nav).getAllByRole('link').map(el=>el.textContent)).toEqual(group.items.map(item=>item.title));
+  const expected=group.items.filter(item=>!('adminOnly'in item&&item.adminOnly)).map(item=>item.title);
+  expect(within(nav).getAllByRole('link').map(el=>el.textContent)).toEqual(expected);
   fireEvent.click(heading);expect(within(nav).queryAllByRole('link')).toHaveLength(0);
  }
+});
+it('shows Cơ sở dữ liệu under HỆ THỐNG only for admin',()=>{
+ const view=mount('admin');
+ const nav=screen.getByRole('navigation');
+ fireEvent.click(within(nav).getByRole('button',{name:'HỆ THỐNG'}));
+ expect(within(nav).getByRole('link',{name:'Cơ sở dữ liệu'})).toBeTruthy();
+ view.unmount();
+ mount('teacher');
+ const navTeacher=screen.getByRole('navigation');
+ fireEvent.click(within(navTeacher).getByRole('button',{name:'HỆ THỐNG'}));
+ expect(within(navTeacher).queryByRole('link',{name:'Cơ sở dữ liệu'})).toBeNull();
 });
 it('hides compact navigation, closes with Escape/backdrop/selection, and restores scrolling',()=>{
  vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));mount();

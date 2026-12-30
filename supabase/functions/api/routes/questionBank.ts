@@ -48,7 +48,7 @@ export function registerQuestionBank(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  const rows=input.rows.map((row:unknown)=>{if(!row||typeof row!=='object'||Array.isArray(row))throw new ApiError(400,'Dòng nhập chưa hợp lệ.');return fields({...row,...(parent?{[parent]:input[parent]}:{})},entity,true);});
  const names=rows.map(row=>String(row.title).toLocaleLowerCase('vi')+'|'+String(row.grade??''));if(new Set(names).size!==names.length)throw new ApiError(400,'Tên trong file bị trùng.');
  const bank=await db.rpc<QuestionBankCatalog>('teacher_question_bank_get',{p_token_hash:await hash(c)});
- if(parent){const target=entity==='subjects'?bank.programs.find(row=>row.id===input[parent]):bank.subjects.find(row=>row.id===input[parent]);if(!target?.canEdit)throw new ApiError(403,'Bạn không có quyền nhập vào mục này.');}
+ if(parent){const target=entity==='subjects'?bank.programs.find(row=>row.id===input[parent]):bank.subjects.find(row=>row.id===input[parent]);if(!target)throw new ApiError(403,'Bạn không có quyền nhập vào mục này.');}
  return{input,payload:{kind:entity,rows,...(parent?{[parent]:input[parent]}:{})}};
  }
  app.post(root+'/import/preview',async c=>{const{payload}=await importInput(c);return c.json({rows:payload.rows,count:payload.rows.length});});

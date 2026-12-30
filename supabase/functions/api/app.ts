@@ -23,6 +23,7 @@ import { registerTeacherAi } from './routes/teacherAi.ts';
 import { registerStudentAi } from './routes/studentAi.ts';
 import { registerSchools } from './routes/schools.ts';
 import { registerUsers } from './routes/users.ts';
+import { registerAdminDatabase } from './routes/adminDatabase.ts';
 
 
 export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiConfig;formsFetch?:typeof fetch }) {
@@ -65,6 +66,7 @@ export function createApi({ db, config,formsFetch }: { db: ApiDb; config: ApiCon
   registerStudentAi(app,{db});
   registerSchools(app,{db});
   registerUsers(app,{db,config});
+  registerAdminDatabase(app,{db});
 
 
   app.notFound(c => c.json({ error: 'Không tìm thấy chức năng này.' }, 404));
