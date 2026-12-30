@@ -141,3 +141,54 @@ it('clears the transient local-save error banner once a subsequent persist succe
  expect(c.error).toBe('');
  c.stop();
 });
+
+it('syncs drafts to the server even when local storage fails and restores them after re-login',async()=>{
+ const m=memory();
+ const serverDrafts=new Map<string,{seq:number;answers:Record<string,unknown>}>();
+ const originalWrite=m.store.write;
+ let failLocal=false;
+ m.store.write=async(k,v)=>{if(failLocal)throw Error('IDBDatabase closing');await originalWrite(k,v);};
+ const transport=async(path:string,method:string,data:any)=>{
+  if(path.endsWith('/start')){
+   const saved=serverDrafts.get('t1');
+   return structuredClone({...attempt,seq:saved?.seq??0,answers:saved?.answers??{}});
+  }
+  if(method==='PUT'&&path.includes('/drafts/')){
+   serverDrafts.set('t1',{seq:data.seq,answers:structuredClone(data.answers)});
+   return {ok:true};
+  }
+  return {ok:true};
+ };
+ const first=new StudyClient('school/A',m.store,transport);
+ await first.init();await first.open('t1');
+ failLocal=true;
+ first.answer('t1','q1',[1]);
+ await first.syncDraft('t1');
+ expect(serverDrafts.get('t1')).toEqual({seq:1,answers:{q1:[1]}});
+ expect(first.view().entries.t1.ack).toBe(1);
+ expect(first.localSaveFailed).toBe(true);
+ first.stop();
+
+ const empty=memory();
+ const restored=new StudyClient('school/A',empty.store,transport);
+ await restored.init();
+ const reopened=await restored.open('t1');
+ expect(reopened.answers).toEqual({q1:[1]});
+ expect(restored.view().entries.t1.answers).toEqual({q1:[1]});
+ restored.stop();
+});
+
+it('returns only dirty unlocked drafts for keepalive flush',async()=>{
+ const m=memory();
+ const client=new StudyClient('school/A',m.store,async(path)=>{
+  if(path.endsWith('/start'))return structuredClone(attempt);
+  return {ok:true};
+ });
+ await client.init();await client.open('t1');
+ expect(client.pendingDraftsForKeepalive()).toEqual([]);
+ client.answer('t1','q1',[1]);
+ expect(client.pendingDraftsForKeepalive()).toEqual([{topic:'t1',attemptId:'attempt1',seq:1,answers:{q1:[1]}}]);
+ await client.syncDraft('t1');
+ expect(client.pendingDraftsForKeepalive()).toEqual([]);
+ client.stop();
+});

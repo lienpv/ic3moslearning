@@ -17,7 +17,93 @@ const KNOWN_STORAGE_ERRORS=new Set([
  'Chưa cập nhật bộ nhớ đệm trên máy.'
 ]);
 
-export function createStudyStorage(getFactory:()=>IDBFactory=()=>indexedDB):StudyStore{
+type BackupStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'|'key'|'length'>;
+const BACKUP_PREFIX='ic3-study-backup:';
+
+function writeBackup(storage:BackupStorage|null,owner:string,state:StudyState):void{
+ if(!storage)return;
+ const {media:_media,...withoutMedia}=state;
+ const payload=JSON.stringify({
+  ...withoutMedia,
+  archives:Array.isArray(state.archives)?state.archives.slice(-5):[]
+ });
+ const key=BACKUP_PREFIX+owner;
+ try{
+  storage.setItem(key,payload);
+ }catch{
+  try{
+   const stale:string[]=[];
+   for(let i=0;i<storage.length;i++){
+    const k=storage.key(i);
+    if(k&&k.startsWith(BACKUP_PREFIX)&&k!==key)stale.push(k);
+   }
+   for(const k of stale)storage.removeItem(k);
+   storage.setItem(key,payload);
+  }catch{}
+ }
+}
+
+function readBackup(storage:BackupStorage|null,owner:string):StudyState|null{
+ if(!storage)return null;
+ try{
+  const raw=storage.getItem(BACKUP_PREFIX+owner);
+  if(!raw)return null;
+  const parsed=JSON.parse(raw) as StudyState|null;
+  if(!parsed||typeof parsed!=='object'||parsed.owner!==owner||!parsed.entries||!parsed.jobs||!parsed.starts||!Array.isArray(parsed.archives))return null;
+  return parsed;
+ }catch{
+  return null;
+ }
+}
+
+function mergeStudyStates(idbState:StudyState|null,backup:StudyState|null):StudyState|null{
+ if(!idbState)return backup;
+ if(!backup)return idbState;
+ const merged:StudyState={
+  ...idbState,
+  entries:{...idbState.entries},
+  jobs:{...idbState.jobs},
+  starts:{...idbState.starts}
+ };
+ const backupActive=backup.lastActiveAt??0;
+ const idbActive=merged.lastActiveAt??0;
+ for(const [topic,bEntry] of Object.entries(backup.entries)){
+  const iEntry=merged.entries[topic];
+  if(!iEntry){
+   if(backupActive>=idbActive)merged.entries[topic]=bEntry;
+   continue;
+  }
+  if(iEntry.attempt.attemptId===bEntry.attempt.attemptId){
+   const bNewer=bEntry.seq>iEntry.seq||(bEntry.seq===iEntry.seq&&(bEntry.updatedAt??0)>(iEntry.updatedAt??0));
+   if(bNewer){
+    merged.entries[topic]={
+     ...bEntry,
+     ack:Math.max(iEntry.ack,bEntry.ack),
+     terminal:iEntry.terminal??bEntry.terminal
+    };
+   }
+  }else if((bEntry.updatedAt??0)>(iEntry.updatedAt??0)){
+   merged.entries[topic]=bEntry;
+  }
+ }
+ for(const [id,bJob] of Object.entries(backup.jobs)){
+  const iJob=merged.jobs[id];
+  if(!iJob){
+   if(backupActive>=idbActive)merged.jobs[id]=bJob;
+   continue;
+  }
+  if((bJob.updatedAt??0)>(iJob.updatedAt??0)){
+   merged.jobs[id]=bJob;
+  }
+ }
+ if(!merged.machine&&backup.machine)merged.machine=backup.machine;
+ return merged;
+}
+
+export function createStudyStorage(
+ getFactory:()=>IDBFactory=()=>indexedDB,
+ getBackupStorage:()=>BackupStorage|null=()=>typeof sessionStorage!=='undefined'?sessionStorage:null
+):StudyStore{
  let opening:Promise<IDBDatabase>|null=null;
 
  function database():Promise<IDBDatabase>{
@@ -73,22 +159,30 @@ export function createStudyStorage(getFactory:()=>IDBFactory=()=>indexedDB):Stud
    let release:()=>void=()=>{};
    const held=new Promise<void>(resolve=>release=resolve);
    return new Promise<()=>void>((resolve,reject)=>{
-    void navigator.locks.request('ic3-study:'+owner,{signal:AbortSignal.timeout(500)},async()=>{resolve(release);await held;})
+    void navigator.locks.request('ic3-study:'+owner,{signal:AbortSignal.timeout(2000)},async()=>{resolve(release);await held;})
      .catch(()=>reject(Error('Tài khoản này đang làm bài ở tab khác. Em quay lại tab đó hoặc đóng nó rồi thử lại.')));
    });
   },
   async read(owner){
-   return withDatabase(db=>new Promise<StudyState|null>((resolve,reject)=>{
-    try{
-     const request=db.transaction('actors','readonly').objectStore('actors').get(owner);
-     request.onsuccess=()=>resolve(request.result??null);
-     request.onerror=()=>reject(request.error??Error('Chưa đọc được bài lưu trên máy.'));
-    }catch(error){
-     reject(error);
-    }
-   }),'Chưa đọc được bài lưu trên máy.');
+   const backup=readBackup(getBackupStorage(),owner);
+   try{
+    const idbState=await withDatabase(db=>new Promise<StudyState|null>((resolve,reject)=>{
+     try{
+      const request=db.transaction('actors','readonly').objectStore('actors').get(owner);
+      request.onsuccess=()=>resolve(request.result??null);
+      request.onerror=()=>reject(request.error??Error('Chưa đọc được bài lưu trên máy.'));
+     }catch(error){
+      reject(error);
+     }
+    }),'Chưa đọc được bài lưu trên máy.');
+    return mergeStudyStates(idbState,backup);
+   }catch(error){
+    if(backup)return backup;
+    throw error;
+   }
   },
   async write(owner,state){
+   writeBackup(getBackupStorage(),owner,state);
    return withDatabase(db=>new Promise<void>((resolve,reject)=>{
     try{
      const tx=db.transaction('actors','readwrite');

@@ -44,3 +44,45 @@ it('does not treat an expired server session as permission to restore a saved st
  rememberStudent({kind:'student',id:'A',schoolId:'school',displayName:'Học sinh A'});vi.stubGlobal('fetch',vi.fn(async(path:string)=>path==='/api/auth/me'?new Response('{}',{status:401}):Response.json([])));render(<App/>);
  await waitFor(()=>expect(readStudent()).toBeNull());expect(screen.queryByRole('button',{name:/Tiếp tục bài đã lưu/})).toBeNull();
 });
+it('shows session restoring message instead of flashing login on F5 inside quiz route',async()=>{
+ window.history.replaceState(null,'','/hoc-sinh/lam-bai/t1');
+ const a={kind:'student' as const,id:'A',schoolId:'school',displayName:'Học sinh A'};
+ rememberStudent(a);
+ let resolveMe!:(response:Response)=>void;
+ const pendingMe=new Promise<Response>(resolve=>{resolveMe=resolve;});
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/auth/me')return pendingMe;
+  return Response.json({ok:true,db:true});
+ }));
+ render(<App/>);
+ expect(screen.getByText('Đang khôi phục phiên học của em…')).toBeTruthy();
+ expect(screen.queryByRole('heading',{name:'Đăng nhập'})).toBeNull();
+ await act(async()=>resolveMe(Response.json(a)));
+ expect(await screen.findByRole('heading',{name:'Học sinh A'})).toBeTruthy();
+ expect(window.location.pathname).toBe('/hoc-sinh/lam-bai/t1');
+});
+it('preserves the remembered student on transient 503 and recovers automatically on retry',async()=>{
+ vi.useFakeTimers();
+ try{
+  const a={kind:'student' as const,id:'A',schoolId:'school',displayName:'Học sinh A'};
+  rememberStudent(a);
+  let meCalls=0;
+  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+   if(path==='/api/auth/me'){
+    meCalls++;
+    return meCalls===1?Response.json({error:'Tạm thời bận'},{status:503}):Response.json(a);
+   }
+   if(path==='/api/health')return Response.json({ok:true,db:true});
+   return Response.json([]);
+  }));
+  render(<App/>);
+  await act(async()=>{await Promise.resolve();await Promise.resolve();});
+  expect(screen.getByRole('button',{name:'Tiếp tục bài đã lưu của Học sinh A'})).toBeTruthy();
+  expect(readStudent()?.id).toBe('A');
+  await act(async()=>{await vi.advanceTimersByTimeAsync(1500);});
+  expect(meCalls).toBe(2);
+  expect(screen.getByRole('heading',{name:'Học sinh A'})).toBeTruthy();
+ }finally{
+  vi.useRealTimers();
+ }
+});

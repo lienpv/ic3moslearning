@@ -70,13 +70,13 @@ export class StudyClient{
  private state:StudyState;private stopped=false;private release:(()=>void)|null=null;private writes:Promise<void>=Promise.resolve();private listeners=new Set<()=>void>();private mediaRequests=new Map<string,Promise<string>>();private mediaUrls=new Map<string,string>();
  private debounce=new Map<string,ReturnType<typeof setTimeout>>();private maximum=new Map<string,ReturnType<typeof setTimeout>>();private syncing=new Map<string,Promise<void>>();private flushing:Promise<void>|null=null;private starting=new Map<string,Promise<StudentAttempt>>();
  private todayLoadGeneration=0;
- readonly abort=new AbortController();error='';syncingNow=false;
+ readonly abort=new AbortController();error='';syncingNow=false;localSaveFailed=false;
  constructor(readonly owner:string,private store:StudyStore,private transport:(path:string,method:string,data:any)=>Promise<any>){this.state={owner,entries:{},jobs:{},starts:{},archives:[],media:{}};}
  view(){return structuredClone(this.state);}
  subscribe(fn:()=>void){this.listeners.add(fn);return()=>{this.listeners.delete(fn);};}
  private emit(){if(!this.stopped)for(const fn of this.listeners)fn();}
  private check(){if(this.stopped)throw Error('Phiên làm bài đã đóng.');}
- private persist(){this.state.lastActiveAt=Date.now();const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.then(()=>{if(!this.stopped&&this.error===PERSIST_ERROR){this.error='';this.emit();}},()=>{this.error=PERSIST_ERROR;this.emit();});return this.writes;}
+ private persist(){this.state.lastActiveAt=Date.now();const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.then(()=>{this.localSaveFailed=false;if(!this.stopped&&this.error===PERSIST_ERROR){this.error='';this.emit();}},()=>{this.localSaveFailed=true;this.error=PERSIST_ERROR;this.emit();});return this.writes;}
  async persisted(){await this.writes;}
  setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
  async loadReview(attemptId:string):Promise<StudentReview>{this.check();const value=await this.transport('/api/student/attempts/'+encodeURIComponent(attemptId)+'/review','GET',{});this.check();return value;}
@@ -169,13 +169,22 @@ export class StudyClient{
  answer(topic:string,question:string,value:number[]){this.check();const entry=this.state.entries[topic];if(!entry||this.locked(topic))return;const next={...entry.answers,[question]:[...value]};if(same(next,entry.answers))return;entry.answers=next;entry.seq++;entry.updatedAt=Date.now();void this.persist();this.schedule(topic);this.emit();}
  flag(topic:string,question:string){const e=this.state.entries[topic];if(!e)return;e.flags=e.flags.includes(question)?e.flags.filter(id=>id!==question):[...e.flags,question];e.updatedAt=Date.now();void this.persist();this.emit();}
  locked(topic:string){const entry=this.state.entries[topic],job=entry&&this.state.jobs[entry.attempt.attemptId];return !!entry?.terminal||!!job&&job.state!=='rejected';}
- private schedule(topic:string){clearTimeout(this.debounce.get(topic));this.debounce.set(topic,setTimeout(()=>void this.syncDraft(topic),5000));if(!this.maximum.has(topic))this.maximum.set(topic,setTimeout(()=>void this.syncDraft(topic),15000));}
+ private schedule(topic:string){clearTimeout(this.debounce.get(topic));this.debounce.set(topic,setTimeout(()=>void this.syncDraft(topic),2000));if(!this.maximum.has(topic))this.maximum.set(topic,setTimeout(()=>void this.syncDraft(topic),8000));}
+ pendingDraftsForKeepalive(){
+  const drafts:{topic:string;attemptId:string;seq:number;answers:Record<string,unknown>}[]=[];
+  for(const [topic,entry] of Object.entries(this.state.entries)){
+   if(entry.seq>entry.ack&&!this.locked(topic)){
+    drafts.push({topic,attemptId:entry.attempt.attemptId,seq:entry.seq,answers:structuredClone(entry.answers)});
+   }
+  }
+  return drafts;
+ }
  async syncDraft(topic:string):Promise<void>{
   this.check();clearTimeout(this.debounce.get(topic));clearTimeout(this.maximum.get(topic));this.debounce.delete(topic);this.maximum.delete(topic);
   if(this.syncing.has(topic))return this.syncing.get(topic)!;const entry=this.state.entries[topic];if(!entry||entry.seq<=entry.ack||this.locked(topic))return;
   const seq=entry.seq,answers=structuredClone(entry.answers),attemptId=entry.attempt.attemptId;
-  const work=(async()=>{try{await this.persisted();this.check();this.syncingNow=true;this.emit();await this.transport(`/api/student/drafts/${encodeURIComponent(topic)}`,'PUT',{attemptId,seq,answers});this.check();const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId){current.ack=Math.max(current.ack,seq);current.updatedAt=Date.now();await this.persist();this.error='';}}
-   catch(e){if(!this.stopped){const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId&&e instanceof ApiError&&[404,409,410].includes(e.status)){current.terminal=e.code==='ATTEMPT_CANCELLED'||e.code==='EXAM_ATTEMPT_CANCELLED'?'cancelled':e.status===404?'removed':e.status===410?'expired':'conflict';current.updatedAt=Date.now();await this.persist();}this.error=e instanceof ApiError&&e.status===404?'Lượt làm không còn trên hệ thống. Em cần bắt đầu lượt mới.':e instanceof ApiError&&e.status===410?'Lượt này đã hết hạn. Em cần bắt đầu lượt mới.':e instanceof ApiError&&[401,403].includes(e.status)?'Em cần đăng nhập lại để lưu nháp.':'Nháp đang giữ trên máy, chưa đồng bộ được.';}}
+  const work=(async()=>{try{await this.persisted().catch(()=>{});this.check();this.syncingNow=true;this.emit();await this.transport(`/api/student/drafts/${encodeURIComponent(topic)}`,'PUT',{attemptId,seq,answers});this.check();const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId){current.ack=Math.max(current.ack,seq);current.updatedAt=Date.now();let persistedOk=true;await this.persist().catch(()=>{persistedOk=false;});if(persistedOk||this.error!==PERSIST_ERROR)this.error='';}}
+   catch(e){if(!this.stopped){const current=this.state.entries[topic];if(current?.attempt.attemptId===attemptId&&e instanceof ApiError&&[404,409,410].includes(e.status)){current.terminal=e.code==='ATTEMPT_CANCELLED'||e.code==='EXAM_ATTEMPT_CANCELLED'?'cancelled':e.status===404?'removed':e.status===410?'expired':'conflict';current.updatedAt=Date.now();await this.persist().catch(()=>{});}this.error=e instanceof ApiError&&e.status===404?'Lượt làm không còn trên hệ thống. Em cần bắt đầu lượt mới.':e instanceof ApiError&&e.status===410?'Lượt này đã hết hạn. Em cần bắt đầu lượt mới.':e instanceof ApiError&&[401,403].includes(e.status)?'Em cần đăng nhập lại để lưu nháp.':this.localSaveFailed?'Chưa lưu được trên máy và chưa đồng bộ được lên máy chủ. Em giữ cửa sổ này và thử lại.':'Nháp đang giữ trên máy, chưa đồng bộ được.';}}
    finally{this.syncing.delete(topic);this.syncingNow=this.syncing.size>0;if(!this.stopped){const current=this.state.entries[topic];if(current&&current.seq>seq&&!this.locked(topic))this.schedule(topic);this.emit();}}})();this.syncing.set(topic,work);return work;
  }
  async submit(topic:string,machine:string){this.check();const entry=this.state.entries[topic];if(!entry||!validateStudentAnswers(entry.attempt.questions,entry.answers).complete)throw Error('Em hãy trả lời đầy đủ các câu bắt buộc.');const id=entry.attempt.attemptId,old=this.state.jobs[id];

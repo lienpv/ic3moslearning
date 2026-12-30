@@ -19,27 +19,38 @@ function LearningApp(){
  const authGeneration=useRef(0);
  const [savedStudent,setSavedStudent]=useState<UserSession|null>(null),[offlineMode,setOfflineMode]=useState(false),[offlineReady,setOfflineReady]=useState(false);
  const location=useLocation(),navigate=useNavigate(),teacher=location.pathname.startsWith('/giao-vien');
+ const [restoringSession,setRestoringSession]=useState<boolean>(()=>!teacher&&(!!readStudent()||location.pathname.startsWith('/hoc-sinh/')));
  const management=user?.kind==='teacher'&&!user.mustChangePassword;
  async function reload(){const generation=++authGeneration.current,actor=await apiFetch<UserSession>('/api/auth/me');if(generation!==authGeneration.current)return;setUser(actor);navigate(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien',{replace:true});}
- function loggedIn(actor:UserSession){authGeneration.current++;rememberStudent(actor);setSavedStudent(null);setOfflineMode(false);setUser(actor);navigate(actor.kind==='teacher'?(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien'):'/',{replace:true});}
+ function loggedIn(actor:UserSession){authGeneration.current++;setRestoringSession(false);rememberStudent(actor);setSavedStudent(null);setOfflineMode(false);setUser(actor);navigate(actor.kind==='teacher'?(actor.mustChangePassword?'/giao-vien/doi-mat-khau':'/giao-vien'):'/',{replace:true});}
  async function logout(){const generation=++authGeneration.current;try{await apiFetch('/api/auth/logout',{method:'POST',body:'{}',headers:{'X-Session-Role':user?.kind??(teacher?'teacher':'student')}});if(generation!==authGeneration.current)return;forgetStudent();setSavedStudent(null);setOfflineMode(false);setUser(null);navigate(user?.kind==='teacher'?'/giao-vien':'/',{replace:true});}catch(e){setSessionError(e instanceof Error?e.message:'Chưa đăng xuất được.');}}
  async function check(){setConnection('checking');try{const response=await fetch('/api/health',{cache:'no-store'});const result=await response.json();setConnection(response.ok&&result.ok&&result.db?'ready':'offline');}catch{setConnection('offline');}}
  useEffect(()=>{
-  let active=true;
+  let active=true,retries=0,retryTimer:ReturnType<typeof setTimeout>|undefined;
   async function restore(){
    const generation=++authGeneration.current;void check();
    try{const actor=await apiFetch<UserSession>('/api/auth/me');if(!active||generation!==authGeneration.current)return;
+    retries=0;
     if(actor?.kind!=='teacher'&&actor?.kind!=='student')return;
     rememberStudent(actor);setSavedStudent(null);setOfflineMode(false);setUser(actor);
     const path=window.location.pathname;
     if(actor.kind==='teacher'){if(actor.mustChangePassword)navigate('/giao-vien/doi-mat-khau',{replace:true});else if(!path.startsWith('/giao-vien')||path==='/giao-vien/doi-mat-khau')navigate('/giao-vien',{replace:true});}
     else if(path.startsWith('/giao-vien'))navigate('/',{replace:true});
    }catch(error){if(!active||generation!==authGeneration.current)return;
-    if(error instanceof ApiError&&error.status===0&&!window.location.pathname.startsWith('/giao-vien'))setSavedStudent(readStudent());
+    if(error instanceof ApiError&&(error.status===0||error.status>=500||error.status===429)){
+     if(!window.location.pathname.startsWith('/giao-vien'))setSavedStudent(readStudent());
+     if((error.status>=500||error.status===429)&&retries<2){
+      retries++;
+      clearTimeout(retryTimer);
+      retryTimer=setTimeout(()=>{if(active&&generation===authGeneration.current)void restore();},1500);
+     }
+    }
     else if(error instanceof ApiError&&[401,403].includes(error.status)){forgetStudent();setSavedStudent(null);setOfflineMode(false);setUser(null);}
+   }finally{
+    if(active&&generation===authGeneration.current)setRestoringSession(false);
    }
   }
-  void restore();window.addEventListener('online',restore);return()=>{active=false;window.removeEventListener('online',restore);};
+  void restore();window.addEventListener('online',restore);return()=>{active=false;clearTimeout(retryTimer);window.removeEventListener('online',restore);};
  },[]);
  useEffect(()=>{if(!import.meta.env.PROD||!('serviceWorker' in navigator))return;let active=true;
   void navigator.serviceWorker.register('/offline-worker.js',{scope:'/',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{if(active)setOfflineReady(true);}).catch(()=>{});
@@ -51,10 +62,10 @@ function LearningApp(){
   <main className={running?'reference-runner':'reference-card'} aria-label={user?'Khu vực lớp học':'Đăng nhập học sinh'}>
    {sessionError&&<p role="alert" className="form-error">{sessionError}</p>}
    {offlineMode&&user?.kind==='student'&&<p className="study-notice" role="status">Đang làm bản lưu trên máy. Cần kết nối và xác nhận tài khoản để gửi bài.</p>}
-   {user?<Suspense fallback={<p role="status">Đang mở góc học tập…</p>}><StudentWorkspace key={user.schoolId+'/'+user.id} user={user} onLogout={()=>void logout()}/></Suspense>:<>
+   {user?<Suspense fallback={<p role="status">Đang mở góc học tập…</p>}><StudentWorkspace key={user.schoolId+'/'+user.id} user={user} onLogout={()=>void logout()}/></Suspense>:restoringSession?<p role="status">Đang khôi phục phiên học của em…</p>:<>
     <h2>Đăng nhập</h2><p className="reference-description">Chọn lớp, rồi chọn họ và tên của em. Có thể gõ để tìm nhanh.</p>
-    {savedStudent&&<div className="study-notice"><p>Mất kết nối. Em có thể tiếp tục bài đã lưu trong tab này.</p><button className="study-blue-button" onClick={()=>{authGeneration.current++;setUser(savedStudent);setOfflineMode(true);}}>Tiếp tục bài đã lưu của {savedStudent.displayName}</button></div>}
-    <LoginPanel teacher={false} onLoginStart={()=>{authGeneration.current++;forgetStudent();setSavedStudent(null);}} onLogin={loggedIn}/>
+    {savedStudent&&<div className="study-notice"><p>Mất kết nối. Em có thể tiếp tục bài đã lưu trong tab này.</p><button className="study-blue-button" onClick={()=>{authGeneration.current++;setRestoringSession(false);setUser(savedStudent);setOfflineMode(true);}}>Tiếp tục bài đã lưu của {savedStudent.displayName}</button></div>}
+    <LoginPanel teacher={false} onLoginStart={()=>{authGeneration.current++;setRestoringSession(false);forgetStudent();setSavedStudent(null);}} onLogin={loggedIn}/>
    </>}
    {connection==='offline'&&<div className="reference-connection" aria-live="polite"><strong>Chưa kết nối máy chủ</strong><Button variant="ghost" size="sm" onClick={()=>void check()} aria-label="Thử kết nối lại"><RefreshCw size={16}/></Button></div>}
   </main><FullscreenButton/>

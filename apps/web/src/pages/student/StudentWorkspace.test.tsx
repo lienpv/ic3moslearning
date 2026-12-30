@@ -34,3 +34,24 @@ it.each(['Bắt đầu lượt mới','Mở lại từ máy chủ'])('cancels %s
  await c.init();try{render(<MemoryRouter initialEntries={['/','/hoc-sinh/lam-bai/t']}initialIndex={1}><NavigationProbe/><StudyArea client={c}user={{id:'p',schoolId:'s',kind:'student',displayName:'Thử'}}onLogout={()=>{}}/></MemoryRouter>);fireEvent.click(await screen.findByRole('button',{name:action}));expect(screen.getByRole('alertdialog')).toBeTruthy();await act(async()=>navigate(-1));expect(await screen.findByRole('heading',{name:'Chọn bài test để bắt đầu'})).toBeTruthy();expect(screen.queryByRole('alertdialog')).toBeNull();await act(async()=>{});expect(starts).toBe(1);}finally{c.stop();}
 });
 it('uses actual assigned programs and filters tests without adding another student step',async()=>{let topics:any[]=[{id:'word',chude:'Basics',test:'Test Word',programId:'p-word',programTitle:'MOS Word'},{id:'excel',chude:'Basics',test:'Test Excel',programId:'p-excel',programTitle:'MOS Excel'}];const c=new StudyClient('s/program-pupil',{lock:async()=>()=>{},read:async()=>null,write:async()=>{}},async()=>({day:'2026-12-24',grade:4,topics,tasks:[],history:[]}));await c.init();try{render(<MemoryRouter><StudyArea client={c}user={{id:'program-pupil',schoolId:'s',kind:'student',displayName:'Thử'}}onLogout={()=>{}}/></MemoryRouter>);await screen.findByRole('option',{name:/MOS Word/});fireEvent.change(screen.getByLabelText('Môn học'),{target:{value:'p-word'}});expect(screen.getByRole('option',{name:/Test Word/})).toBeTruthy();expect(screen.queryByRole('option',{name:/Test Excel/})).toBeNull();fireEvent.change(screen.getByLabelText('Bài test'),{target:{value:'word'}});topics=topics.filter(t=>t.id==='excel');await act(async()=>c.loadToday());expect(screen.getByLabelText('Môn học')).toHaveProperty('value','');expect(screen.getByRole('button',{name:'Mở bài làm'})).toHaveProperty('disabled',true);}finally{c.stop();}});
+it('shows a one-click resume card for an in-progress draft and restores saved answers',async()=>{
+ const attempt:any={attemptId:'a-resume',versionId:'v1',status:'active',seed:42,topic:{id:'t-resume',chude:'Chủ đề 1',test:'Đề 1'},day:'2026-12-30',expiresAt:'2026-12-31T00:00:00+07:00',seq:0,answers:{},questions:[{id:'q1',qtype:'mc',required:true,body:'Câu 1',image:null,rows:null,options:[{i:0,text:'Đáp án A',image:null},{i:1,text:'Đáp án B',image:null}]}]};
+ const c=new StudyClient('s/p',{lock:async()=>()=>{},read:async()=>null,write:async()=>{}},async(path)=>{
+  if(path.endsWith('/today'))return{day:'2026-12-30',topics:[{id:'t-resume',chude:'Chủ đề 1',test:'Đề 1'}],tasks:[],history:[]};
+  if(path.endsWith('/start'))return structuredClone(attempt);
+  return {ok:true};
+ });
+ await c.init();
+ await c.open('t-resume');
+ c.answer('t-resume','q1',[1]);
+ try{
+  render(<MemoryRouter initialEntries={['/']}><StudyArea client={c} user={{id:'p',schoolId:'s',kind:'student',displayName:'Thử'}} onLogout={()=>{}}/></MemoryRouter>);
+  expect(await screen.findByText(/Bài đang làm dở:/)).toBeTruthy();
+  expect(screen.getByText(/Đã trả lời 1\/1 câu/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Làm tiếp bài này'}));
+  expect(await screen.findByRole('heading',{name:'Câu 1'})).toBeTruthy();
+  expect((screen.getByRole('radio',{name:'Đáp án B'}) as HTMLInputElement).checked).toBe(true);
+ }finally{
+  c.stop();
+ }
+});
