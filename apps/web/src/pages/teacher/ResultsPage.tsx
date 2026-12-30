@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState,useRef} from 'react';
 import {RefreshCw,Search,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {useAutoClass} from '../../lib/useAutoClass';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
@@ -18,11 +19,12 @@ function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(
 function validTaskPref(value:string|null):string{if(value==='all'||value==='none')return value;const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=20?String(n):'all';}
 
 export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+ const cache=useTeacherCache();
  const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
  const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')),[task,setTask]=useState(()=>validTaskPref(readTeacherPref(storageKey,'results.task'))),[query,setQuery]=useState('');
- const [rows,setRows]=useState<ResultRow[]>([]),[reports,setReports]=useState<ReportClass[]>([]);
+ const [rows,setRows]=useState<ResultRow[]>(()=>cache?.get<ResultRow[]>(`results:rows:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}:${validTaskPref(readTeacherPref(storageKey,'results.task'))}`)?.data??[]),[reports,setReports]=useState<ReportClass[]>(()=>cache?.get<ReportClass[]>(`results:reports:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}`)?.data??[]);
  const [loadingRows,setLoadingRows]=useState(false),[loadingReports,setLoadingReports]=useState(false),[error,setError]=useState('');
- const [count,setCount]=useState<number|null>(null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
+ const [count,setCount]=useState<number|null>(()=>cache?.get<number>(`results:count:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}`)?.data??null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
  const [sort,setSort]=useState<{key:'fullName'|'className'|'machine';asc:boolean}>({key:'fullName',asc:true});
  const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false);
  const autoClass=useAutoClass(undefined,catalog.classes);
@@ -30,11 +32,11 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
  useEffect(()=>{if(!manualClass.current&&!deleting&&!confirmDelete&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass,deleting,confirmDelete]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;rowsVersion.current++;reportsVersion.current++;countVersion.current++;};},[]);
- async function loadRows(){if(!mounted.current)return;const version=++rowsVersion.current;setLoadingRows(true);setError('');try{const result=await apiFetch<{rows:ResultRow[]}>(`/api/teacher/results?day=${day}&classId=${classId}&task=${encodeURIComponent(task)}`);if(mounted.current&&version===rowsVersion.current)setRows(result.rows);}catch(e){if(mounted.current&&version===rowsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được kết quả.');}finally{if(mounted.current&&version===rowsVersion.current)setLoadingRows(false);}}
- async function loadReports(){if(!mounted.current)return;const version=++reportsVersion.current;setLoadingReports(true);try{const result=await apiFetch<{classes:ReportClass[]}>(`/api/teacher/reports?day=${day}&classId=${classId}`);if(mounted.current&&version===reportsVersion.current)setReports(result.classes);}catch(e){if(mounted.current&&version===reportsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được bài hoàn thành.');}finally{if(mounted.current&&version===reportsVersion.current)setLoadingReports(false);}}
- async function loadCount(){if(!mounted.current)return;const version=++countVersion.current;if(!classId){setCount(0);return;}try{const result=await apiFetch<{count:number}>(`/api/teacher/results/count?day=${day}&classId=${classId}`);if(mounted.current&&version===countVersion.current)setCount(result.count);}catch(e){if(mounted.current&&version===countVersion.current)setError(e instanceof Error?e.message:'Chưa đếm được bài nộp.');}}
- useEffect(()=>{setRows([]);void loadRows();return()=>{rowsVersion.current++;};},[day,classId,task]);
- useEffect(()=>{setReports([]);setCount(null);setConfirmDelete(null);void loadReports();void loadCount();return()=>{reportsVersion.current++;countVersion.current++;};},[day,classId]);
+ async function loadRows(){if(!mounted.current)return;const version=++rowsVersion.current,key=`results:rows:${day}:${classId}:${task}`;setLoadingRows(true);setError('');try{const result=await apiFetch<{rows:ResultRow[]}>(`/api/teacher/results?day=${day}&classId=${classId}&task=${encodeURIComponent(task)}`);cache?.set(key,result.rows);if(mounted.current&&version===rowsVersion.current)setRows(result.rows);}catch(e){if(mounted.current&&version===rowsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được kết quả.');}finally{if(mounted.current&&version===rowsVersion.current)setLoadingRows(false);}}
+ async function loadReports(){if(!mounted.current)return;const version=++reportsVersion.current,key=`results:reports:${day}:${classId}`;setLoadingReports(true);try{const result=await apiFetch<{classes:ReportClass[]}>(`/api/teacher/reports?day=${day}&classId=${classId}`);cache?.set(key,result.classes);if(mounted.current&&version===reportsVersion.current)setReports(result.classes);}catch(e){if(mounted.current&&version===reportsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được bài hoàn thành.');}finally{if(mounted.current&&version===reportsVersion.current)setLoadingReports(false);}}
+ async function loadCount(){if(!mounted.current)return;const version=++countVersion.current,key=`results:count:${day}:${classId}`;if(!classId){setCount(0);return;}try{const result=await apiFetch<{count:number}>(`/api/teacher/results/count?day=${day}&classId=${classId}`);cache?.set(key,result.count);if(mounted.current&&version===countVersion.current)setCount(result.count);}catch(e){if(mounted.current&&version===countVersion.current)setError(e instanceof Error?e.message:'Chưa đếm được bài nộp.');}}
+ useEffect(()=>{const cached=cache?.get<ResultRow[]>(`results:rows:${day}:${classId}:${task}`);setRows(cached?cached.data:[]);void loadRows();return()=>{rowsVersion.current++;};},[day,classId,task]);
+ useEffect(()=>{const cachedReports=cache?.get<ReportClass[]>(`results:reports:${day}:${classId}`);const cachedCount=cache?.get<number>(`results:count:${day}:${classId}`);setReports(cachedReports?cachedReports.data:[]);setCount(cachedCount?cachedCount.data:null);setConfirmDelete(null);void loadReports();void loadCount();return()=>{reportsVersion.current++;countVersion.current++;};},[day,classId]);
  const fold=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLocaleLowerCase('vi');
  const filtered=useMemo(()=>{
   const found=rows.filter(row=>fold(row.fullName).includes(fold(query)));
@@ -47,7 +49,7 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
   });
  },[rows,query,sort]);
  const filteredReports=useMemo(()=>reports.map(report=>({...report,students:sortStudentsByName(report.students.filter(student=>fold(student.fullName).includes(fold(query))))})).filter(report=>report.students.length).sort((a,b)=>compareClassNames(a.className,b.className)),[reports,query]);
- async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});await Promise.all([loadRows(),loadCount(),loadReports()]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
+ async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});cache?.invalidate('results:');cache?.invalidate('dashboard:');cache?.invalidate('stats:');await Promise.all([loadRows(),loadCount(),loadReports()]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
  const studentCount=new Set(filtered.map(row=>row.studentId)).size;
  const attemptCount=filtered.reduce((sum,row)=>sum+row.attempts.length,0);
  const passedCount=filtered.reduce((sum,row)=>sum+row.attempts.filter(attempt=>attempt.passed===true).length,0);

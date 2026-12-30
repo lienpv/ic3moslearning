@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {apiFetch} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,writeTeacherPref} from '../../lib/teacherPrefs';
 import {SLOTS} from '../../../../../packages/shared/src/roster';
 import {buildSchoolTree,type SchoolRecord} from '../../../../../packages/shared/src/teacherCatalog';
@@ -10,6 +11,7 @@ const MORNING_SLOTS=SLOTS.slice(0,5);
 const AFTERNOON_SLOTS=SLOTS.slice(5);
 
 export default function PeriodTimesPage({schools=[],storageKey}:{schools?:SchoolRecord[];storageKey?:string}={}){
+ const cache=useTeacherCache();
  const assignableSchools=useMemo(()=>schools.filter(s=>s.assigned!==false),[schools]);
  const schoolTree=useMemo(()=>buildSchoolTree(assignableSchools),[assignableSchools]);
  const [schoolId,setSchoolId]=useState(()=>{
@@ -38,6 +40,7 @@ export default function PeriodTimesPage({schools=[],storageKey}:{schools?:School
     method:'PUT',
     body:JSON.stringify({times,...(effectiveSchoolId?{schoolId:effectiveSchoolId}:{})})
    });
+   cache?.invalidate('autoClass:');
   }catch(e){
    setError(e instanceof Error?e.message:'Chưa lưu được giờ vào–ra.');
   }finally{

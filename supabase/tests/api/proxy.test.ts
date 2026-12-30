@@ -50,3 +50,52 @@ it('preserves an explicit role and ignores foreign referrers',async()=>{
  await proxyApi(new Request(env.APP_ORIGIN+'/api/auth/me',{headers:{Referer:'https://foreign.example/giao-vien'}}),env,upstream);
  expect(roles).toEqual(['teacher',null]);
 });
+
+describe('public classes edge cache',()=>{
+ function memoryCache(){
+  const store=new Map<string,Response>();
+  return {
+   store,
+   cache:{
+    match:async(req:RequestInfo|URL)=>store.get(typeof req==='string'?req:req instanceof URL?req.href:req.url)?.clone(),
+    put:async(req:RequestInfo|URL,res:Response)=>{store.set(typeof req==='string'?req:req instanceof URL?req.href:req.url,res.clone());}
+   } as unknown as Cache
+  };
+ }
+ it('caches GET /api/public/classes 200 responses, strips cookies, and serves cache hits',async()=>{
+  const {cache}=memoryCache();
+  let calls=0;
+  let seenCookie:string|null=null;
+  const waited:Promise<unknown>[]=[];
+  const upstream=(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+   calls++;
+   seenCookie=new Headers(init?.headers).get('cookie');
+   return new Response('[{"id":"c1","name":"4.1"}]',{status:200,headers:{'Content-Type':'application/json','Set-Cookie':'should_strip=1'}});
+  }) as typeof fetch;
+
+  const first=await proxyApi(new Request(env.APP_ORIGIN+'/api/public/classes',{headers:{Cookie:'ic3_session=secret'}}),env,upstream,{cache,waitUntil:p=>waited.push(p)});
+  await Promise.all(waited);
+  expect(first.status).toBe(200);
+  expect(seenCookie).toBeNull();
+  expect(first.headers.get('set-cookie')).toBeNull();
+  expect(first.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+  expect(await first.text()).toBe('[{"id":"c1","name":"4.1"}]');
+
+  const second=await proxyApi(new Request(env.APP_ORIGIN+'/api/public/classes'),env,upstream,{cache,waitUntil:p=>waited.push(p)});
+  expect(second.status).toBe(200);
+  expect(await second.text()).toBe('[{"id":"c1","name":"4.1"}]');
+  expect(calls).toBe(1);
+ });
+ it('keeps no-store on non-200 /api/public/classes and on student roster endpoints',async()=>{
+  const {cache,store}=memoryCache();
+  const upstream=(async()=>new Response('{"error":"busy"}',{status:503,headers:{'Content-Type':'application/json'}})) as typeof fetch;
+  const fail=await proxyApi(new Request(env.APP_ORIGIN+'/api/public/classes'),env,upstream,{cache});
+  expect(fail.status).toBe(503);
+  expect(fail.headers.get('cache-control')).toBe('no-store');
+  expect(store.size).toBe(0);
+
+  const rosterUpstream=(async()=>new Response('{"status":"open","students":[]}',{status:200,headers:{'Content-Type':'application/json'}})) as typeof fetch;
+  const roster=await proxyApi(new Request(env.APP_ORIGIN+'/api/public/classes/c1/students'),env,rosterUpstream,{cache});
+  expect(roster.headers.get('cache-control')).toBe('no-store');
+ });
+});

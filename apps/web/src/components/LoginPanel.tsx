@@ -10,6 +10,36 @@ interface SchoolOption{id:string;label:string;group?:string;code?:string|null}
 interface StudentOption{id:string;fullName:string}
 interface StudentRoster{pinRequired?:boolean;status:'open'|'chua';students:StudentOption[]}
 const STUDENT_SCHOOL_KEY='ic3.student.schoolId';
+const PUBLIC_CLASSES_CACHE_KEY='ic3.public.classes.v1';
+const PUBLIC_CLASSES_MAX_AGE_MS=24*60*60*1000;
+const ROSTER_FOCUS_COOLDOWN_MS=3000;
+function readCachedClasses():ClassOption[]|null{
+ try{
+  const raw=localStorage.getItem(PUBLIC_CLASSES_CACHE_KEY);
+  if(!raw)return null;
+  const parsed=JSON.parse(raw) as {savedAt?:unknown;classes?:unknown};
+  if(!parsed||typeof parsed.savedAt!=='number'||Date.now()-parsed.savedAt>PUBLIC_CLASSES_MAX_AGE_MS||!Array.isArray(parsed.classes))return null;
+  const valid=parsed.classes.filter((item):item is ClassOption=>!!item&&typeof item==='object'&&typeof (item as ClassOption).id==='string'&&typeof (item as ClassOption).name==='string');
+  return valid.length?valid:null;
+ }catch{return null;}
+}
+function writeCachedClasses(list:ClassOption[]):void{
+ try{localStorage.setItem(PUBLIC_CLASSES_CACHE_KEY,JSON.stringify({savedAt:Date.now(),classes:list}));}catch{}
+}
+function resolveInitialSchool(list:ClassOption[],urlSchoolParam:string):string{
+ const schoolList=Array.from(new Map(list.filter(c=>c.schoolId).map(c=>[c.schoolId!,{id:c.schoolId!,code:c.schoolCode||null}])).values());
+ if(!schoolList.length)return '';
+ if(urlSchoolParam){
+  const paramLower=urlSchoolParam.toLowerCase();
+  const matched=schoolList.find(s=>s.id.toLowerCase()===paramLower||(s.code&&s.code.toLowerCase()===paramLower));
+  if(matched)return matched.id;
+ }
+ try{
+  const saved=localStorage.getItem(STUDENT_SCHOOL_KEY)||'';
+  if(saved&&schoolList.some(s=>s.id===saved))return saved;
+ }catch{}
+ return '';
+}
 export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLogin:(user:UserSession)=>void;onLoginStart?:()=>void}){
  const [classes,setClasses]=useState<ClassOption[]>([]),[students,setStudents]=useState<StudentOption[]>([]);
  const [pinRequired,setPinRequired]=useState(true);
@@ -17,7 +47,7 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
  const [rosterClassId,setRosterClassId]=useState('');
  const [rosterStatus,setRosterStatus]=useState<'open'|'chua'>('open');
  const [schoolId,setSchoolId]=useState(''),[classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');
- const previousClass=useRef('');const [rosterRevision,setRosterRevision]=useState(0);
+ const previousClass=useRef('');const lastRosterLoadAt=useRef(0);const rosterLoadingRef=useRef(false);const [rosterRevision,setRosterRevision]=useState(0);
  const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false);
 
  const schools=useMemo<SchoolOption[]>(()=>{
@@ -48,28 +78,25 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
 
  useEffect(()=>{
   if(teacher)return;
+  const cached=readCachedClasses();
+  if(cached){
+   setClasses(cached);
+   const initial=resolveInitialSchool(cached,urlSchoolParam);
+   if(initial)setSchoolId(initial);
+  }
   const controller=new AbortController();
   void apiFetch<ClassOption[]>('/api/public/classes',{signal:controller.signal})
    .then(list=>{
     if(controller.signal.aborted)return;
+    writeCachedClasses(list);
     setClasses(list);
-    const schoolList=Array.from(new Map(list.filter(c=>c.schoolId).map(c=>[c.schoolId!,{id:c.schoolId!,code:c.schoolCode||null}])).values());
-    if(!schoolList.length)return;
-    let initial='';
-    if(urlSchoolParam){
-     const paramLower=urlSchoolParam.toLowerCase();
-     const matched=schoolList.find(s=>s.id.toLowerCase()===paramLower||(s.code&&s.code.toLowerCase()===paramLower));
-     if(matched)initial=matched.id;
-    }
-    if(!initial){
-     try{
-      const saved=localStorage.getItem(STUDENT_SCHOOL_KEY)||'';
-      if(saved&&schoolList.some(s=>s.id===saved))initial=saved;
-     }catch{}
-    }
-    if(initial)setSchoolId(initial);
+    setError('');
+    setSchoolId(current=>{
+     if(current&&list.some(c=>c.schoolId===current))return current;
+     return resolveInitialSchool(list,urlSchoolParam);
+    });
    })
-   .catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+   .catch(e=>{if(!controller.signal.aborted&&!cached)setError(e.message);});
   return()=>controller.abort();
  },[teacher,urlSchoolParam]);
 
@@ -94,6 +121,7 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
   }
   if(teacher||!classId)return;
   const controller=new AbortController();
+  rosterLoadingRef.current=true;lastRosterLoadAt.current=Date.now();
   setLoading(true);setRosterClassId('');setError('');
   void apiFetch<StudentRoster>(`/api/public/classes/${classId}/students`,{signal:controller.signal})
    .then(roster=>{
@@ -103,16 +131,18 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
     setRosterStatus(roster.status);setStudents(sortStudentsByName(roster.students));
     setStudentId(current=>roster.students.some(student=>student.id===current)?current:'');
     setRosterClassId(classId);
+    lastRosterLoadAt.current=Date.now();
    })
    .catch(e=>{if(!controller.signal.aborted)setError(e.message);})
-   .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-  return()=>controller.abort();
+   .finally(()=>{if(!controller.signal.aborted){rosterLoadingRef.current=false;setLoading(false);}});
+  return()=>{rosterLoadingRef.current=false;controller.abort();};
  },[classId,teacher,rosterRevision]);
  useEffect(()=>{
   if(teacher||!classId)return;
   let timer:ReturnType<typeof setTimeout>|undefined;
   function refresh(){
-   if(document.visibilityState!=='visible')return;
+   if(document.visibilityState!=='visible'||rosterLoadingRef.current)return;
+   if(Date.now()-lastRosterLoadAt.current<ROSTER_FOCUS_COOLDOWN_MS)return;
    clearTimeout(timer);
    timer=setTimeout(()=>setRosterRevision(value=>value+1),100);
   }

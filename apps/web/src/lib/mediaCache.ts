@@ -26,3 +26,43 @@ export function evictMediaCache<T extends {blob:Blob;createdAt:number}>(media:Re
  }
  return media;
 }
+
+const DEFAULT_INACTIVE_MEDIA_MAX_AGE_MS=7*24*60*60*1000;
+const DEFAULT_INACTIVE_SHARED_MAX_BYTES=60*1024*1024;
+
+export function planInactiveOwnerMediaCleanup(
+ records:readonly {owner:string;lastActiveAt?:number;media?:Record<string,CachedMediaEntry<Blob>>}[],
+ currentOwner:string,
+ now=Date.now(),
+ options?:{maxAgeMs?:number;maxSharedBytes?:number}
+):string[]{
+ const maxAgeMs=options?.maxAgeMs??DEFAULT_INACTIVE_MEDIA_MAX_AGE_MS;
+ const maxSharedBytes=options?.maxSharedBytes??DEFAULT_INACTIVE_SHARED_MAX_BYTES;
+ const toClear=new Set<string>();
+ const remaining:{owner:string;bytes:number;lastSeen:number}[]=[];
+
+ for(const record of records){
+  if(!record||record.owner===currentOwner||!record.media)continue;
+  const entries=Object.values(record.media);
+  if(!entries.length)continue;
+  const bytes=entries.reduce((total,entry)=>total+(entry?.blob instanceof Blob?entry.blob.size:0),0);
+  const newestMedia=entries.reduce((max,entry)=>Math.max(max,Number.isFinite(entry?.createdAt)?entry.createdAt:0),0);
+  const lastSeen=Math.max(Number.isFinite(record.lastActiveAt)?record.lastActiveAt!:0,newestMedia);
+  if(lastSeen>0&&now-lastSeen>maxAgeMs){
+   toClear.add(record.owner);
+  }else{
+   remaining.push({owner:record.owner,bytes,lastSeen});
+  }
+ }
+
+ let totalBytes=remaining.reduce((sum,item)=>sum+item.bytes,0);
+ if(totalBytes>maxSharedBytes){
+  for(const item of remaining.sort((a,b)=>a.lastSeen-b.lastSeen)){
+   if(totalBytes<=maxSharedBytes)break;
+   toClear.add(item.owner);
+   totalBytes-=item.bytes;
+  }
+ }
+
+ return Array.from(toClear);
+}

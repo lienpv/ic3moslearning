@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Download,Save} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import {teachingGrid,headcountReport,TeachingGrid,HeadcountReport} from '../../../../../packages/shared/src/stats';
 import type {TimetableVersion} from '../../../../../packages/shared/src/timetable';
@@ -18,39 +19,43 @@ function currentMonth(){
 }
 
 export default function StatsPage({view}:{catalog:TeacherCatalog;view?:'teaching'|'headcount'}){
+ const cache=useTeacherCache();
  const [month,setMonth]=useState(currentMonth());
  const [assume,setAssume]=useState(false);
  const [reloadKey,setReloadKey]=useState(0);
- const [teachingSource,setTeachingSource]=useState<TeachingSource|null>(null);
- const [headcountSource,setHeadcountSource]=useState<HeadcountSource|null>(null);
+ const [teachingSource,setTeachingSource]=useState<TeachingSource|null>(()=>cache?.get<TeachingSource>(`stats:teaching:${currentMonth()}`)?.data??null);
+ const [headcountSource,setHeadcountSource]=useState<HeadcountSource|null>(()=>cache?.get<HeadcountSource>(`stats:headcount:${currentMonth()}`)?.data??null);
  const [loading,setLoading]=useState(true);
  const [exporting,setExporting]=useState(false);
  const [error,setError]=useState('');
  const [saving,setSaving]=useState(false);
- const [notes,setNotes]=useState<Record<string,string>>({});
+ const [notes,setNotes]=useState<Record<string,string>>(()=>cache?.get<HeadcountSource>(`stats:headcount:${currentMonth()}`)?.data?.notes||{});
 
  const needTeaching=view!=='headcount';
  const needHeadcount=view!=='teaching';
 
  useEffect(()=>{
   let active=true;
-  setLoading(true);
-  setTeachingSource(null);
-  setHeadcountSource(null);
-  setNotes({});
+  const cachedTeaching=needTeaching?cache?.get<TeachingSource>(`stats:teaching:${month}`):undefined;
+  const cachedHeadcount=needHeadcount?cache?.get<HeadcountSource>(`stats:headcount:${month}`):undefined;
+  const hasCached=(!needTeaching||Boolean(cachedTeaching))&&(!needHeadcount||Boolean(cachedHeadcount));
+  setLoading(!hasCached);
+  setTeachingSource(cachedTeaching?cachedTeaching.data:null);
+  setHeadcountSource(cachedHeadcount?cachedHeadcount.data:null);
+  setNotes(cachedHeadcount?cachedHeadcount.data.notes||{}:{});
   setError('');
 
   const tasks:Promise<void>[]=[];
   if(needTeaching){
    tasks.push(
     apiFetch<TeachingSource>(`/api/teacher/stats/teaching/source?month=${encodeURIComponent(month)}`)
-     .then(data=>{if(active)setTeachingSource(data);}),
+     .then(data=>{cache?.set(`stats:teaching:${month}`,data);if(active)setTeachingSource(data);}),
    );
   }
   if(needHeadcount){
    tasks.push(
     apiFetch<HeadcountSource>(`/api/teacher/stats/headcount/source?month=${encodeURIComponent(month)}`)
-     .then(data=>{if(active){setHeadcountSource(data);setNotes(data.notes||{});}}),
+     .then(data=>{cache?.set(`stats:headcount:${month}`,data);if(active){setHeadcountSource(data);setNotes(data.notes||{});}}),
    );
   }
 
@@ -59,7 +64,7 @@ export default function StatsPage({view}:{catalog:TeacherCatalog;view?:'teaching
    .finally(()=>{if(active)setLoading(false);});
 
   return()=>{active=false;};
- },[month,needTeaching,needHeadcount,reloadKey]);
+ },[month,needTeaching,needHeadcount,reloadKey,cache]);
 
  const teaching:TeachingGrid|null=useMemo(
   ()=>teachingSource?teachingGrid({...teachingSource,assume}):null,
@@ -92,6 +97,7 @@ export default function StatsPage({view}:{catalog:TeacherCatalog;view?:'teaching
   setError('');
   try{
    await apiFetch('/api/teacher/stats/headcount-note',{method:'PUT',body:JSON.stringify({classId,month,note:notes[classId]||''})});
+   cache?.invalidate(`stats:headcount:${month}`);
   }catch(e){
    setError(e instanceof Error?e.message:'Chưa lưu được ghi chú.');
   }finally{

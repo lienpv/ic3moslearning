@@ -9,6 +9,17 @@ const text=(v:unknown,max=200)=>typeof v==='string'?v.slice(0,max):'';
 const dummyHash='ic3-pbkdf2$1$600000$'+'00'.repeat(16)+'$'+'00'.repeat(32);
 const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 function generatePin(){let n:number;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=4294960000);return String(n%10000).padStart(4,'0');}
+async function weakEtag(payload:string):Promise<string>{
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)));
+ let hex='';for(let i=0;i<12;i++)hex+=digest[i].toString(16).padStart(2,'0');
+ return `W/"${hex}"`;
+}
+async function jsonWithEtag(c:Context,data:unknown){
+ const json=JSON.stringify(data),etag=await weakEtag(json);
+ c.header('ETag',etag);
+ if(c.req.header('If-None-Match')===etag)return c.body(null,304);
+ return c.body(json,200,{'Content-Type':'application/json; charset=UTF-8'});
+}
 export function registerAuth(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig}){
  async function actor(c:Context){const token=requestSessionToken(c.req.raw);const found=token?await db.rpc<Actor|null>('auth_session',{p_token_hash:await tokenHash(token)}):null;if(!found||(c.req.path==='/api/auth/me'&&requestSessionKind(c.req.raw)&&found.kind!==requestSessionKind(c.req.raw)))throw new ApiError(401,'Em cần đăng nhập lại.');if(found.kind==='teacher'&&!/(?:^|;\s*)ic3_teacher_session=/.test(c.req.header('Cookie')||''))c.header('Set-Cookie',sessionCookie(token!,config.appOrigin,false,'teacher'));return found;}
  async function issue(c:Context,kind:'teacher'|'student',id:string,credentialHash:string,subject:string,window:string){const token=randomToken();await db.rpc('auth_create_session',{p_kind:kind,p_actor_id:id,p_token_hash:await tokenHash(token),p_credential_hash:credentialHash,p_login_subject:subject,p_login_window:window});c.header('Set-Cookie',sessionCookie(token,config.appOrigin,false,kind));}
@@ -24,8 +35,8 @@ export function registerAuth(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig}){
   await issue(c,'teacher',user.id,user.passwordHash,subject,limit.window);return c.json({displayName:user.displayName,mustChangePassword:user.mustChangePassword});
  });
  app.get('/api/auth/me',async c=>c.json(await actor(c)));
- app.get('/api/public/classes',async c=>c.json(await db.rpc('public_classes',{})));
- app.get('/api/public/classes/:id/students',async c=>{if(!uuid(c.req.param('id')))throw new ApiError(400,'Lớp chưa hợp lệ.');return c.json(await db.rpc('login_roster',{p_class_id:c.req.param('id')}));});
+ app.get('/api/public/classes',async c=>jsonWithEtag(c,await db.rpc('public_classes',{})));
+ app.get('/api/public/classes/:id/students',async c=>{if(!uuid(c.req.param('id')))throw new ApiError(400,'Lớp chưa hợp lệ.');return jsonWithEtag(c,await db.rpc('login_roster',{p_class_id:c.req.param('id')}));});
  app.post('/api/student/login',async c=>{
   const input=await body(c);if(!uuid(input.studentId)||(input.pin!==undefined&&(typeof input.pin!=='string'||!/^\d{4}$/.test(input.pin))))throw new ApiError(400,'Hãy chọn tên và nhập mã PIN gồm 4 số.');
   const studentId=input.studentId.toLowerCase();

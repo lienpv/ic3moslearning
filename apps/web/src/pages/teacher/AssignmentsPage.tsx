@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {CalendarDays,Copy,Plus,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {useAutoClass} from '../../lib/useAutoClass';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
@@ -20,28 +21,32 @@ function todayVN(){
 }
 
 export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+ const cache=useTeacherCache();
  const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'assignments.classId'),orderedClasses,orderedClasses[0]?.id||'')),[tasks,setTasks]=useState<AssignmentTask[]>([]);
- const [loading,setLoading]=useState(true),[error,setError]=useState(''),[dialogOpen,setDialogOpen]=useState(false),[editTask,setEditTask]=useState<AssignmentTask|undefined>();
+ const initialClassId=resolveSavedClassId(readTeacherPref(storageKey,'assignments.classId'),orderedClasses,orderedClasses[0]?.id||'');
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(initialClassId),[tasks,setTasks]=useState<AssignmentTask[]>(()=>cache?.get<AssignmentTask[]>(`assignments:${todayVN()}:${initialClassId}`)?.data??[]);
+ const [loading,setLoading]=useState(()=>!cache?.get(`assignments:${todayVN()}:${initialClassId}`)),[error,setError]=useState(''),[dialogOpen,setDialogOpen]=useState(false),[editTask,setEditTask]=useState<AssignmentTask|undefined>();
  const copyRequest=useRef<{signature:string;id:string}|null>(null);const loadVersion=useRef(0);const manualClass=useRef(false);
  const [copyConfirm,setCopyConfirm]=useState<CopyResult|null>(null);
  const autoClass=useAutoClass(undefined,catalog.classes);
  const matchedAutoClass=autoClass?matchClassByName(catalog.classes,autoClass):undefined;
  const isAutoSelected=!manualClass.current&&!!matchedAutoClass&&matchedAutoClass.id===classId;
  useEffect(()=>{if(!manualClass.current&&matchedAutoClass){setClassId(matchedAutoClass.id);}},[matchedAutoClass]);
- async function load(){
-  const version=++loadVersion.current;setLoading(true);setError('');
+ async function load(showSpinner=true){
+  const version=++loadVersion.current,key=`assignments:${day}:${classId}`;if(showSpinner)setLoading(true);setError('');
   try{
    const result=await apiFetch<AssignmentResult>(`/api/teacher/assignments?day=${encodeURIComponent(day)}${classId?'&classId='+encodeURIComponent(classId):''}`);
-   if(version===loadVersion.current)setTasks(result.tasks||[]);
+   const next=result.tasks||[];
+   cache?.set(key,next);
+   if(version===loadVersion.current)setTasks(next);
   }catch(e){setError(e instanceof Error?e.message:'Chưa tải được nhiệm vụ.');}finally{if(version===loadVersion.current)setLoading(false);}
  }
- useEffect(()=>{setCopyConfirm(null);setTasks([]);void load();return()=>{loadVersion.current++;};},[day,classId]);
+ useEffect(()=>{const cached=cache?.get<AssignmentTask[]>(`assignments:${day}:${classId}`);setCopyConfirm(null);setTasks(cached?cached.data:[]);void load(!cached);return()=>{loadVersion.current++;};},[day,classId]);
  async function remove(task:AssignmentTask){
   const targetClass=task.classId||classId;
   if(!targetClass||!window.confirm(`Xóa nhiệm vụ bài học ${task.no}? Các nhiệm vụ sau giữ nguyên số.`))return;
   setError('');
-  try{await apiFetch(`/api/teacher/assignments/${targetClass}/${day}/${task.no}`,{method:'DELETE'});await load();}catch(e){setError(e instanceof Error?e.message:'Chưa xóa được nhiệm vụ.');}
+  try{await apiFetch(`/api/teacher/assignments/${targetClass}/${day}/${task.no}`,{method:'DELETE'});cache?.invalidate('assignments:');await load();}catch(e){setError(e instanceof Error?e.message:'Chưa xóa được nhiệm vụ.');}
  }
  async function copy(confirm=false){
   if(!classId)return;
@@ -49,7 +54,7 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
   try{
    const result=await apiFetch<CopyResult>('/api/teacher/assignments/copy',{method:'POST',body:JSON.stringify((()=>{const payload={toDay:day,classIds:[classId],confirm},signature=JSON.stringify(payload);if(copyRequest.current?.signature!==signature)copyRequest.current={signature,id:crypto.randomUUID()};return {...payload,requestId:copyRequest.current.id};})())});
    if(result.needConfirm.length&&!confirm){setCopyConfirm(result);return;}
-   copyRequest.current=null;setCopyConfirm(null);await load();
+   copyRequest.current=null;setCopyConfirm(null);cache?.invalidate('assignments:');await load();
   }catch(e){setError(e instanceof Error?e.message:'Chưa sao chép được nhiệm vụ.');}
  }
  return <div className="assignments-page">
@@ -67,6 +72,6 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
   {copyConfirm&&<div className="assignment-confirm" role="alert"><b>Ngày đã có nhiệm vụ.</b><span>Sao chép sẽ nối thêm nhiệm vụ vào ngày này.</span><div><Button size="sm" onClick={()=>void copy(true)}>Xác nhận sao chép</Button><Button size="sm" variant="outline" onClick={()=>setCopyConfirm(null)}>Hủy</Button></div></div>}
   {error&&<p role="alert" className="form-error">{error}</p>}
   {loading?<p role="status">Đang tải nhiệm vụ…</p>:tasks.length?<div className="assignment-list">{tasks.map(task=><article className="assignment-card" key={(task.classId||classId)+'/'+task.no}><div className="assignment-card-head"><div className="assignment-card-title"><span className="assignment-card-badge">Nhiệm vụ</span><h2>{task.no}</h2>{task.className&&<span className="assignment-class-pill">{task.className}</span>}<span className="assignment-count-meta">{task.items.length} bộ đề</span></div><div className="roster-row-actions"><Button size="sm" variant="outline" onClick={()=>{setEditTask(task);setDialogOpen(true);}}>Sửa</Button><Button size="sm" variant="ghost" className="assignment-delete-btn" onClick={()=>void remove(task)}><Trash2 size={14}/>Xóa</Button></div></div><div className="assignment-topics">{task.items.map(item=><div className="assignment-topic" key={item.topicId}><div><small>{item.chude}</small><b>{item.test}</b></div><span>{item.times} lần · đạt {item.thr}/1000</span></div>)}</div></article>)}</div>:<div className="assignment-empty"><CalendarDays size={28}/><h2>Chưa có nhiệm vụ</h2><p>Chọn “Giao nhiệm vụ” để tạo bài cho lớp trong ngày này.</p></div>}
-  {dialogOpen&&<TaskDialog key={editTask?`edit:${editTask.classId||classId}:${editTask.no}`:`new:${day}:${classId}`} open={dialogOpen} catalog={catalog} day={day} classId={editTask?.classId||classId||orderedClasses[0]?.id||''} task={editTask} onClose={()=>setDialogOpen(false)} onSaved={()=>void load()}/>}
+  {dialogOpen&&<TaskDialog key={editTask?`edit:${editTask.classId||classId}:${editTask.no}`:`new:${day}:${classId}`} open={dialogOpen} catalog={catalog} day={day} classId={editTask?.classId||classId||orderedClasses[0]?.id||''} task={editTask} onClose={()=>setDialogOpen(false)} onSaved={()=>{cache?.invalidate('assignments:');void load();}}/>}
  </div>;
 }

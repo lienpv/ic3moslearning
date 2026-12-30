@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState,type ChangeEvent,type ClipboardEvent,type KeyboardEvent} from 'react';
 import {Copy,Download,Plus,Trash2,Upload} from 'lucide-react';
 import {apiFetch} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import {sortClasses} from '../../../../../packages/shared/src/students';
 import type {TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {SLOTS} from '../../../../../packages/shared/src/roster';
@@ -54,6 +55,7 @@ function countDayPeriods(version:TimetableVersion,day:'1'|'2'|'3'|'4'|'5'):numbe
 }
 
 export default function TimetablePage({classes}:{classes:TeacherClass[]}){
+ const cache=useTeacherCache();
  const fileInput=useRef<HTMLInputElement>(null);
  const [versions,setVersions]=useState<VersionDraft[]>([]);
  const [selected,setSelected]=useState('');
@@ -239,6 +241,8 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
   try{
    const payload=sortedVersions.map(({draftKey,...value})=>value);
    await apiFetch('/api/teacher/timetable',{method:'PUT',body:JSON.stringify({versions:payload})});
+   cache?.invalidate('autoClass:');
+   cache?.invalidate('stats:teaching:');
    setDirty(false);
    setNotice('Đã lưu thời khóa biểu.');
   }catch(e){

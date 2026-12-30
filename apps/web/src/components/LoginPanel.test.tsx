@@ -3,7 +3,7 @@ import React from 'react';
 import {it,afterEach,expect,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {LoginPanel,ChangePasswordPanel} from './LoginPanel';
-afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();vi.restoreAllMocks();});
 it('loads student names once per chosen class and sends a PIN preserving leading zeros',async()=>{
  const requests: {url:string;body?:string}[]=[];
  vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
@@ -111,6 +111,8 @@ it('hides the PIN before a class policy is loaded and omits it when that class d
  expect(JSON.parse(calls.find(call=>call.path==='/api/student/login')!.body!)).toEqual({studentId:'a'});
 });
 it('refreshes the selected class PIN policy when returning from the teacher tab',async()=>{
+ let now=1_700_000_000_000;
+ vi.spyOn(Date,'now').mockImplementation(()=>now);
  let pinRequired=true;
  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
   if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'}]);
@@ -123,11 +125,13 @@ it('refreshes the selected class PIN policy when returning from the teacher tab'
  fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
  fireEvent.click(screen.getByRole('option',{name:'Đặng An'}));
  pinRequired=false;
+ now+=4000;
  fireEvent.focus(window);
  await waitFor(()=>expect(screen.queryByLabelText('Mã PIN gồm 4 số')).toBeNull());
  expect(screen.getByRole('combobox',{name:'Tên của em'}).textContent).toContain('Đặng An');
  expect((screen.getByRole('button',{name:'Vào học'})as HTMLButtonElement).disabled).toBe(false);
  pinRequired=true;
+ now+=4000;
  fireEvent.focus(window);
  await screen.findByLabelText('Mã PIN gồm 4 số');
  expect((screen.getByRole('button',{name:'Vào học'})as HTMLButtonElement).disabled).toBe(true);
@@ -177,4 +181,36 @@ it('shows school selector for multiple schools, filters classes, and persists se
  fireEvent.click(options[0]);
  await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'}) as HTMLButtonElement).disabled).toBe(false));
  localStorage.clear();
+});
+
+it('renders cached classes immediately via SWR and retains them if background refresh fails',async()=>{
+ localStorage.setItem('ic3.public.classes.v1',JSON.stringify({savedAt:Date.now(),classes:[{id:'c-cached',name:'4.9'}]}));
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({error:'offline'},{status:503})));
+ render(<LoginPanel teacher={false} onLogin={()=>{}}/>);
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ expect(await screen.findByRole('option',{name:'4.9'})).toBeTruthy();
+ expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('throttles rapid window focus roster reloads while allowing manual reload immediately',async()=>{
+ let now=1_700_000_000_000;
+ vi.spyOn(Date,'now').mockImplementation(()=>now);
+ let rosterCalls=0;
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'}]);
+  rosterCalls++;
+  return Response.json({status:'open',pinRequired:false,students:[{id:'a',fullName:'Đặng An'}]});
+ }));
+ render(<LoginPanel teacher={false} onLogin={()=>{}}/>);
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect(rosterCalls).toBe(1));
+ // Rapid focus within 3s cooldown should NOT re-fetch.
+ now+=500;
+ fireEvent.focus(window);
+ await new Promise(resolve=>setTimeout(resolve,150));
+ expect(rosterCalls).toBe(1);
+ // Manual reload bypasses cooldown immediately.
+ fireEvent.click(screen.getByRole('button',{name:'↻ Tải lại danh sách'}));
+ await waitFor(()=>expect(rosterCalls).toBe(2));
 });

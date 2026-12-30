@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {BarChart3,CheckCircle2,ListChecks,XCircle} from 'lucide-react';
 import {apiFetch} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {sortClasses} from '../../../../../packages/shared/src/students';
 import type {TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
@@ -11,15 +12,16 @@ import './results.css';
 function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
 
 export default function DashboardPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
+ const cache=useTeacherCache();
  const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
  const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'dashboard.classId'),orderedClasses,orderedClasses[0]?.id||'')),[days,setDays]=useState<7|14>(()=>readTeacherPref(storageKey,'dashboard.days')==='14'?14:7);
- const [source,setSource]=useState<{key:string;value:DashboardSource}|null>(null),[error,setError]=useState('');
- const key=JSON.stringify([day,classId,days]),validDay=/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00Z'));
+ const key=JSON.stringify([day,classId,days]),cacheKey=`dashboard:${day}:${classId}:${days}`,validDay=/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00Z'));
+ const [source,setSource]=useState<{key:string;value:DashboardSource}|null>(()=>{const cached=cache?.get<DashboardSource>(cacheKey);return cached?{key,value:cached.data}:null;}),[error,setError]=useState('');
  useEffect(()=>{
-  let active=true;setSource(null);setError('');if(!validDay)return;
-  void apiFetch<DashboardSource>(`/api/teacher/dashboard/source?day=${day}&classId=${classId}&days=${days}`).then(value=>{if(active){setSource({key,value});setError('');}}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa tải được dashboard.');});
+  let active=true;const cached=cache?.get<DashboardSource>(cacheKey);setSource(cached?{key,value:cached.data}:null);setError('');if(!validDay)return;
+  void apiFetch<DashboardSource>(`/api/teacher/dashboard/source?day=${day}&classId=${classId}&days=${days}`).then(value=>{cache?.set(cacheKey,value);if(active){setSource({key,value});setError('');}}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa tải được dashboard.');});
   return()=>{active=false;};
- },[day,classId,days]);
+ },[day,classId,days,cache,cacheKey,key,validDay]);
  const data=validDay&&source?.key===key?buildDashboard(source.value,day,days):null;
  return <div className="dashboard-page">
   <TeacherHealthBanner/>

@@ -1,5 +1,5 @@
 import {afterEach,it,expect,vi} from 'vitest';
-import {StudyClient,type StudyState,type StudyStore} from './studyClient';
+import {StudyClient,pruneStudyState,type StudyState,type StudyStore} from './studyClient';
 import {ApiError} from './api';
 import type {StudentAttempt} from '../../../../packages/shared/src/quiz';
 import type {StudentToday} from '../../../../packages/shared/src/tasks';
@@ -95,3 +95,38 @@ it('rejects invalid private image paths before making a request',async()=>{
 it('retains program metadata from today through offline restoration',async()=>{const m=memory(),payload={...today('2026-12-24',0,false),topics:[{id:'t1',chude:'Thử',test:'Bài thử',programId:'program-word',programTitle:'MOS Word'}]};const client=new StudyClient('school/program-pupil',m.store,async()=>payload);await client.init();await client.loadToday();expect(client.view().topics?.[0]).toMatchObject({programId:'program-word',programTitle:'MOS Word'});client.stop();const offline=new StudyClient('school/program-pupil',m.store,async()=>{throw new ApiError(0,'offline');});await offline.init();await offline.loadToday();expect(offline.view().topics?.[0]).toMatchObject({programId:'program-word',programTitle:'MOS Word'});offline.stop();});
 it('treats a purged queued attempt as terminal and allows a fresh attempt without losing its local answers',async()=>{const m=memory();let number=1,calls=0;const transport=async(path:string)=>{if(path.endsWith('/start'))return structuredClone({...attempt,attemptId:'attempt'+number});if(path.endsWith('/attempts')){calls++;throw new ApiError(404,'Not found');}};const c=new StudyClient('school/A',m.store,transport);await c.init();await c.open('t1');c.answer('t1','q1',[1]);await c.submit('t1','1');expect(c.view().jobs.attempt1.state).toBe('removed');expect(c.locked('t1')).toBe(true);await c.flush();expect(calls).toBe(1);c.stop();const restored=new StudyClient('school/A',m.store,transport);await restored.init();expect((await restored.open('t1')).attemptId).toBe('attempt1');number=2;await restored.open('t1',true);expect(restored.view().entries.t1.attempt.attemptId).toBe('attempt2');expect(restored.view().entries.t1.answers).toEqual({});expect(restored.view().jobs.attempt1.payload.answers).toEqual({q1:[1]});expect(restored.view().jobs.attempt1.attempt?.questions).toEqual(attempt.questions);restored.stop();});
 it('locks a draft whose server attempt was removed and keeps the old answers when starting fresh',async()=>{const m=memory();let number=1;const c=new StudyClient('school/A',m.store,async path=>{if(path.endsWith('/start'))return structuredClone({...attempt,attemptId:'attempt'+number});throw new ApiError(404,'Not found');});await c.init();await c.open('t1');c.answer('t1','q1',[1]);await c.syncDraft('t1');expect(c.view().entries.t1.terminal).toBe('removed');expect(c.locked('t1')).toBe(true);number=2;await c.open('t1',true);expect(c.view().entries.t1.answers).toEqual({});expect(c.view().archives).toContainEqual(expect.objectContaining({answers:{q1:[1]}}));c.stop();});
+
+it('prunes old sent jobs, finished entries, excess archives, and stale unused media while keeping pending/dirty work',()=>{
+ const now=Date.UTC(2026,11,30,5,0,0);
+ const eightDaysAgo=now-8*24*60*60*1000;
+ const fifteenDaysAgo=now-15*24*60*60*1000;
+ const state:StudyState={
+  owner:'school/A',
+  today:{day:'2026-12-30',className:'4.1',grade:4,topics:[],tasks:[],history:[]},
+  starts:{},
+  archives:Array.from({length:25},(_,i)=>({i})),
+  entries:{
+   oldClean:{attempt:{...attempt,attemptId:'old-sent',versionId:'v-old'},answers:{q1:[1]},seq:1,ack:1,flags:[],updatedAt:eightDaysAgo},
+   dirty:{attempt:{...attempt,attemptId:'dirty-1',versionId:'v-dirty'},answers:{q1:[0]},seq:2,ack:1,flags:[],updatedAt:eightDaysAgo}
+  },
+  jobs:{
+   'old-sent':{payload:{attemptId:'old-sent',topicId:'t1',answers:{q1:[1]},machine:'1'},day:'2026-12-22',expiresAt:'2026-12-23T00:00:00+07:00',title:'Old',state:'sent',updatedAt:eightDaysAgo},
+   'pending-old':{payload:{attemptId:'pending-old',topicId:'t2',answers:{q1:[1]},machine:'1'},day:'2026-12-20',expiresAt:'2026-12-21T00:00:00+07:00',title:'Pending',state:'pending',updatedAt:eightDaysAgo},
+   'today-sent':{payload:{attemptId:'today-sent',topicId:'t3',answers:{q1:[1]},machine:'1'},day:'2026-12-30',expiresAt:'2026-12-31T00:00:00+07:00',title:'Today',state:'sent',updatedAt:eightDaysAgo}
+  },
+  media:{
+   'school/A|v-old|p1':{owner:'school/A',path:'p1',versionId:'v-old',blob:new Blob(['a'],{type:'image/png'}),createdAt:fifteenDaysAgo},
+   'school/A|v-dirty|p2':{owner:'school/A',path:'p2',versionId:'v-dirty',blob:new Blob(['b'],{type:'image/png'}),createdAt:fifteenDaysAgo}
+  }
+ };
+ const result=pruneStudyState(state,now);
+ expect(result.changed).toBe(true);
+ expect(state.jobs['old-sent']).toBeUndefined();
+ expect(state.jobs['pending-old']).toBeDefined();
+ expect(state.jobs['today-sent']).toBeDefined();
+ expect(state.entries.oldClean).toBeUndefined();
+ expect(state.entries.dirty).toBeDefined();
+ expect(state.archives).toHaveLength(20);
+ expect(state.media?.['school/A|v-old|p1']).toBeUndefined();
+ expect(state.media?.['school/A|v-dirty|p2']).toBeDefined();
+});

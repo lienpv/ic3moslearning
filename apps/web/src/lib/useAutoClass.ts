@@ -1,42 +1,61 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {apiFetch} from './api';
+import {useTeacherCache} from './teacherCache';
 import {autoClassFor,autoClassForSchools,type TimetableVersion} from '../../../../packages/shared/src/timetable';
 import type {TeacherClass} from '../../../../packages/shared/src/teacherCatalog';
 
 interface TimetableResponse{versions:TimetableVersion[]}
 interface PeriodTimesResponse{times:string[];bySchool?:Record<string,string[]>}
+interface ScheduleSnapshot{versions:TimetableVersion[];times:string[];bySchool?:Record<string,string[]>}
+
+const SCHEDULE_CACHE_KEY='autoClass:schedule';
+const SCHEDULE_TTL_MS=10*60_000;
 
 export function useAutoClass(onError?:(message:string|null)=>void,classes?:readonly TeacherClass[]):string|null{
- const [autoClass,setAutoClass]=useState<string|null>(null),[revision,setRevision]=useState(0);
+ const cache=useTeacherCache();
+ const [schedule,setSchedule]=useState<ScheduleSnapshot|null>(()=>cache?.get<ScheduleSnapshot>(SCHEDULE_CACHE_KEY)?.data??null);
+ const [tick,setTick]=useState(0);
+
  useEffect(()=>{
   let active=true;
-  const update=async()=>{
-   try{
-    const [timetable,periods]=await Promise.all([
-     apiFetch<TimetableResponse>('/api/teacher/timetable'),
-     apiFetch<PeriodTimesResponse>('/api/teacher/period-times')
-    ]);
-    if(active){
-     if(Array.isArray(timetable?.versions)&&Array.isArray(periods?.times)){
-      const now=new Date();
-      if(classes?.length&&periods.bySchool){
-       const matched=autoClassForSchools(timetable.versions,periods.times,periods.bySchool,classes,now);
-       setAutoClass(matched?matched.name:autoClassFor(timetable.versions,periods.times,now));
-      }else{
-       setAutoClass(autoClassFor(timetable.versions,periods.times,now));
-      }
-     }else{
-      setAutoClass(null);
-     }
-     onError?.(null);
-    }
-   }catch(error){
-    if(active){setAutoClass(null);onError?.(error instanceof Error?error.message:'Chưa tải được thời khóa biểu để chọn lớp.');}
-   }
+  const loadSchedule=async():Promise<ScheduleSnapshot>=>{
+   const [timetable,periods]=await Promise.all([
+    apiFetch<TimetableResponse>('/api/teacher/timetable'),
+    apiFetch<PeriodTimesResponse>('/api/teacher/period-times')
+   ]);
+   return {
+    versions:Array.isArray(timetable?.versions)?timetable.versions:[],
+    times:Array.isArray(periods?.times)?periods.times:[],
+    bySchool:periods?.bySchool
+   };
   };
-  void update();
-  const timer=window.setInterval(()=>setRevision(value=>value+1),60_000);
-  return()=>{active=false;window.clearInterval(timer);};
- },[revision,onError,classes]);
- return autoClass;
+  const promise=cache
+   ?cache.fetch<ScheduleSnapshot>(SCHEDULE_CACHE_KEY,loadSchedule,{ttlMs:SCHEDULE_TTL_MS})
+   :loadSchedule();
+  void promise.then(data=>{
+   if(!active)return;
+   setSchedule(data);
+   onError?.(null);
+  }).catch(error=>{
+   if(!active)return;
+   setSchedule(null);
+   onError?.(error instanceof Error?error.message:'Chưa tải được thời khóa biểu để chọn lớp.');
+  });
+  return()=>{active=false;};
+ },[cache,onError]);
+
+ useEffect(()=>{
+  const timer=window.setInterval(()=>setTick(value=>value+1),60_000);
+  return()=>window.clearInterval(timer);
+ },[]);
+
+ return useMemo(()=>{
+  if(!schedule||!schedule.versions.length||!schedule.times.length)return null;
+  const now=new Date();
+  if(classes?.length&&schedule.bySchool){
+   const matched=autoClassForSchools(schedule.versions,schedule.times,schedule.bySchool,classes,now);
+   return matched?matched.name:autoClassFor(schedule.versions,schedule.times,now);
+  }
+  return autoClassFor(schedule.versions,schedule.times,now);
+ },[schedule,classes,tick]);
 }

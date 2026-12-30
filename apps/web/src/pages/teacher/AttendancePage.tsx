@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {UserRoundX} from 'lucide-react';
 import {apiFetch,ApiError} from '../../lib/api';
+import {useTeacherCache} from '../../lib/teacherCache';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 import {sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
@@ -15,11 +16,12 @@ import './attendance-reference.css';
 interface Props{classes:TeacherClass[];onAddStudent?:(classId:string,day:string)=>void;revision?:number;storageKey?:string;notes?:Record<string,string>}
 function Counts({counts}:{counts:{present:number;absent:number;off:number}}){return <span className="attendance-counts" aria-label={'Có mặt '+counts.present+', Vắng '+counts.absent+(counts.off?', Nghỉ học '+counts.off:'')}><b>{counts.present}</b><span> · </span><b>{counts.absent}</b>{counts.off>0&&<><span> · </span><b>{counts.off}</b></>}</span>;}
 export default function AttendancePage({classes,onAddStudent,revision=0,storageKey='',notes={}}:Props){
+ const cache=useTeacherCache();
  const {ask,confirmation}=useEditorConfirm();
  const orderedClasses=useMemo(()=>sortClasses(classes),[classes]);
  const prefix='ic3.attendance.'+storageKey;
  const [classId,setClassId]=useState(()=>{try{const saved=localStorage.getItem(prefix+'.class');if(orderedClasses.some(cls=>cls.id===saved))return saved!;}catch{}return orderedClasses[0]?.id||'';});
- const [snapshot,setSnapshot]=useState<{classId:string;value:AttendanceData}|null>(null);
+ const [snapshot,setSnapshot]=useState<{classId:string;value:AttendanceData}|null>(()=>{const initial=classId?cache?.get<AttendanceData>(`attendance:${classId}`):undefined;return initial?{classId,value:initial.data}:null;});
  const data=snapshot?.classId===classId?snapshot.value:null;
  const preferredPeriods=useCallback(()=>{try{return localStorage.getItem(prefix+'.periods.'+classId)==='1'?1:2;}catch{return 2;}},[prefix,classId]);
  const [draft,setDraft]=useState<AttendanceDraft>(()=>newAttendanceDraft(null,todayVN()));
@@ -34,20 +36,24 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  const load=useCallback(async()=>{
   if(!classId){setLoading(false);setError('');return null;}
   const sequence=++generation.current;setLoading(true);setError('');setLoadError(false);
-  try{const response=await apiFetch<AttendanceData>('/api/teacher/classes/'+classId+'/attendance');if(sequence!==generation.current)return null;loadedOwner.current=classId;setSnapshot({classId,value:response});return response;}
+  try{const response=await apiFetch<AttendanceData>('/api/teacher/classes/'+classId+'/attendance');cache?.set(`attendance:${classId}`,response);if(sequence!==generation.current)return null;loadedOwner.current=classId;setSnapshot({classId,value:response});return response;}
   catch(e){if(sequence===generation.current){setError(e instanceof Error?e.message:'Chưa tải được điểm danh.');setLoadError(true);}return null;}
   finally{if(sequence===generation.current)setLoading(false);}
- },[classId]);
+ },[classId,cache]);
  useEffect(()=>{
   const sameClass=owner.current===classId&&loadedOwner.current===classId;owner.current=classId;
-  if(!sameClass){setDraft(newAttendanceDraft(null,draftRef.current.day,preferredPeriods()));setDirty(false);setMessage('');setUncertain(false);request.current=null;}
+  const cached=classId?cache?.get<AttendanceData>(`attendance:${classId}`):undefined;
+  if(!sameClass){
+   if(cached)setSnapshot({classId,value:cached.data});
+   setDraft(newAttendanceDraft(cached?.data??null,draftRef.current.day,preferredPeriods()));setDirty(false);setMessage('');setUncertain(false);request.current=null;
+  }
   void load().then(value=>{if(!value)return;setDraft(current=>{
    if(!sameClass)return newAttendanceDraft(value,current.day,preferredPeriods());
    const present={...current.present};for(const student of value.students)if(!(student.id in present))present[student.id]=isActive(student.periods,current.makeUpFor||current.day);
    return {...current,present};
   });});
   return()=>{generation.current++;};
- },[classId,revision,load,preferredPeriods]);
+ },[classId,revision,load,preferredPeriods,cache]);
  useEffect(()=>{if(!disabled&&!dirty&&!manualClass.current&&autoClass){const cls=matchClassByName(classes,autoClass);if(cls)setClassId(cls.id);}},[autoClass,classes,disabled,dirty]);
  useEffect(()=>{try{if(classId)localStorage.setItem(prefix+'.class',classId);}catch{}},[classId,prefix]);
  useEffect(()=>{if(!dirty&&!uncertain)return;const warn=(event:BeforeUnloadEvent)=>event.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,uncertain]);
@@ -94,6 +100,8 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
    setUncertain(false);request.current=null;setDirty(false);
    if(result?.n)setDraft(current=>({...current,n:result.n,off:[],supplement:[]}));
    try{localStorage.setItem(prefix+'.periods.'+classId,String(draft.periods));}catch{}
+   cache?.invalidate(`attendance:${classId}`);
+   cache?.invalidate('stats:');
    const refreshed=await load();if(refreshed){replace(newAttendanceDraft(refreshed,draft.day,draft.periods));setMessage('Đã lưu lúc '+displayTime(Date.now()));}
   }catch(e){setUncertain(!(e instanceof ApiError)||e.status===0||e.status>=500||e.status===429);setError(e instanceof Error?e.message:'Chưa lưu được điểm danh.');}
   finally{setSaving(false);}
