@@ -417,7 +417,9 @@ export default function DatabasePage({
               ))}
             </ul>
             <label>
-              Nhập chính xác chữ <b>RESET</b> để xác nhận:
+              <span>
+                Nhập chính xác chữ <b>RESET</b> để xác nhận:
+              </span>
               <input
                 aria-label="Xác nhận RESET"
                 autoComplete="off"
