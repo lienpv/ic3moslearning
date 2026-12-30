@@ -102,3 +102,54 @@ it('displays completed reports with student name, task badges below the name, an
  expect(chips).toEqual(['NV1','NV2']);
  expect(container.querySelector('.report-machine')?.textContent).toBe('25');
 });
+
+it('sorts completed reports by newest first, highlights newly arrived reports on reload, and supports sort switching',async()=>{
+ const {within,waitFor}=await import('@testing-library/react');
+ let reportRound=0;
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path.includes('/reports')){
+   reportRound++;
+   const students=reportRound===1
+    ?[
+      {studentId:'s1',fullName:'Nguyễn Văn An',machine:'30',tasks:[1],at:'2026-12-30T07:01:00Z'},
+      {studentId:'s2',fullName:'Trần Kim Ngọc',machine:'5',tasks:[1],at:'2026-12-30T07:05:30Z'},
+     ]
+    :[
+      {studentId:'s1',fullName:'Nguyễn Văn An',machine:'30',tasks:[1],at:'2026-12-30T07:01:00Z'},
+      {studentId:'s2',fullName:'Trần Kim Ngọc',machine:'5',tasks:[1],at:'2026-12-30T07:05:30Z'},
+      {studentId:'s3',fullName:'Đỗ Hồng Phúc',machine:'12',tasks:[1],at:'2026-12-30T07:09:45Z'},
+     ];
+   return Response.json({classes:[{className:'4.10',students}]});
+  }
+  if(path.includes('/count'))return Response.json({count:0});
+  return Response.json({rows:[]});
+ }));
+ const {container}=render(<ResultsPage catalog={catalog}/>);
+ await screen.findByText('Trần Kim Ngọc');
+ // Initial default sort: newest first (07:05:30Z = 14:05:30 VN before 07:01:00Z = 14:01:00 VN)
+ const initialNames=Array.from(container.querySelectorAll('.report-student b')).map(el=>el.textContent);
+ expect(initialNames).toEqual(['Trần Kim Ngọc','Nguyễn Văn An']);
+ expect(container.querySelector('.report-time')?.textContent).toBe('14:05:30');
+ expect(screen.queryByText('Mới')).toBeNull();
+
+ // Click reload in the BÀI HOÀN THÀNH panel
+ const reportsPanel=container.querySelector('.results-panel-reports') as HTMLElement;
+ fireEvent.click(within(reportsPanel).getByRole('button',{name:'Tải lại'}));
+ await waitFor(()=>expect(screen.getByText('Đỗ Hồng Phúc')).toBeTruthy());
+ expect(screen.getByText('+1 mới')).toBeTruthy();
+ const afterNames=Array.from(container.querySelectorAll('.report-student b')).map(el=>el.textContent);
+ expect(afterNames).toEqual(['Đỗ Hồng Phúc','Trần Kim Ngọc','Nguyễn Văn An']);
+ const freshRows=container.querySelectorAll('.report-row.is-fresh');
+ expect(freshRows).toHaveLength(1);
+ expect(freshRows[0].textContent).toContain('Đỗ Hồng Phúc');
+ expect(freshRows[0].textContent).toContain('Mới');
+ expect(freshRows[0].textContent).toContain('14:09:45');
+
+ // Switch sort to Số máy
+ fireEvent.click(within(reportsPanel).getByRole('button',{name:'Số máy'}));
+ expect(Array.from(container.querySelectorAll('.report-student b')).map(el=>el.textContent)).toEqual(['Trần Kim Ngọc','Đỗ Hồng Phúc','Nguyễn Văn An']);
+
+ // Switch sort to Tên A–Z
+ fireEvent.click(within(reportsPanel).getByRole('button',{name:'Tên A–Z'}));
+ expect(Array.from(container.querySelectorAll('.report-student b')).map(el=>el.textContent)).toEqual(['Nguyễn Văn An','Trần Kim Ngọc','Đỗ Hồng Phúc']);
+});

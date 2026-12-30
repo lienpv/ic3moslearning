@@ -310,6 +310,48 @@
   gap: 5px;
 }
 
+.report-new-summary {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.report-sort-bar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.report-sort-bar button {
+  flex: 1;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5a697e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.report-sort-bar button.is-active {
+  background: #fff;
+  color: #19283d;
+  box-shadow: 0 1px 2px #19283d14;
+}
+
 .report-columns {
   display: flex;
   align-items: center;
@@ -366,6 +408,40 @@
 
 .report-list article.report-row:first-of-type {
   border-top: 0;
+}
+
+.report-list article.report-row.is-fresh {
+  background: #ecfdf5;
+  border-left: 3px solid #10b981;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.report-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.report-new-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.report-time {
+  font-size: 11.5px;
+  color: #5a697e;
+  font-variant-numeric: tabular-nums;
+  margin-left: 2px;
 }
 
 .report-student {

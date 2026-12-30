@@ -5,17 +5,26 @@ import {apiFetch} from '../../lib/api';
 import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {deriveSchoolFilterOptions,useAutoSuggestion} from '../../lib/useAutoClass';
-import {compareClassNames,compareStudentNames,sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
+import {compareClassNames,compareStudentNames,sortClasses} from '../../../../../packages/shared/src/students';
 import {formatClassOptionLabel,type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
 import ExamViolations from './ExamViolations';
 
 interface Attempt{id:string;status?:'done'|'cancelled';score:number|null;passed:boolean|null;at:string;taskNo:number}
 interface ResultRow{studentId:string;fullName:string;className:string;machine:string;topic:{id:string;chude:string;test:string};attempts:Attempt[]}
-interface ReportRow{fullName:string;machine:string;tasks:number[];at:string}
+interface ReportRow{studentId?:string;fullName:string;machine:string;tasks:number[];at:string}
 interface ReportClass{className:string;students:ReportRow[]}
 function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);}
 function validTaskPref(value:string|null):string{if(value==='all'||value==='none')return value;const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=20?String(n):'all';}
+function reportTimestamp(at:string):number{const ms=Date.parse(at||'');return Number.isFinite(ms)?ms:0;}
+function formatReportTimeVN(at:string):string{
+ if(!at||!/[T:]/.test(at))return '';
+ const ms=Date.parse(at);
+ if(!Number.isFinite(ms))return '';
+ return new Date(ms+7*60*60*1000).toISOString().slice(11,19);
+}
+function reportKey(className:string,student:ReportRow):string{return `${className}/${student.studentId||student.fullName}`;}
+function reportSignature(student:ReportRow):string{return `${student.at||''}|${[...student.tasks].sort((a,b)=>a-b).join(',')}`;}
 
 export default function ResultsPage({catalog,schools,storageKey}:{catalog:TeacherCatalog;schools?:SchoolRecord[];storageKey?:string}){
  const cache=useTeacherCache();
@@ -32,7 +41,9 @@ export default function ResultsPage({catalog,schools,storageKey}:{catalog:Teache
  const [loadingRows,setLoadingRows]=useState(false),[loadingReports,setLoadingReports]=useState(false),[error,setError]=useState('');
  const [count,setCount]=useState<number|null>(()=>cache?.get<number>(`results:count:${todayVN()}:${resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')}`)?.data??null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
  const [sort,setSort]=useState<{key:'fullName'|'className'|'machine';asc:boolean}>({key:'fullName',asc:true});
- const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false);
+ const [reportSort,setReportSort]=useState<'latest'|'name'|'machine'>('latest');
+ const [freshReportKeys,setFreshReportKeys]=useState<string[]>([]);
+ const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false),prevReportSignatures=useRef<Map<string,string>|null>(null);
  const suggestion=useAutoSuggestion(catalog.classes,undefined,{enabled:catalog.classes.length>0});
  useEffect(()=>{
   if(!manualClass.current&&!deleting&&!confirmDelete&&suggestion){
@@ -42,10 +53,10 @@ export default function ResultsPage({catalog,schools,storageKey}:{catalog:Teache
  },[suggestion,deleting,confirmDelete,showSchoolFilter,schoolOptions]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;rowsVersion.current++;reportsVersion.current++;countVersion.current++;};},[]);
  async function loadRows(){if(!mounted.current)return;const version=++rowsVersion.current,key=`results:rows:${day}:${classId}:${task}`;setLoadingRows(true);setError('');try{const result=await apiFetch<{rows:ResultRow[]}>(`/api/teacher/results?day=${day}&classId=${classId}&task=${encodeURIComponent(task)}`);cache?.set(key,result.rows);if(mounted.current&&version===rowsVersion.current)setRows(result.rows);}catch(e){if(mounted.current&&version===rowsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được kết quả.');}finally{if(mounted.current&&version===rowsVersion.current)setLoadingRows(false);}}
- async function loadReports(){if(!mounted.current)return;const version=++reportsVersion.current,key=`results:reports:${day}:${classId}`;setLoadingReports(true);try{const result=await apiFetch<{classes:ReportClass[]}>(`/api/teacher/reports?day=${day}&classId=${classId}`);cache?.set(key,result.classes);if(mounted.current&&version===reportsVersion.current)setReports(result.classes);}catch(e){if(mounted.current&&version===reportsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được bài hoàn thành.');}finally{if(mounted.current&&version===reportsVersion.current)setLoadingReports(false);}}
+ async function loadReports(trackNew=false){if(!mounted.current)return;const version=++reportsVersion.current,key=`results:reports:${day}:${classId}`;setLoadingReports(true);try{const result=await apiFetch<{classes:ReportClass[]}>(`/api/teacher/reports?day=${day}&classId=${classId}`);cache?.set(key,result.classes);if(mounted.current&&version===reportsVersion.current){const nextMap=new Map<string,string>();for(const cls of result.classes){for(const student of cls.students){nextMap.set(reportKey(cls.className,student),reportSignature(student));}}if(trackNew&&prevReportSignatures.current!==null){const added:string[]=[];for(const [k,sig] of nextMap.entries()){if(!prevReportSignatures.current.has(k)||prevReportSignatures.current.get(k)!==sig)added.push(k);}setFreshReportKeys(added);}prevReportSignatures.current=nextMap;setReports(result.classes);}}catch(e){if(mounted.current&&version===reportsVersion.current)setError(e instanceof Error?e.message:'Chưa tải được bài hoàn thành.');}finally{if(mounted.current&&version===reportsVersion.current)setLoadingReports(false);}}
  async function loadCount(){if(!mounted.current)return;const version=++countVersion.current,key=`results:count:${day}:${classId}`;if(!classId){setCount(0);return;}try{const result=await apiFetch<{count:number}>(`/api/teacher/results/count?day=${day}&classId=${classId}`);cache?.set(key,result.count);if(mounted.current&&version===countVersion.current)setCount(result.count);}catch(e){if(mounted.current&&version===countVersion.current)setError(e instanceof Error?e.message:'Chưa đếm được bài nộp.');}}
  useEffect(()=>{const cached=cache?.get<ResultRow[]>(`results:rows:${day}:${classId}:${task}`);setRows(cached?cached.data:[]);void loadRows();return()=>{rowsVersion.current++;};},[day,classId,task]);
- useEffect(()=>{const cachedReports=cache?.get<ReportClass[]>(`results:reports:${day}:${classId}`);const cachedCount=cache?.get<number>(`results:count:${day}:${classId}`);setReports(cachedReports?cachedReports.data:[]);setCount(cachedCount?cachedCount.data:null);setConfirmDelete(null);void loadReports();void loadCount();return()=>{reportsVersion.current++;countVersion.current++;};},[day,classId]);
+ useEffect(()=>{const cachedReports=cache?.get<ReportClass[]>(`results:reports:${day}:${classId}`);const cachedCount=cache?.get<number>(`results:count:${day}:${classId}`);prevReportSignatures.current=null;setFreshReportKeys([]);setReports(cachedReports?cachedReports.data:[]);setCount(cachedCount?cachedCount.data:null);setConfirmDelete(null);void loadReports(false);void loadCount();return()=>{reportsVersion.current++;countVersion.current++;};},[day,classId]);
  const fold=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLocaleLowerCase('vi');
  const filtered=useMemo(()=>{
   const found=rows.filter(row=>fold(row.fullName).includes(fold(query)));
@@ -57,12 +68,37 @@ export default function ResultsPage({catalog,schools,storageKey}:{catalog:Teache
    return sort.asc?compare:-compare;
   });
  },[rows,query,sort]);
- const filteredReports=useMemo(()=>reports.map(report=>({...report,students:sortStudentsByName(report.students.filter(student=>fold(student.fullName).includes(fold(query))))})).filter(report=>report.students.length).sort((a,b)=>compareClassNames(a.className,b.className)),[reports,query]);
- async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});cache?.invalidate('results:');cache?.invalidate('dashboard:');cache?.invalidate('stats:');await Promise.all([loadRows(),loadCount(),loadReports()]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
+ const filteredReports=useMemo(()=>{
+  const sortStudents=(list:ReportRow[])=>[...list].sort((a,b)=>{
+   if(reportSort==='latest'){
+    const diff=reportTimestamp(b.at)-reportTimestamp(a.at);
+    return diff!==0?diff:compareStudentNames(a.fullName||'',b.fullName||'');
+   }
+   if(reportSort==='machine'){
+    const diff=(a.machine||'').localeCompare(b.machine||'','vi',{numeric:true,sensitivity:'base'});
+    return diff!==0?diff:compareStudentNames(a.fullName||'',b.fullName||'');
+   }
+   return compareStudentNames(a.fullName||'',b.fullName||'');
+  });
+  return reports
+   .map(report=>({...report,students:sortStudents(report.students.filter(student=>fold(student.fullName).includes(fold(query))))}))
+   .filter(report=>report.students.length)
+   .sort((a,b)=>{
+    if(reportSort==='latest'&&!classId){
+     const maxA=Math.max(0,...a.students.map(s=>reportTimestamp(s.at)));
+     const maxB=Math.max(0,...b.students.map(s=>reportTimestamp(s.at)));
+     if(maxB!==maxA)return maxB-maxA;
+    }
+    return compareClassNames(a.className,b.className);
+   });
+ },[reports,query,reportSort,classId]);
+ const freshSet=useMemo(()=>new Set(freshReportKeys),[freshReportKeys]);
+ async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});cache?.invalidate('results:');cache?.invalidate('dashboard:');cache?.invalidate('stats:');await Promise.all([loadRows(),loadCount(),loadReports(false)]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
  const studentCount=new Set(filtered.map(row=>row.studentId)).size;
  const attemptCount=filtered.reduce((sum,row)=>sum+row.attempts.length,0);
  const passedCount=filtered.reduce((sum,row)=>sum+row.attempts.filter(attempt=>attempt.passed===true).length,0);
  const reportCount=filteredReports.reduce((sum,item)=>sum+item.students.length,0);
+ const freshCount=filteredReports.reduce((sum,item)=>sum+item.students.filter(s=>freshSet.has(reportKey(item.className,s))).length,0);
  return <div className="results-page">
   <div className="results-filters">
    <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
@@ -86,8 +122,8 @@ export default function ResultsPage({catalog,schools,storageKey}:{catalog:Teache
     <div className="delete-results"><span>{count===null?'Đang đếm bài nộp…':`Sẽ xóa ${count} bài đã nộp`}</span>{confirmDelete?<div><Button size="sm" variant="default" disabled={deleting||!count} onClick={()=>void removeResults()}>Xác nhận xóa</Button><Button size="sm" variant="outline" onClick={()=>setConfirmDelete(null)}>Hủy</Button></div>:<Button size="sm" variant="outline" disabled={!classId||count===null||count===0||deleting} onClick={()=>setConfirmDelete(count===null?null:{day,classId,count})}><Trash2 size={14}/>Xóa bài đã nộp</Button>}</div>
    </section>
    <section className="results-panel results-panel-reports">
-    <div className="results-panel-head"><div><p>BÀI HOÀN THÀNH</p><h2>{reportCount} báo cáo</h2></div><Button size="sm" variant="outline" disabled={loadingReports} onClick={()=>void loadReports()}><RefreshCw size={14} className={loadingReports?'spinning':''}/>Tải lại</Button></div>
-    {filteredReports.length?<><div className="report-columns" aria-hidden="true"><span>HỌC SINH</span><span>MÁY</span></div><div className="report-list">{filteredReports.map(report=><div key={report.className}><div className="report-class-head"><h3>Lớp {report.className}</h3><span className="report-class-count">{report.students.length} HS</span></div>{report.students.map(student=><article className="report-row" key={student.fullName}><div className="report-student"><b>{student.fullName}</b><div className="report-tasks">{student.tasks.map(no=><span key={no} className="report-task-chip">{`NV${no}`}</span>)}</div></div><strong className="report-machine" title={student.machine?`Máy ${student.machine}`:'Chưa ghi nhận số máy'}>{student.machine||'—'}</strong></article>)}</div>)}</div></>:<p className="results-empty">Chưa có bài hoàn thành trong ngày.</p>}
+    <div className="results-panel-head"><div><p>BÀI HOÀN THÀNH</p><h2>{reportCount} báo cáo{freshCount>0&&<span className="report-new-summary">+{freshCount} mới</span>}</h2></div><Button size="sm" variant="outline" disabled={loadingReports} onClick={()=>void loadReports(true)}><RefreshCw size={14} className={loadingReports?'spinning':''}/>Tải lại</Button></div>
+    {filteredReports.length?<><div className="report-sort-bar" role="group" aria-label="Sắp xếp bài hoàn thành">{([['latest','Mới nhất'],['name','Tên A–Z'],['machine','Số máy']] as const).map(([key,label])=><button key={key} type="button" className={reportSort===key?'is-active':undefined} aria-pressed={reportSort===key} onClick={()=>setReportSort(key)}>{label}</button>)}</div><div className="report-columns" aria-hidden="true"><span>HỌC SINH</span><span>MÁY</span></div><div className="report-list">{filteredReports.map(report=><div key={report.className}><div className="report-class-head"><h3>Lớp {report.className}</h3><span className="report-class-count">{report.students.length} HS</span></div>{report.students.map(student=>{const rKey=reportKey(report.className,student);const isFresh=freshSet.has(rKey);const time=formatReportTimeVN(student.at);return <article className={'report-row'+(isFresh?' is-fresh':'')} key={rKey} title={isFresh?'Vừa mới báo hoàn thành — bấm để bỏ đánh dấu':undefined} onClick={isFresh?()=>setFreshReportKeys(keys=>keys.filter(k=>k!==rKey)):undefined}><div className="report-student"><div className="report-name-line"><b>{student.fullName}</b>{isFresh&&<span className="report-new-badge">Mới</span>}</div><div className="report-tasks">{student.tasks.map(no=><span key={no} className="report-task-chip">{`NV${no}`}</span>)}{time&&<time className="report-time" dateTime={student.at}>{time}</time>}</div></div><strong className="report-machine" title={student.machine?`Máy ${student.machine}`:'Chưa ghi nhận số máy'}>{student.machine||'—'}</strong></article>;})}</div>)}</div></>:<p className="results-empty">Chưa có bài hoàn thành trong ngày.</p>}
    </section>
   </div>
  </div>;
