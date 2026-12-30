@@ -1,9 +1,133 @@
+export type StudentLoginMode = 'attendance' | 'pin' | 'free';
+export type UserRole = 'admin' | 'manager' | 'teacher';
+export type PermissionKey =
+  | 'manage_schools'
+  | 'manage_teachers'
+  | 'manage_classes'
+  | 'manage_login'
+  | 'manage_bank'
+  | 'view_reports';
+export type UserPermissions = Partial<Record<PermissionKey, boolean>>;
+
+export const PERMISSION_DEFINITIONS: {
+  key: PermissionKey;
+  label: string;
+  description: string;
+}[] = [
+  {
+    key: 'manage_schools',
+    label: 'Quản lý Trường/Trung tâm',
+    description: 'Thêm, sửa, xóa trường học và chi nhánh.',
+  },
+  {
+    key: 'manage_teachers',
+    label: 'Quản lý Giáo viên',
+    description: 'Thêm, sửa hồ sơ, cấp lại mật khẩu và xóa giáo viên trong phạm vi trường.',
+  },
+  {
+    key: 'manage_classes',
+    label: 'Quản lý Lớp học & Học sinh',
+    description: 'Quản lý lớp và danh sách học sinh trong các trường được phân công.',
+  },
+  {
+    key: 'manage_login',
+    label: 'Quản lý chế độ Đăng nhập HS',
+    description: 'Chuyển chế độ Điểm danh / Mã PIN / Tự do cho học sinh.',
+  },
+  {
+    key: 'manage_bank',
+    label: 'Quản lý Ngân hàng đề chung',
+    description: 'Quản lý chương trình, chủ đề và bộ đề phạm vi trường/chung.',
+  },
+  {
+    key: 'view_reports',
+    label: 'Xem Thống kê – Báo cáo toàn trường',
+    description: 'Xem thống kê số tiết dạy và số lượng học sinh của các lớp.',
+  },
+];
+
+export function defaultPermissionsForRole(role: UserRole): Record<PermissionKey, boolean> {
+  if (role === 'admin') {
+    return {
+      manage_schools: true,
+      manage_teachers: true,
+      manage_classes: true,
+      manage_login: true,
+      manage_bank: true,
+      view_reports: true,
+    };
+  }
+  if (role === 'manager') {
+    return {
+      manage_schools: false,
+      manage_teachers: true,
+      manage_classes: true,
+      manage_login: true,
+      manage_bank: true,
+      view_reports: true,
+    };
+  }
+  return {
+    manage_schools: false,
+    manage_teachers: false,
+    manage_classes: false,
+    manage_login: true,
+    manage_bank: false,
+    view_reports: false,
+  };
+}
+
+export function effectivePermissions(
+  role: UserRole | undefined,
+  overrides?: UserPermissions | null,
+): Record<PermissionKey, boolean> {
+  const safeRole: UserRole = role === 'admin' || role === 'manager' ? role : 'teacher';
+  const base = defaultPermissionsForRole(safeRole);
+  if (safeRole === 'admin' || !overrides) return base;
+  for (const def of PERMISSION_DEFINITIONS) {
+    if (typeof overrides[def.key] === 'boolean') {
+      base[def.key] = overrides[def.key] as boolean;
+    }
+  }
+  return base;
+}
+
+export function hasPermission(
+  user: { role?: UserRole; permissions?: UserPermissions | null } | null | undefined,
+  perm: PermissionKey,
+): boolean {
+  if (!user) return false;
+  return effectivePermissions(user.role, user.permissions)[perm];
+}
+
+export function roleLabel(role: UserRole | undefined): string {
+  if (role === 'admin') return 'Admin';
+  if (role === 'manager') return 'Manager';
+  return 'Giáo viên';
+}
+
+export function resolveLoginMode(
+  cls: Pick<TeacherClass, 'locked' | 'loginMode'>,
+): StudentLoginMode {
+  if (cls.loginMode === 'attendance' || cls.loginMode === 'pin' || cls.loginMode === 'free') {
+    return cls.loginMode;
+  }
+  return cls.locked ? 'attendance' : 'pin';
+}
+
+export function loginModeLabel(mode: StudentLoginMode): string {
+  if (mode === 'pin') return 'Theo mã PIN';
+  if (mode === 'free') return 'Tự do';
+  return 'Theo Điểm danh';
+}
+
 export interface TeacherClass {
   id: string;
   name: string;
   grade: number;
   note: string;
   locked: boolean;
+  loginMode?: StudentLoginMode;
   students: number;
   schoolId?: string;
   schoolName?: string;
@@ -73,6 +197,7 @@ export interface SchoolRecord {
 
 export interface SchoolsResponse {
   canManage: boolean;
+  canAddTeacher?: boolean;
   currentSchoolId: string;
   schools: SchoolRecord[];
 }
@@ -81,7 +206,10 @@ export interface TeacherUserRecord {
   id: string;
   username: string;
   displayName: string;
-  role: 'admin' | 'teacher';
+  phone?: string;
+  note?: string;
+  role: UserRole;
+  permissions?: UserPermissions;
   active: boolean;
   mustChangePassword: boolean;
   schoolId: string;
@@ -92,6 +220,8 @@ export interface TeacherUserRecord {
 
 export interface TeacherUsersResponse {
   currentUserId: string;
+  canManagePermissions?: boolean;
+  canManageTeachers?: boolean;
   users: TeacherUserRecord[];
 }
 

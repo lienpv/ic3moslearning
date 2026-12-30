@@ -29,7 +29,7 @@ export default function QuickTeacherDialog({
   const schoolTree = useMemo(() => buildSchoolTree(schools), [schools]);
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState<'teacher' | 'admin'>('teacher');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [schoolIds, setSchoolIds] = useState<string[]>(() => {
     const fallback = initialSchoolId && schools.some(s => s.id === initialSchoolId)
@@ -72,7 +72,7 @@ export default function QuickTeacherDialog({
         body: JSON.stringify({
           username: username.trim(),
           displayName: displayName.trim(),
-          role,
+          phone: phone.trim(),
           schoolIds,
           schoolId: schoolIds[0],
           ...(password.trim() ? { password: password.trim() } : {}),
@@ -147,16 +147,15 @@ export default function QuickTeacherDialog({
             />
           </label>
           <label>
-            Vai trò
-            <select
-              aria-label="Vai trò tài khoản"
-              value={role}
+            Số điện thoại
+            <input
+              aria-label="Số điện thoại giáo viên"
+              maxLength={30}
+              value={phone}
               disabled={busy}
-              onChange={e => setRole(e.target.value as 'teacher' | 'admin')}
-            >
-              <option value="teacher">Giáo viên</option>
-              <option value="admin">Admin</option>
-            </select>
+              placeholder="Ví dụ: 0901234567"
+              onChange={e => setPhone(e.target.value)}
+            />
           </label>
         </div>
         <div className="users-form-row">

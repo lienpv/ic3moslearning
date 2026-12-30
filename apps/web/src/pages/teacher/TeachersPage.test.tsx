@@ -2,7 +2,7 @@
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import UsersPage from './UsersPage';
+import TeachersPage from './TeachersPage';
 
 const adminUser = {
   kind: 'teacher' as const,
@@ -57,21 +57,11 @@ const usersFixture = {
   currentUserId: 'u1',
   users: [
     {
-      id: 'u1',
-      username: 'admin',
-      displayName: 'Quản trị',
-      role: 'admin' as const,
-      active: true,
-      mustChangePassword: false,
-      schoolId: 's1',
-      schoolIds: ['s1'],
-      classes: 1,
-      hasHistory: true,
-    },
-    {
       id: 'u2',
       username: 'gv.lan',
       displayName: 'Cô Lan',
+      phone: '0901234567',
+      note: 'Tổ Tin học',
       role: 'teacher' as const,
       active: true,
       mustChangePassword: true,
@@ -88,58 +78,55 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('blocks non-admin teachers from managing user accounts', () => {
-  render(<UsersPage user={{ ...adminUser, role: 'teacher' }} />);
-  expect(
-    screen.getByText(/chỉ dành cho Quản trị \(Admin\)/),
-  ).toBeTruthy();
+it('blocks regular teachers without manage_teachers permission', () => {
+  render(<TeachersPage user={{ ...adminUser, role: 'teacher' }} />);
+  expect(screen.getByText(/chưa được cấp quyền quản lý danh sách giáo viên/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Thêm giáo viên' })).toBeNull();
 });
 
-it('allows admin to create a multi-school teacher and view the temporary password', async () => {
+it('allows creating a teacher without role selector and displays temporary password', async () => {
   const writes: { path: string; method?: string; body?: any }[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, init?: RequestInit) => {
-      if (init?.method && init.method !== 'GET') {
-        writes.push({
-          path,
-          method: init.method,
-          body: init.body ? JSON.parse(String(init.body)) : undefined,
-        });
-        if (path === '/api/teacher/users' && init.method === 'POST') {
-          return Response.json(
-            {
-              id: 'u3',
-              username: 'gv.minh',
-              displayName: 'Thầy Minh',
-              temporaryPassword: 'IC3-TestPass',
-            },
-            { status: 201 },
-          );
-        }
-        return init.method === 'DELETE'
-          ? new Response(null, { status: 204 })
-          : Response.json({ id: 'u2' });
+      if (init?.method === 'POST' && path === '/api/teacher/users') {
+        writes.push({ path, method: init.method, body: JSON.parse(String(init.body)) });
+        return Response.json(
+          {
+            id: 'u3',
+            username: 'gv.minh',
+            displayName: 'Thầy Minh',
+            temporaryPassword: 'IC3-TeacherPass',
+          },
+          { status: 201 },
+        );
       }
       if (path === '/api/teacher/schools') return Response.json(schoolsFixture);
       return Response.json(usersFixture);
     }),
   );
 
-  render(<UsersPage user={adminUser} />);
+  render(<TeachersPage user={adminUser} />);
   await screen.findByText('Cô Lan');
 
   fireEvent.click(screen.getByRole('button', { name: 'Thêm giáo viên' }));
   const dialog = screen.getByRole('dialog');
+  expect(within(dialog).queryByLabelText('Vai trò tài khoản')).toBeNull();
+
   fireEvent.change(within(dialog).getByLabelText('Họ và tên giáo viên'), {
     target: { value: 'Thầy Minh' },
+  });
+  fireEvent.change(within(dialog).getByLabelText('Số điện thoại giáo viên'), {
+    target: { value: '0987654321' },
   });
   fireEvent.change(within(dialog).getByLabelText('Tên đăng nhập'), {
     target: { value: 'gv.minh' },
   });
+  fireEvent.change(within(dialog).getByLabelText('Ghi chú giáo viên'), {
+    target: { value: 'GV mới' },
+  });
   fireEvent.click(within(dialog).getByLabelText(/Cơ sở 2/));
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo tài khoản' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo giáo viên' }));
 
   await waitFor(() => expect(writes).toHaveLength(1));
   expect(writes[0]).toMatchObject({
@@ -148,9 +135,11 @@ it('allows admin to create a multi-school teacher and view the temporary passwor
     body: {
       username: 'gv.minh',
       displayName: 'Thầy Minh',
-      role: 'teacher',
+      phone: '0987654321',
+      note: 'GV mới',
       schoolIds: ['s1', 's2'],
     },
   });
-  expect(await screen.findByText('IC3-TestPass')).toBeTruthy();
+  expect(writes[0].body.role).toBeUndefined();
+  expect(await screen.findByText('IC3-TeacherPass')).toBeTruthy();
 });

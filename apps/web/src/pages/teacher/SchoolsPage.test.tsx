@@ -178,9 +178,9 @@ it('lets admin quickly add a teacher for a specific branch from Schools page', a
     body: {
       username: 'gv.nhanh',
       displayName: 'Cô Nhanh',
-      role: 'teacher',
       schoolIds: ['s1b'],
     },
   });
+  expect(within(dialog).queryByLabelText('Vai trò tài khoản')).toBeNull();
   expect(await screen.findByText('IC3-QuickPass')).toBeTruthy();
 });

@@ -11,8 +11,6 @@ import EditorDialog from '../pages/teacher/components/EditorDialog';
 import './roster-dialog.css';
 
 export type RosterBulkAction =
-  | { kind: 'classes.lock-attendance'; classes: TeacherClass[] }
-  | { kind: 'classes.lock-pin'; classes: TeacherClass[] }
   | { kind: 'classes.delete'; classes: TeacherClass[] }
   | { kind: 'students.reset-pin'; students: TeacherStudent[] }
   | { kind: 'students.delete'; students: TeacherStudent[] };
@@ -66,24 +64,18 @@ export default function RosterBulkDialog({
   }, [pins.length, secured]);
 
   const titles: Record<RosterBulkAction['kind'], string> = {
-    'classes.lock-attendance': 'Khóa theo Điểm danh hàng loạt',
-    'classes.lock-pin': 'Khóa theo PIN hàng loạt',
     'classes.delete': 'Xóa lớp hàng loạt',
     'students.reset-pin': 'Đặt lại PIN hàng loạt',
     'students.delete': 'Xóa học sinh hàng loạt',
   };
 
   const confirmLabels: Record<RosterBulkAction['kind'], string> = {
-    'classes.lock-attendance': `Chuyển ${total} lớp sang Điểm danh`,
-    'classes.lock-pin': `Chuyển ${total} lớp sang PIN`,
     'classes.delete': `Xác nhận xóa ${total} lớp`,
     'students.reset-pin': `Xác nhận đặt lại PIN (${total})`,
     'students.delete': `Xác nhận xóa ${total} học sinh`,
   };
 
   const descriptions: Record<RosterBulkAction['kind'], string> = {
-    'classes.lock-attendance': `Sẽ bật chế độ Khóa theo Điểm danh cho ${total} lớp đã chọn (học sinh đăng nhập theo điểm danh, các phiên cũ đang mở sẽ bị thu hồi).`,
-    'classes.lock-pin': `Sẽ chuyển ${total} lớp đã chọn sang chế độ Khóa theo PIN (học sinh đăng nhập bằng mã PIN 4 số).`,
     'classes.delete': `Xóa ${total} lớp đã chọn cùng danh sách học sinh trong lớp. Lớp đã có bài nộp hoặc điểm danh sẽ được giữ lại.`,
     'students.reset-pin': `Cấp lại mã PIN mới cho ${total} học sinh đã chọn. PIN cũ sẽ hết hiệu lực ngay.`,
     'students.delete': `Xóa ${total} học sinh đã chọn. Hồ sơ đã có bài nộp hoặc điểm danh sẽ được giữ lại.`,
@@ -125,24 +117,7 @@ export default function RosterBulkDialog({
     let ok = 0;
 
     for (let i = 0; i < total; i++) {
-      if (action.kind === 'classes.lock-attendance' || action.kind === 'classes.lock-pin') {
-        const cls = action.classes[i];
-        try {
-          await apiFetch(`/api/teacher/classes/${encodeURIComponent(cls.id)}`, {
-            method: 'PUT',
-            body: JSON.stringify({
-              locked: action.kind === 'classes.lock-attendance',
-              requestId: requestIdFor(cls.id),
-            }),
-          });
-          ok++;
-        } catch (err) {
-          newFailures.push({
-            label: formatClassOptionLabel(cls, classes),
-            reason: err instanceof Error ? err.message : 'Chưa cập nhật được lớp.',
-          });
-        }
-      } else if (action.kind === 'classes.delete') {
+      if (action.kind === 'classes.delete') {
         const cls = action.classes[i];
         try {
           await apiFetch(`/api/teacher/classes/${encodeURIComponent(cls.id)}`, {

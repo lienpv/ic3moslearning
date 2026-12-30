@@ -84,7 +84,9 @@ it('closes the pending topic dialog when browser Back changes the teacher page',
 it('labels an empty manual topic independently of the Google Forms import state',async()=>{const value={...catalog,topics:[{...catalog.topics[0],formId:null}]};vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path===bankRoot?bankCatalog(value):value)));render(<MemoryRouter initialEntries={['/giao-vien/bo-de']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(await screen.findByText('Chưa có câu hỏi')).toBeTruthy();expect(screen.queryByText('Chờ dữ liệu Forms')).toBeNull();expect(screen.getByRole('button',{name:'Sửa'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Đổi tên chủ đề'})).toBeNull();});
 
 it('keeps unfinished menu destinations empty instead of showing the quiz catalog',async()=>{const fetch=vi.fn(async()=>Response.json(catalog));vi.stubGlobal('fetch',fetch);render(<MemoryRouter initialEntries={['/giao-vien/lich-hoc-bu']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(screen.getByRole('heading',{name:'Lịch học bù'})).toBeTruthy();await waitFor(()=>expect((fetch.mock.calls as any[][]).filter(c=>c[0]==='/api/teacher/catalog')).toHaveLength(1));expect(screen.queryByRole('table')).toBeNull();expect(screen.queryByText('Bàn phím')).toBeNull();});
-it('opens the Users/Permissions page from the system menu',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(catalog)));render(<MemoryRouter initialEntries={['/giao-vien/phan-quyen']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(screen.getByRole('heading',{name:'Đăng nhập & Phân quyền'})).toBeTruthy();expect(await screen.findByText(/chỉ dành cho Quản trị \(Admin\)/)).toBeTruthy();});
+it('opens the Permissions page from the system menu',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(catalog)));render(<MemoryRouter initialEntries={['/giao-vien/phan-quyen']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(screen.getByRole('heading',{name:'Phân quyền'})).toBeTruthy();expect(await screen.findByText(/chỉ dành cho Quản trị \(Admin\)/)).toBeTruthy();});
+it('opens the Teachers page from the catalog menu',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>Response.json(catalog)));render(<MemoryRouter initialEntries={['/giao-vien/giao-vien']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(screen.getByRole('heading',{name:'Giáo viên'})).toBeTruthy();expect(await screen.findByText(/chưa được cấp quyền quản lý danh sách giáo viên/)).toBeTruthy();});
+it('opens the Student Login page from the system menu',async()=>{vi.stubGlobal('fetch',vi.fn(async(path:string)=>path==='/api/teacher/schools'?Response.json({canManage:false,currentSchoolId:'s1',schools:[]}):Response.json(catalog)));render(<MemoryRouter initialEntries={['/giao-vien/dang-nhap']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(screen.getByRole('heading',{name:'Đăng nhập'})).toBeTruthy();expect(await screen.findByText('Áp dụng cả trường')).toBeTruthy();});
 it('opens the Schools/Centers page from the catalog menu',async()=>{vi.stubGlobal('fetch',vi.fn(async(path:string)=>path==='/api/teacher/schools'?Response.json({canManage:false,currentSchoolId:'s1',schools:[{id:'s1',name:'Trường Demo',code:'TD',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:1,students:1,createdAt:'2026-12-01T00:00:00Z'}]}):Response.json(catalog)));render(<MemoryRouter initialEntries={['/giao-vien/truong-trung-tam']}><TeacherWorkspace user={user}/></MemoryRouter>);expect(screen.getByRole('heading',{name:'Trường/Trung tâm'})).toBeTruthy();await screen.findByText('Trường Demo');});
 
 it('opens the existing exam and AI settings independently without writing configuration',async()=>{
@@ -103,28 +105,22 @@ it('removes the obsolete PIN switch from general configuration',async()=>{
 });
 it('clears cached workspace data when the same account changes role',async()=>{let reads=0;vi.stubGlobal('fetch',vi.fn(async()=>{if(reads++===0)return Response.json(catalog);throw Error('Role refresh unavailable');}));const ui=render(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={{...user,role:'admin'}}/></MemoryRouter>);await screen.findByText('Học sinh thử');ui.rerender(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={{...user,role:'teacher'}}/></MemoryRouter>);expect(screen.queryByText('Học sinh thử')).toBeNull();await screen.findByRole('alert');});
 
-it('shows lock status column and supports bulk class lock actions from dropdown',async()=>{
- const calls:{path:string;method?:string;body?:any}[]=[];
- const multiCatalog={...catalog,classes:[{id:'c1',name:'4.1',grade:4,note:'',locked:true,students:1},{id:'c2',name:'4.2',grade:4,note:'',locked:false,students:2}]};
- vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
-  if(init?.method&&init.method!=='GET'){
-   calls.push({path,method:init.method,body:init.body?JSON.parse(String(init.body)):undefined});
-   return new Response(null,{status:204});
-  }
+it('shows read-only login mode column and keeps delete-only bulk action on classes',async()=>{
+ const multiCatalog={...catalog,classes:[{id:'c1',name:'4.1',grade:4,note:'',locked:true,loginMode:'attendance',students:1},{id:'c2',name:'4.2',grade:4,note:'',locked:false,loginMode:'pin',students:2},{id:'c3',name:'4.3',grade:4,note:'',locked:false,loginMode:'free',students:3}]};
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
   if(path==='/api/teacher/schools')return Response.json({canManage:false,currentSchoolId:'s1',schools:[]});
   return Response.json(multiCatalog);
  }));
  render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc']}><TeacherWorkspace user={user}/></MemoryRouter>);
- await screen.findByText('Trạng thái khóa');
- expect(screen.getByText('Khóa theo Điểm danh')).toBeTruthy();
- expect(screen.getByText('Khóa theo PIN')).toBeTruthy();
+ await screen.findByText('Chế độ đăng nhập');
+ expect(screen.getByText('Theo Điểm danh')).toBeTruthy();
+ expect(screen.getByText('Theo mã PIN')).toBeTruthy();
+ expect(screen.getByText('Tự do')).toBeTruthy();
  fireEvent.click(screen.getByLabelText('Chọn tất cả lớp'));
- fireEvent.click(screen.getByRole('button',{name:'Thao tác hàng loạt (2)'}));
- fireEvent.click(await screen.findByRole('menuitem',{name:'Khóa theo PIN (1)'}));
- fireEvent.click(await screen.findByRole('button',{name:'Chuyển 1 lớp sang PIN'}));
- await waitFor(()=>expect(calls).toHaveLength(1));
- expect(calls[0]).toMatchObject({path:'/api/teacher/classes/c1',method:'PUT',body:{locked:false}});
- expect(await screen.findByText(/Hoàn tất: 1\/1 mục thành công/)).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Thao tác hàng loạt (3)'}));
+ expect(await screen.findByRole('menuitem',{name:'Xóa lớp (3)'})).toBeTruthy();
+ expect(screen.queryByRole('menuitem',{name:/Khóa theo PIN/})).toBeNull();
+ expect(screen.queryByRole('menuitem',{name:/Khóa theo Điểm danh/})).toBeNull();
 });
 
 it('supports bulk PIN reset for selected students from dropdown',async()=>{

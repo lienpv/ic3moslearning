@@ -2,7 +2,7 @@ import {attState,isActive,type Period} from '../../../../../packages/shared/src/
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 export interface AttendanceStudent{id:string;fullName:string;periods:Period[]}
 export interface AttendanceSession{id:string;day:string;n:number;slot:SlotCode|'';periods:1|2;makeUpFor:string|null;absent:string[];unknown:string[];source:'web'|'import';savedAt:number}
-export interface AttendanceData{locked:boolean;students:AttendanceStudent[];sessions:AttendanceSession[]}
+export interface AttendanceData{locked:boolean;loginMode?:'attendance'|'pin'|'free';students:AttendanceStudent[];sessions:AttendanceSession[]}
 export interface AttendanceDraft{day:string;n:number;slot:SlotCode|'';periods:1|2;makeUpFor:string|null;present:Record<string,boolean>;off:string[];supplement:{studentId:string;from:string}[];unknown:string[];copiedFrom:string}
 export const todayVN=()=>new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
 export const displayDay=(day:string)=>day?day.slice(8,10)+'/'+day.slice(5,7):'';

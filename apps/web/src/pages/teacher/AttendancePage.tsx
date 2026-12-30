@@ -3,7 +3,7 @@ import {UserRoundX} from 'lucide-react';
 import {apiFetch,ApiError} from '../../lib/api';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
-import {formatClassOptionLabel,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {formatClassOptionLabel,loginModeLabel,resolveLoginMode,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
 import {useAutoClass} from '../../lib/useAutoClass';
 import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
@@ -24,8 +24,6 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  const [draft,setDraft]=useState<AttendanceDraft>(()=>newAttendanceDraft(null,todayVN()));
  const [dirty,setDirty]=useState(false),[error,setError]=useState(''),[autoError,setAutoError]=useState(''),[message,setMessage]=useState(''),[loadError,setLoadError]=useState(false);
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false);
- const [modeWrite,setModeWrite]=useState<{classId:string;locked:boolean}|null>(null);
- const modeCommit=useRef<{classId:string;locked:boolean;version:number}|null>(null);
  const [returnError,setReturnError]=useState('');
  const [returning,setReturning]=useState<{student:AttendanceStudent;day:string}|null>(null);
  const frozen=saving||uncertain,disabled=frozen||loading;
@@ -34,8 +32,8 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]),autoClass=useAutoClass(onAutoError,classes);
  const load=useCallback(async()=>{
   if(!classId){setLoading(false);setError('');return null;}
-  const sequence=++generation.current,modeVersion=modeCommit.current?.version??0;setLoading(true);setError('');setLoadError(false);
-  try{const response=await apiFetch<AttendanceData>('/api/teacher/classes/'+classId+'/attendance');if(sequence!==generation.current)return null;const committed=modeCommit.current,value=committed&&committed.classId===classId&&committed.version>modeVersion?{...response,locked:committed.locked}:response;loadedOwner.current=classId;setSnapshot({classId,value});return value;}
+  const sequence=++generation.current;setLoading(true);setError('');setLoadError(false);
+  try{const response=await apiFetch<AttendanceData>('/api/teacher/classes/'+classId+'/attendance');if(sequence!==generation.current)return null;loadedOwner.current=classId;setSnapshot({classId,value:response});return response;}
   catch(e){if(sequence===generation.current){setError(e instanceof Error?e.message:'Chưa tải được điểm danh.');setLoadError(true);}return null;}
   finally{if(sequence===generation.current)setLoading(false);}
  },[classId]);
@@ -80,16 +78,6 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
   if(value===null&&current.n===0){const next=newAttendanceDraft(data,current.day,current.periods);return {...current,makeUpFor:null,present:next.present,copiedFrom:next.copiedFrom,off:[],supplement:[],unknown:[]};}
   return {...current,makeUpFor:value,present:Object.fromEntries(students.map(student=>[student.id,isActive(student.periods,value||current.day)])),off:[],supplement:[],unknown:[],copiedFrom:''};
  });}
- async function toggleLock(){
-  if(!data||modeWrite)return;
-  const target={classId,locked:!data.locked};setModeWrite(target);setError('');
-  try{
-   await apiFetch('/api/teacher/classes/'+target.classId,{method:'PUT',body:JSON.stringify({locked:target.locked})});
-   modeCommit.current={...target,version:(modeCommit.current?.version??0)+1};
-   setSnapshot(current=>current?.classId===target.classId?{...current,value:{...current.value,locked:target.locked}}:current);
-  }catch(e){if(owner.current===target.classId)setError(e instanceof Error?e.message:'Chưa lưu được chế độ đăng nhập.');}
-  finally{setModeWrite(null);}
- }
  async function save(){
   if(!data||!classId)return;
   if(draft.day>todayVN()){setError('Không thể điểm danh cho ngày tương lai.');return;}
@@ -126,7 +114,7 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
   <div className="regular-toolbar attendance-reference-toolbar">
    <label>Ngày<input aria-label="Ngày điểm danh" type="date" max={todayVN()} value={draft.day} disabled={frozen} onChange={event=>void changeDay(event.target.value)}/></label>
    <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
-   {classId&&<label className="regular-lock"><input aria-label="Đăng nhập theo điểm danh" type="checkbox" checked={modeWrite?.classId===classId?modeWrite.locked:data?.locked??true} disabled={!data||disabled||!!modeWrite} onChange={()=>void toggleLock()}/>Đăng nhập theo điểm danh</label>}
+   {data&&<span className={'teacher-state '+(resolveLoginMode(data)==='free'?'is-login-free':resolveLoginMode(data)==='pin'?'is-lock-pin':'is-lock-attendance')}>Chế độ HS: {loginModeLabel(resolveLoginMode(data))}</span>}
   </div>
   {error&&<p role="alert" className="form-error">{error}{loadError&&classId&&<Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void load().then(value=>{if(value)replace(newAttendanceDraft(value,draft.day,preferredPeriods()));})}>Tải lại</Button>}</p>}
   {autoError&&<p role="alert" className="form-error">Chưa thể tự chọn lớp: {autoError}</p>}

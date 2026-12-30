@@ -1,0 +1,143 @@
+.student-login-page {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.student-login-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-login-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.student-login-pill.is-attendance {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #dbeafe;
+}
+
+.student-login-pill.is-pin {
+  background: #ecfdf3;
+  color: #027a48;
+  border-color: #d1fadf;
+}
+
+.student-login-pill.is-free {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.student-login-segment {
+  display: inline-flex;
+  border: 1px solid #d5dfec;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.student-login-segment button {
+  appearance: none;
+  border: 0;
+  border-right: 1px solid #d5dfec;
+  background: transparent;
+  color: #4a5a73;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s, color 0.14s;
+}
+
+.student-login-segment button:last-child {
+  border-right: 0;
+}
+
+.student-login-segment button:hover:not(:disabled):not(.is-selected) {
+  background: #eef2f7;
+  color: #19283d;
+}
+
+.student-login-segment button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.student-login-segment button.is-selected.is-attendance {
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+}
+
+.student-login-segment button.is-selected.is-pin {
+  background: #059669;
+  color: #fff;
+  font-weight: 600;
+}
+
+.student-login-segment button.is-selected.is-free {
+  background: #ea580c;
+  color: #fff;
+  font-weight: 600;
+}
+
+.student-login-warning {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #fed7aa;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.student-login-modes-radio {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #dbe3ed;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0;
+}
+
+.student-login-modes-radio legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: #19283d;
+  padding: 0 4px;
+}
+
+.student-login-radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: #19283d;
+  cursor: pointer;
+}
+
+.student-login-radio-option input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.student-login-radio-option small {
+  display: block;
+  color: #5a697e;
+  font-size: 12.5px;
+}

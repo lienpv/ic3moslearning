@@ -57,6 +57,7 @@ export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig})
   if(create||'khoi'in input){if(![3,4,5].includes(input.khoi as number))throw new ApiError(400,'Khối phải là 3, 4 hoặc 5.');data.khoi=input.khoi;}
   if(data.name&&data.khoi&&Number((data.name as string)[0])!==data.khoi)throw new ApiError(400,'Khối không khớp tên lớp.');
   if('note'in input)data.note=field(input,'note',1000);if('locked'in input){if(typeof input.locked!=='boolean')throw new ApiError(400,'Trạng thái lớp chưa hợp lệ.');data.locked=input.locked;}
+  if('loginMode'in input){if(!['attendance','pin','free'].includes(input.loginMode as string))throw new ApiError(400,'Chế độ đăng nhập chưa hợp lệ.');data.loginMode=input.loginMode;}
   if('schoolId'in input){if(input.schoolId===null||input.schoolId===''){}else if(uuid(input.schoolId))data.schoolId=(input.schoolId as string).toLowerCase();else throw new ApiError(400,'Trường/Cơ sở chưa hợp lệ.');}
   if('teacherId'in input){if(input.teacherId===null||input.teacherId===''){}else if(uuid(input.teacherId))data.teacherId=(input.teacherId as string).toLowerCase();else throw new ApiError(400,'Giáo viên phụ trách chưa hợp lệ.');}
   return data;
@@ -65,6 +66,13 @@ export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig})
  app.post('/api/teacher/classes',async c=>{const input=await read(c);return c.json(await mutate(c,'class.create',classFields(input,true),input),201);});
  app.put('/api/teacher/classes/:id',async c=>{const input=await read(c),classId=id(c);await mutate(c,'class.update',{...classFields(input),classId},input,null,classId);return c.body(null,204);});
  app.delete('/api/teacher/classes/:id',async c=>{const input=await read(c),classId=id(c);await mutate(c,'class.delete',{classId},input,null,classId);return c.body(null,204);});
+ app.put('/api/teacher/login-modes',async c=>{
+  const input=await read(c);
+  if(!Array.isArray(input.classIds)||input.classIds.length<1||input.classIds.length>500||!input.classIds.every(uuid))throw new ApiError(400,'Hãy chọn ít nhất 1 lớp hợp lệ.');
+  if(!['attendance','pin','free'].includes(input.loginMode as string))throw new ApiError(400,'Chế độ đăng nhập chưa hợp lệ.');
+  const classIds=[...new Set((input.classIds as string[]).map(v=>v.toLowerCase()))];
+  return c.json(await db.rpc('teacher_class_login_mode_set',{p_token_hash:await token(c),p_class_ids:classIds,p_login_mode:input.loginMode}));
+ });
  app.get('/api/teacher/classes/:id/students',async c=>{const rows=await db.rpc<{id:string;fullName:string;note:string}[]>('teacher_roster_students',{p_token_hash:await token(c),p_class_id:id(c)});return c.json(sortStudents(rows));});
  app.post('/api/teacher/classes/:id/students',async c=>{
   const input=await read(c),classId=id(c);if(typeof input.text!=='string'||input.text.length>32000)throw new ApiError(400,'Danh sách tối đa 32.000 ký tự.');

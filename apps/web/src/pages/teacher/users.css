@@ -254,6 +254,87 @@
   margin-top: 6px;
 }
 
+.users-badge.is-role-admin {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.users-badge.is-role-manager {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.users-badge.is-role-teacher {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.users-perm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #edf2ff;
+  color: #2850c8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.users-perm-all {
+  color: #6d28d9;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.users-perm-none {
+  color: #7c8ca3;
+  font-size: 13px;
+}
+
+.users-perm-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: #19283d;
+  cursor: pointer;
+}
+
+.users-perm-option input {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.users-perm-option small {
+  display: block;
+  color: #5a697e;
+  font-size: 12.5px;
+}
+
+.users-link-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #2850c8;
+  text-decoration: none;
+}
+
+.users-link-btn:hover {
+  background: #edf2ff;
+}
+
+.teacher-state.is-login-free {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
 @media (max-width: 640px) {
   .users-search-field {
     max-width: none;

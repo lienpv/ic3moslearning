@@ -3,23 +3,23 @@ import {
   Check,
   Copy,
   KeyRound,
-  Lock,
   Pencil,
   Plus,
   RefreshCw,
   Search,
   Trash2,
-  Unlock,
 } from 'lucide-react';
 import {
   buildSchoolTree,
   formatSchoolLabel,
+  hasPermission,
   type SchoolRecord,
   type SchoolsResponse,
   type TeacherUserRecord,
   type TeacherUsersResponse,
 } from '../../../../../packages/shared/src/teacherCatalog';
 import { apiFetch } from '../../lib/api';
+import { readTeacherPref, writeTeacherPref } from '../../lib/teacherPrefs';
 import type { UserSession } from '../../components/LoginPanel';
 import { Button } from '../../components/ui/button';
 import EditorDialog from './components/EditorDialog';
@@ -33,22 +33,27 @@ type DialogState =
   | { mode: 'password'; username: string; displayName: string; temporaryPassword: string }
   | null;
 
-export default function UsersPage({
+export default function TeachersPage({
   user,
+  storageKey = '',
   onChanged,
 }: {
   user: UserSession;
+  storageKey?: string;
   onChanged?: () => void;
 }) {
-  const isAdmin = user.role === 'admin';
+  const canManage = user.role === 'admin' || hasPermission(user, 'manage_teachers');
   const [data, setData] = useState<TeacherUsersResponse | null>(null);
   const [schools, setSchools] = useState<SchoolRecord[]>([]);
-  const [loading, setLoading] = useState(isAdmin);
+  const [loading, setLoading] = useState(canManage);
   const [error, setError] = useState('');
 
-  const [schoolFilter, setSchoolFilter] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [schoolFilter, setSchoolFilter] = useState(() =>
+    storageKey ? readTeacherPref(storageKey, 'teachers.schoolId') || '' : '',
+  );
+  const [statusFilter, setStatusFilter] = useState(() =>
+    storageKey ? readTeacherPref(storageKey, 'teachers.status') || '' : '',
+  );
   const [query, setQuery] = useState('');
 
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -58,12 +63,13 @@ export default function UsersPage({
 
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [role, setRole] = useState<'teacher' | 'admin'>('teacher');
+  const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
   const [password, setPassword] = useState('');
   const [schoolIds, setSchoolIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    if (!isAdmin) return;
+    if (!canManage) return;
     setLoading(true);
     setError('');
     try {
@@ -74,28 +80,34 @@ export default function UsersPage({
       setData(usersRes);
       setSchools(Array.isArray(schoolsRes?.schools) ? schoolsRes.schools : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chưa tải được danh sách tài khoản.');
+      setError(err instanceof Error ? err.message : 'Chưa tải được danh sách giáo viên.');
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [canManage]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   const schoolTree = useMemo(() => buildSchoolTree(schools), [schools]);
+  const assignableSchools = useMemo(
+    () => schoolTree.filter(s => user.role === 'admin' || s.assigned !== false),
+    [schoolTree, user.role],
+  );
   const schoolById = useMemo(
     () => new Map(schoolTree.map(s => [s.id, s])),
     [schoolTree],
   );
 
+  const effectiveSchoolFilter =
+    schoolFilter && schools.some(s => s.id === schoolFilter) ? schoolFilter : '';
+
   const filteredUsers = useMemo(() => {
     const list = data?.users || [];
     const needle = query.trim().toLocaleLowerCase('vi');
     return list.filter(item => {
-      if (schoolFilter && !item.schoolIds.includes(schoolFilter)) return false;
-      if (roleFilter && item.role !== roleFilter) return false;
+      if (effectiveSchoolFilter && !item.schoolIds.includes(effectiveSchoolFilter)) return false;
       if (statusFilter === 'active' && !item.active) return false;
       if (statusFilter === 'locked' && item.active) return false;
       if (needle) {
@@ -105,18 +117,18 @@ export default function UsersPage({
             return s ? formatSchoolLabel(s) : '';
           })
           .join(' ');
-        const hay = `${item.displayName} ${item.username} ${schoolText}`.toLocaleLowerCase('vi');
+        const hay = `${item.displayName} ${item.username} ${item.phone || ''} ${item.note || ''} ${schoolText}`.toLocaleLowerCase('vi');
         if (!hay.includes(needle)) return false;
       }
       return true;
     });
-  }, [data, schoolFilter, roleFilter, statusFilter, query, schoolById]);
+  }, [data, effectiveSchoolFilter, statusFilter, query, schoolById]);
 
-  if (!isAdmin) {
+  if (!canManage) {
     return (
       <section className="users-page">
         <div className="users-denied" role="status">
-          Chức năng quản lý tài khoản giáo viên và phân quyền chỉ dành cho Quản trị (Admin).
+          Bạn chưa được cấp quyền quản lý danh sách giáo viên. Liên hệ Quản trị (Admin) để được phân quyền.
         </div>
       </section>
     );
@@ -125,9 +137,15 @@ export default function UsersPage({
   function openCreate() {
     setUsername('');
     setDisplayName('');
-    setRole('teacher');
+    setPhone('');
+    setNote('');
     setPassword('');
-    const defaultSchool = schoolFilter || schools[0]?.id || user.schoolId;
+    const defaultSchool =
+      (effectiveSchoolFilter && assignableSchools.some(s => s.id === effectiveSchoolFilter)
+        ? effectiveSchoolFilter
+        : '') ||
+      assignableSchools[0]?.id ||
+      user.schoolId;
     setSchoolIds(defaultSchool ? [defaultSchool] : []);
     setFormError('');
     setDialog({ mode: 'create' });
@@ -136,7 +154,8 @@ export default function UsersPage({
   function openEdit(account: TeacherUserRecord) {
     setUsername(account.username);
     setDisplayName(account.displayName);
-    setRole(account.role);
+    setPhone(account.phone || '');
+    setNote(account.note || '');
     setPassword('');
     setSchoolIds([...account.schoolIds]);
     setFormError('');
@@ -149,7 +168,7 @@ export default function UsersPage({
     );
   }
 
-  async function saveAccount(e: React.FormEvent) {
+  async function saveTeacher(e: React.FormEvent) {
     e.preventDefault();
     if (!dialog || (dialog.mode !== 'create' && dialog.mode !== 'edit') || busy) return;
     if (!displayName.trim()) {
@@ -174,7 +193,8 @@ export default function UsersPage({
           body: JSON.stringify({
             username: username.trim(),
             displayName: displayName.trim(),
-            role,
+            phone: phone.trim(),
+            note: note.trim(),
             schoolIds,
             schoolId: schoolIds[0],
             ...(password.trim() ? { password: password.trim() } : {}),
@@ -197,7 +217,8 @@ export default function UsersPage({
           method: 'PUT',
           body: JSON.stringify({
             displayName: displayName.trim(),
-            role,
+            phone: phone.trim(),
+            note: note.trim(),
             schoolIds,
             schoolId: primary,
           }),
@@ -207,25 +228,7 @@ export default function UsersPage({
         onChanged?.();
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Chưa lưu được tài khoản.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleActive(account: TeacherUserRecord) {
-    if (busy || account.id === data?.currentUserId) return;
-    setBusy(true);
-    setError('');
-    try {
-      await apiFetch(`/api/teacher/users/${encodeURIComponent(account.id)}`, {
-        method: 'PUT',
-        body: JSON.stringify({ active: !account.active }),
-      });
-      await load();
-      onChanged?.();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chưa cập nhật được trạng thái tài khoản.');
+      setFormError(err instanceof Error ? err.message : 'Chưa lưu được hồ sơ giáo viên.');
     } finally {
       setBusy(false);
     }
@@ -271,7 +274,7 @@ export default function UsersPage({
       await load();
       onChanged?.();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Chưa xóa được tài khoản.');
+      setFormError(err instanceof Error ? err.message : 'Chưa xóa được giáo viên.');
     } finally {
       setBusy(false);
     }
@@ -288,6 +291,9 @@ export default function UsersPage({
     }
   }
 
+  const canModifyAccount = (account: TeacherUserRecord) =>
+    user.role === 'admin' || account.role === 'teacher';
+
   return (
     <section className="users-page">
       <div className="users-toolbar">
@@ -296,8 +302,11 @@ export default function UsersPage({
             <span>Trường / Cơ sở</span>
             <select
               aria-label="Lọc theo trường hoặc cơ sở"
-              value={schoolFilter}
-              onChange={e => setSchoolFilter(e.target.value)}
+              value={effectiveSchoolFilter}
+              onChange={e => {
+                setSchoolFilter(e.target.value);
+                if (storageKey) writeTeacherPref(storageKey, 'teachers.schoolId', e.target.value);
+              }}
             >
               <option value="">Tất cả</option>
               {schoolTree.map(s => (
@@ -308,23 +317,14 @@ export default function UsersPage({
             </select>
           </label>
           <label className="users-field">
-            <span>Vai trò</span>
-            <select
-              aria-label="Lọc theo vai trò"
-              value={roleFilter}
-              onChange={e => setRoleFilter(e.target.value)}
-            >
-              <option value="">Tất cả</option>
-              <option value="admin">Admin</option>
-              <option value="teacher">Giáo viên</option>
-            </select>
-          </label>
-          <label className="users-field">
             <span>Trạng thái</span>
             <select
               aria-label="Lọc theo trạng thái"
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
+              onChange={e => {
+                setStatusFilter(e.target.value);
+                if (storageKey) writeTeacherPref(storageKey, 'teachers.status', e.target.value);
+              }}
             >
               <option value="">Tất cả</option>
               <option value="active">Đang hoạt động</option>
@@ -337,7 +337,7 @@ export default function UsersPage({
               <Search size={15} />
               <input
                 aria-label="Tìm giáo viên"
-                placeholder="Tên, tài khoản hoặc trường…"
+                placeholder="Tên, tài khoản, SĐT hoặc trường…"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
@@ -349,7 +349,7 @@ export default function UsersPage({
             <RefreshCw size={15} />
             Tải lại
           </Button>
-          <Button disabled={loading || !schools.length} onClick={openCreate}>
+          <Button disabled={loading || !assignableSchools.length} onClick={openCreate}>
             <Plus size={15} />
             Thêm giáo viên
           </Button>
@@ -363,16 +363,17 @@ export default function UsersPage({
       )}
 
       {loading && !data ? (
-        <p role="status">Đang tải danh sách tài khoản…</p>
+        <p role="status">Đang tải danh sách giáo viên…</p>
       ) : (
         <div className="teacher-table-wrap">
           <table className="teacher-table users-table">
             <thead>
               <tr>
                 <th>Giáo viên</th>
-                <th>Vai trò</th>
+                <th>Số điện thoại</th>
                 <th>Trường / Cơ sở giảng dạy</th>
                 <th>Lớp</th>
+                <th>Ghi chú</th>
                 <th>Trạng thái</th>
                 <th>Thao tác</th>
               </tr>
@@ -380,6 +381,7 @@ export default function UsersPage({
             <tbody>
               {filteredUsers.map(account => {
                 const isSelf = account.id === data?.currentUserId;
+                const editable = canModifyAccount(account);
                 return (
                   <tr key={account.id}>
                     <td>
@@ -392,7 +394,7 @@ export default function UsersPage({
                       </div>
                       <small>@{account.username}</small>
                     </td>
-                    <td>{account.role === 'admin' ? 'Admin' : 'Giáo viên'}</td>
+                    <td>{account.phone || '—'}</td>
                     <td>
                       <div className="users-school-chips">
                         {account.schoolIds.map(sid => {
@@ -406,6 +408,7 @@ export default function UsersPage({
                       </div>
                     </td>
                     <td>{account.classes}</td>
+                    <td>{account.note || '—'}</td>
                     <td>
                       <span
                         className={`users-badge ${account.active ? 'is-active' : 'is-locked'}`}
@@ -415,13 +418,19 @@ export default function UsersPage({
                     </td>
                     <td>
                       <div className="users-row-actions">
-                        <Button size="sm" variant="outline" onClick={() => openEdit(account)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!editable}
+                          onClick={() => openEdit(account)}
+                        >
                           <Pencil size={14} />
                           Sửa
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={!editable}
                           onClick={() => {
                             setPassword('');
                             setFormError('');
@@ -431,36 +440,25 @@ export default function UsersPage({
                           <KeyRound size={14} />
                           Cấp lại MK
                         </Button>
-                        {!isSelf && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busy}
-                              onClick={() => void toggleActive(account)}
-                            >
-                              {account.active ? <Lock size={14} /> : <Unlock size={14} />}
-                              {account.active ? 'Khóa' : 'Mở khóa'}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="users-delete-btn"
-                              disabled={account.hasHistory}
-                              title={
-                                account.hasHistory
-                                  ? 'Tài khoản đang có lớp học hoặc bộ đề nên không thể xóa'
-                                  : 'Xóa tài khoản'
-                              }
-                              onClick={() => {
-                                setFormError('');
-                                setDialog({ mode: 'delete', account });
-                              }}
-                            >
-                              <Trash2 size={14} />
-                              Xóa
-                            </Button>
-                          </>
+                        {!isSelf && editable && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="users-delete-btn"
+                            disabled={account.hasHistory}
+                            title={
+                              account.hasHistory
+                                ? 'Giáo viên đang có lớp học hoặc bộ đề nên không thể xóa'
+                                : 'Xóa giáo viên'
+                            }
+                            onClick={() => {
+                              setFormError('');
+                              setDialog({ mode: 'delete', account });
+                            }}
+                          >
+                            <Trash2 size={14} />
+                            Xóa
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -469,8 +467,8 @@ export default function UsersPage({
               })}
               {!filteredUsers.length && (
                 <tr>
-                  <td colSpan={6} className="users-empty">
-                    Chưa có tài khoản phù hợp.
+                  <td colSpan={7} className="users-empty">
+                    Chưa có giáo viên phù hợp.
                   </td>
                 </tr>
               )}
@@ -481,10 +479,11 @@ export default function UsersPage({
 
       {dialog && (dialog.mode === 'create' || dialog.mode === 'edit') && (
         <EditorDialog
-          title={dialog.mode === 'create' ? 'Thêm giáo viên' : 'Sửa tài khoản giáo viên'}
+          title={dialog.mode === 'create' ? 'Thêm giáo viên' : 'Sửa hồ sơ giáo viên'}
+          busy={busy}
           onClose={() => !busy && setDialog(null)}
         >
-          <form className="roster-form" onSubmit={e => void saveAccount(e)}>
+          <form className="roster-form" onSubmit={e => void saveTeacher(e)}>
             <div className="users-form-row">
               <label>
                 Họ và tên
@@ -499,16 +498,15 @@ export default function UsersPage({
                 />
               </label>
               <label>
-                Vai trò
-                <select
-                  aria-label="Vai trò tài khoản"
-                  value={role}
-                  disabled={busy || (dialog.mode === 'edit' && dialog.account.id === data?.currentUserId)}
-                  onChange={e => setRole(e.target.value as 'teacher' | 'admin')}
-                >
-                  <option value="teacher">Giáo viên</option>
-                  <option value="admin">Admin</option>
-                </select>
+                Số điện thoại
+                <input
+                  aria-label="Số điện thoại giáo viên"
+                  maxLength={30}
+                  value={phone}
+                  disabled={busy}
+                  placeholder="Ví dụ: 0901234567"
+                  onChange={e => setPhone(e.target.value)}
+                />
               </label>
             </div>
             {dialog.mode === 'create' && (
@@ -540,9 +538,21 @@ export default function UsersPage({
                 </label>
               </div>
             )}
+            <label>
+              Ghi chú
+              <textarea
+                aria-label="Ghi chú giáo viên"
+                maxLength={1000}
+                rows={2}
+                value={note}
+                disabled={busy}
+                placeholder="Tổ chuyên môn, ghi chú giảng dạy…"
+                onChange={e => setNote(e.target.value)}
+              />
+            </label>
             <fieldset className="users-school-fieldset">
               <legend>Trường / Cơ sở giảng dạy</legend>
-              {schoolTree.map(s => (
+              {assignableSchools.map(s => (
                 <label
                   key={s.id}
                   className={s.isBranch ? 'users-school-option is-branch' : 'users-school-option'}
@@ -560,6 +570,9 @@ export default function UsersPage({
                 </label>
               ))}
             </fieldset>
+            <p className="roster-hint">
+              Vai trò và quyền chi tiết được thiết lập tại mục Hệ thống → Phân quyền.
+            </p>
             {formError && (
               <p role="alert" className="form-error">
                 {formError}
@@ -575,7 +588,7 @@ export default function UsersPage({
                 Hủy
               </Button>
               <Button type="submit" disabled={busy}>
-                {busy ? 'Đang lưu…' : dialog.mode === 'create' ? 'Tạo tài khoản' : 'Lưu thay đổi'}
+                {busy ? 'Đang lưu…' : dialog.mode === 'create' ? 'Tạo giáo viên' : 'Lưu thay đổi'}
               </Button>
             </div>
           </form>
@@ -583,11 +596,11 @@ export default function UsersPage({
       )}
 
       {dialog?.mode === 'reset' && (
-        <EditorDialog title="Cấp lại mật khẩu" onClose={() => !busy && setDialog(null)}>
+        <EditorDialog title="Cấp lại mật khẩu" busy={busy} onClose={() => !busy && setDialog(null)}>
           <form className="roster-form" onSubmit={e => void confirmReset(e)}>
             <p className="roster-confirm-text">
               Cấp lại mật khẩu tạm cho <b>{dialog.account.displayName}</b> (@{dialog.account.username}).
-              Các phiên đăng nhập hiện tại của tài khoản sẽ bị đăng xuất và bắt buộc đổi mật khẩu khi vào lại.
+              Các phiên đăng nhập hiện tại sẽ bị đăng xuất và bắt buộc đổi mật khẩu khi vào lại.
             </p>
             <label>
               Mật khẩu tạm mới (để trống để tự sinh)
@@ -658,9 +671,9 @@ export default function UsersPage({
       )}
 
       {dialog?.mode === 'delete' && (
-        <EditorDialog title="Xóa tài khoản" alert onClose={() => !busy && setDialog(null)}>
+        <EditorDialog title="Xóa giáo viên" alert busy={busy} onClose={() => !busy && setDialog(null)}>
           <p className="roster-confirm-text">
-            Bạn có chắc muốn xóa tài khoản <b>{dialog.account.displayName}</b> (@{dialog.account.username})?
+            Bạn có chắc muốn xóa hồ sơ giáo viên <b>{dialog.account.displayName}</b> (@{dialog.account.username})?
           </p>
           {formError && (
             <p role="alert" className="form-error">
