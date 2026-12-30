@@ -31,8 +31,8 @@ export interface TaskDialogProps{
 
 interface SelectedItem{
  topicId:string;
- times:number;
- thr:number;
+ times:number|'';
+ thr:number|'';
 }
 
 interface TopicOption{
@@ -110,8 +110,8 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
  const [selectedItems,setSelectedItems]=useState<SelectedItem[]>(()=>
   task?.items.map(item=>({topicId:item.topicId,times:item.times,thr:item.thr}))||[],
  );
- const [defaultTimes,setDefaultTimes]=useState(3);
- const [defaultThr,setDefaultThr]=useState(900);
+ const [defaultTimes,setDefaultTimes]=useState<number|''>(()=>task?.items[0]?.times??3);
+ const [defaultThr,setDefaultThr]=useState<number|''>(()=>task?.items[0]?.thr??900);
  const [search,setSearch]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -255,10 +255,28 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
   );
  }
 
+ function handleDefaultTimes(raw:string){
+  const next:number|''=raw===''?'':Number(raw);
+  setDefaultTimes(next);
+  setError('');
+  pending.current=null;
+  setSelectedItems(values=>values.map(item=>({...item,times:next})));
+ }
+
+ function handleDefaultThr(raw:string){
+  const next:number|''=raw===''?'':Number(raw);
+  setDefaultThr(next);
+  setError('');
+  pending.current=null;
+  setSelectedItems(values=>values.map(item=>({...item,thr:next})));
+ }
+
  function applyPreset(times:number,thr:number){
   if(locked)return;
   setDefaultTimes(times);
   setDefaultThr(thr);
+  setError('');
+  pending.current=null;
   setSelectedItems(values=>values.map(item=>({...item,times,thr})));
  }
 
@@ -273,12 +291,21 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
    setError('Chọn lớp và ít nhất một bộ đề trước khi lưu.');
    return;
   }
+  const normalizedItems=selectedItems.map(item=>({
+   topicId:item.topicId,
+   times:item.times===''?NaN:Number(item.times),
+   thr:item.thr===''?NaN:Number(item.thr),
+  }));
+  if(normalizedItems.some(item=>!Number.isInteger(item.times)||item.times<1||item.times>20||!Number.isInteger(item.thr)||item.thr<0||item.thr>1000)){
+   setError('Số lần phải từ 1 đến 20 và điểm đạt từ 0 đến 1000.');
+   return;
+  }
   const payload=pending.current??{
    requestId:crypto.randomUUID(),
    day,
    classIds:[...selectedClasses].sort(),
    no:task?.no??null,
-   items:selectedItems,
+   items:normalizedItems,
   };
   pending.current=payload;
   setBusy(true);
@@ -443,7 +470,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
          max={20}
          disabled={locked}
          value={defaultTimes}
-         onChange={e=>setDefaultTimes(Number(e.target.value))}
+         onChange={e=>handleDefaultTimes(e.target.value)}
         />
        </label>
        <label>
@@ -456,7 +483,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
          max={1000}
          disabled={locked}
          value={defaultThr}
-         onChange={e=>setDefaultThr(Number(e.target.value))}
+         onChange={e=>handleDefaultThr(e.target.value)}
         />
        </label>
       </div>
@@ -530,7 +557,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
                   max={20}
                   disabled={locked}
                   value={picked.times}
-                  onChange={e=>updateItem(topic.id,{times:Number(e.target.value)})}
+                  onChange={e=>{setError('');pending.current=null;updateItem(topic.id,{times:e.target.value===''?'':Number(e.target.value)});}}
                  />
                 </label>
                 <label>
@@ -543,7 +570,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
                   max={1000}
                   disabled={locked}
                   value={picked.thr}
-                  onChange={e=>updateItem(topic.id,{thr:Number(e.target.value)})}
+                  onChange={e=>{setError('');pending.current=null;updateItem(topic.id,{thr:e.target.value===''?'':Number(e.target.value)});}}
                  />
                 </label>
                </div>

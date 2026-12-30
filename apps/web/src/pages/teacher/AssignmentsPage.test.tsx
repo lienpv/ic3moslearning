@@ -212,3 +212,45 @@ it('shows ready shared system and school topics in TaskDialog and hides other te
  await waitFor(()=>expect(writes).toHaveLength(1));
  expect(writes[0].items).toEqual([{topicId:'sys-1',times:3,thr:900}]);
 });
+
+it('syncs top Số lần and Điểm đạt edits to all selected items when editing an existing task',async()=>{
+ const writes:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}
+  return Response.json({tasks:[{no:1,items:[{topicId:'t1',chude:'Thử',test:'Bài 1',times:3,thr:900},{topicId:'t2',chude:'Thử',test:'Bài 2',times:3,thr:900}]}]});
+ }));
+ render(<AssignmentsPage catalog={catalog}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Sửa'}));
+ const dialog=screen.getByRole('dialog');
+ fireEvent.change(within(dialog).getByLabelText('Số lần'),{target:{value:'2'}});
+ fireEvent.change(within(dialog).getByLabelText('Điểm đạt'),{target:{value:'850'}});
+ expect((within(dialog).getByLabelText('Số lần Bài 1') as HTMLInputElement).value).toBe('2');
+ expect((within(dialog).getByLabelText('Số lần Bài 2') as HTMLInputElement).value).toBe('2');
+ expect((within(dialog).getByLabelText('Điểm đạt Bài 1') as HTMLInputElement).value).toBe('850');
+ expect((within(dialog).getByLabelText('Điểm đạt Bài 2') as HTMLInputElement).value).toBe('850');
+ fireEvent.click(within(dialog).getByRole('button',{name:'Lưu thay đổi'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0].items).toEqual([{topicId:'t1',times:2,thr:850},{topicId:'t2',times:2,thr:850}]);
+});
+
+it('validates cleared inline Số lần input and saves new value once entered',async()=>{
+ const writes:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'){writes.push(JSON.parse(String(init.body)));return new Response(null,{status:204});}
+  return Response.json({tasks:[{no:1,items:[{topicId:'t1',chude:'Thử',test:'Bài 1',times:3,thr:900}]}]});
+ }));
+ render(<AssignmentsPage catalog={catalog}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Sửa'}));
+ const dialog=screen.getByRole('dialog');
+ const inline=within(dialog).getByLabelText('Số lần Bài 1') as HTMLInputElement;
+ fireEvent.change(inline,{target:{value:''}});
+ expect(inline.value).toBe('');
+ fireEvent.click(within(dialog).getByRole('button',{name:'Lưu thay đổi'}));
+ expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent','Số lần phải từ 1 đến 20 và điểm đạt từ 0 đến 1000.');
+ expect(writes).toHaveLength(0);
+
+ fireEvent.change(inline,{target:{value:'5'}});
+ fireEvent.click(within(dialog).getByRole('button',{name:'Lưu thay đổi'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0].items).toEqual([{topicId:'t1',times:5,thr:900}]);
+});
