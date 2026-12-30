@@ -13,7 +13,7 @@ it('stores selections immediately, coalesces draft writes and never acknowledges
  vi.useFakeTimers();const m=memory(),drafts:{seq:number;answers:Record<string,unknown>}[]=[];let release:()=>void=()=>{};
  const client=new StudyClient('school/student',m.store,async(path,_method,data)=>{if(path.endsWith('/start'))return structuredClone(attempt);drafts.push(data);if(drafts.length===1)await new Promise<void>(r=>release=r);});await client.init();await client.open('t1');
  client.answer('t1','q1',[1]);await client.persisted();expect(m.records.get('school/student')!.entries.t1.answers).toEqual({q1:[1]});expect(drafts).toHaveLength(0);
- await vi.advanceTimersByTimeAsync(5000);expect(drafts).toHaveLength(1);client.answer('t1','q1',[0]);release();await Promise.resolve();await Promise.resolve();await vi.advanceTimersByTimeAsync(5000);expect(drafts.at(-1)!.answers).toEqual({q1:[0]});expect(drafts[0].seq).toBeLessThan(drafts.at(-1)!.seq);await client.persisted();client.stop();
+ await vi.advanceTimersByTimeAsync(44000);expect(drafts).toHaveLength(0);await vi.advanceTimersByTimeAsync(1000);expect(drafts).toHaveLength(1);client.answer('t1','q1',[0]);release();await Promise.resolve();await Promise.resolve();await vi.advanceTimersByTimeAsync(45000);expect(drafts.at(-1)!.answers).toEqual({q1:[0]});expect(drafts[0].seq).toBeLessThan(drafts.at(-1)!.seq);await client.persisted();client.stop();
 });
 it('persists one frozen submission before send, restores it on reload and retries the same payload after midnight',async()=>{
  const m=memory(),sent:unknown[]=[];const first=new StudyClient('school/A',m.store,async(path,_method,data)=>{if(path.endsWith('/start'))return structuredClone(attempt);if(path.endsWith('/attempts')){sent.push(data);throw new ApiError(0,'offline');}});await first.init();await first.open('t1');first.answer('t1','q1',[1]);await first.submit('t1','PC01');await first.submit('t1','PC01');expect(Object.keys(first.view().jobs)).toHaveLength(1);expect(first.view().jobs.attempt1.state).toBe('pending');first.stop();
@@ -190,5 +190,30 @@ it('returns only dirty unlocked drafts for keepalive flush',async()=>{
  expect(client.pendingDraftsForKeepalive()).toEqual([{topic:'t1',attemptId:'attempt1',seq:1,answers:{q1:[1]}}]);
  await client.syncDraft('t1');
  expect(client.pendingDraftsForKeepalive()).toEqual([]);
+ client.stop();
+});
+
+it('accelerates draft sync to 5 seconds when local storage fails',async()=>{
+ vi.useFakeTimers();
+ const m=memory(),drafts:{seq:number;answers:Record<string,unknown>}[]=[];
+ const originalWrite=m.store.write;
+ let failLocal=false;
+ m.store.write=async(k,v)=>{if(failLocal)throw Error('IDBDatabase closing');await originalWrite(k,v);};
+ const client=new StudyClient('school/A',m.store,async(path,_method,data)=>{
+  if(path.endsWith('/start'))return structuredClone(attempt);
+  drafts.push(data);
+  return {ok:true};
+ });
+ await client.init();await client.open('t1');
+ failLocal=true;
+ client.answer('t1','q1',[1]);
+ await client.persisted().catch(()=>{});
+ expect(client.localSaveFailed).toBe(true);
+ expect(drafts).toHaveLength(0);
+ await vi.advanceTimersByTimeAsync(4999);
+ expect(drafts).toHaveLength(0);
+ await vi.advanceTimersByTimeAsync(1);
+ expect(drafts).toHaveLength(1);
+ expect(drafts[0].answers).toEqual({q1:[1]});
  client.stop();
 });

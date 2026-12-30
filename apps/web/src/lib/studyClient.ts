@@ -76,7 +76,7 @@ export class StudyClient{
  subscribe(fn:()=>void){this.listeners.add(fn);return()=>{this.listeners.delete(fn);};}
  private emit(){if(!this.stopped)for(const fn of this.listeners)fn();}
  private check(){if(this.stopped)throw Error('Phiên làm bài đã đóng.');}
- private persist(){this.state.lastActiveAt=Date.now();const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.then(()=>{this.localSaveFailed=false;if(!this.stopped&&this.error===PERSIST_ERROR){this.error='';this.emit();}},()=>{this.localSaveFailed=true;this.error=PERSIST_ERROR;this.emit();});return this.writes;}
+ private persist(){this.state.lastActiveAt=Date.now();const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.then(()=>{this.localSaveFailed=false;if(!this.stopped&&this.error===PERSIST_ERROR){this.error='';this.emit();}},()=>{const switched=!this.localSaveFailed;this.localSaveFailed=true;this.error=PERSIST_ERROR;if(switched&&!this.stopped){for(const [topic,entry] of Object.entries(this.state.entries)){if(entry.seq>entry.ack&&!this.locked(topic)){clearTimeout(this.maximum.get(topic));this.maximum.delete(topic);this.schedule(topic);}}}this.emit();});return this.writes;}
  async persisted(){await this.writes;}
  setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
  async loadReview(attemptId:string):Promise<StudentReview>{this.check();const value=await this.transport('/api/student/attempts/'+encodeURIComponent(attemptId)+'/review','GET',{});this.check();return value;}
@@ -169,7 +169,13 @@ export class StudyClient{
  answer(topic:string,question:string,value:number[]){this.check();const entry=this.state.entries[topic];if(!entry||this.locked(topic))return;const next={...entry.answers,[question]:[...value]};if(same(next,entry.answers))return;entry.answers=next;entry.seq++;entry.updatedAt=Date.now();void this.persist();this.schedule(topic);this.emit();}
  flag(topic:string,question:string){const e=this.state.entries[topic];if(!e)return;e.flags=e.flags.includes(question)?e.flags.filter(id=>id!==question):[...e.flags,question];e.updatedAt=Date.now();void this.persist();this.emit();}
  locked(topic:string){const entry=this.state.entries[topic],job=entry&&this.state.jobs[entry.attempt.attemptId];return !!entry?.terminal||!!job&&job.state!=='rejected';}
- private schedule(topic:string){clearTimeout(this.debounce.get(topic));this.debounce.set(topic,setTimeout(()=>void this.syncDraft(topic),2000));if(!this.maximum.has(topic))this.maximum.set(topic,setTimeout(()=>void this.syncDraft(topic),8000));}
+ private schedule(topic:string){
+  const debounceMs=this.localSaveFailed?5000:45000;
+  const maxMs=this.localSaveFailed?15000:45000;
+  clearTimeout(this.debounce.get(topic));
+  this.debounce.set(topic,setTimeout(()=>void this.syncDraft(topic),debounceMs));
+  if(!this.maximum.has(topic))this.maximum.set(topic,setTimeout(()=>void this.syncDraft(topic),maxMs));
+ }
  pendingDraftsForKeepalive(){
   const drafts:{topic:string;attemptId:string;seq:number;answers:Record<string,unknown>}[]=[];
   for(const [topic,entry] of Object.entries(this.state.entries)){
