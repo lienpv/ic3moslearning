@@ -82,3 +82,23 @@ it('auto-selects both matching school and class for duplicate names and offers a
   vi.useRealTimers();
  }
 });
+
+it('displays completed reports with student name, task badges below the name, and prominent machine number',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path.includes('/reports'))return Response.json({
+   classes:[{
+    className:'4.10',
+    students:[{fullName:'Trần Kim Ngọc',machine:'25',tasks:[1,2],at:'2026-12-30T07:00:00Z'}]
+   }]
+  });
+  if(path.includes('/count'))return Response.json({count:0});
+  return Response.json({rows:[]});
+ }));
+ const {container}=render(<ResultsPage catalog={catalog}/>);
+ await screen.findByText('Lớp 4.10');
+ const studentBox=container.querySelector('.report-student')!;
+ expect(studentBox.querySelector('b')?.textContent).toBe('Trần Kim Ngọc');
+ const chips=Array.from(studentBox.querySelectorAll('.report-task-chip')).map(el=>el.textContent);
+ expect(chips).toEqual(['NV1','NV2']);
+ expect(container.querySelector('.report-machine')?.textContent).toBe('25');
+});
