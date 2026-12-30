@@ -130,3 +130,14 @@ it('prunes old sent jobs, finished entries, excess archives, and stale unused me
  expect(state.media?.['school/A|v-old|p1']).toBeUndefined();
  expect(state.media?.['school/A|v-dirty|p2']).toBeDefined();
 });
+
+it('clears the transient local-save error banner once a subsequent persist succeeds',async()=>{
+ const m=memory();let fail=true;const original=m.store.write;
+ m.store.write=async(k,v)=>{if(fail)throw Error('temporary');await original(k,v);};
+ const c=new StudyClient('school/A',m.store,async()=>structuredClone(attempt));
+ await c.init();await c.open('t1').catch(()=>{});
+ expect(c.error).toContain('Chưa lưu được bài trên máy');
+ fail=false;await c.open('t1');await c.persisted();
+ expect(c.error).toBe('');
+ c.stop();
+});

@@ -65,6 +65,7 @@ export function pruneStudyState(state:StudyState,now=Date.now()):{state:StudySta
  return {state,changed};
 }
 const same=(a:Record<string,unknown>,b:Record<string,unknown>)=>JSON.stringify(Object.entries(a).sort(([a],[b])=>a.localeCompare(b)))===JSON.stringify(Object.entries(b).sort(([a],[b])=>a.localeCompare(b)));
+const PERSIST_ERROR='Chưa lưu được bài trên máy. Em giữ cửa sổ này và thử lại.';
 export class StudyClient{
  private state:StudyState;private stopped=false;private release:(()=>void)|null=null;private writes:Promise<void>=Promise.resolve();private listeners=new Set<()=>void>();private mediaRequests=new Map<string,Promise<string>>();private mediaUrls=new Map<string,string>();
  private debounce=new Map<string,ReturnType<typeof setTimeout>>();private maximum=new Map<string,ReturnType<typeof setTimeout>>();private syncing=new Map<string,Promise<void>>();private flushing:Promise<void>|null=null;private starting=new Map<string,Promise<StudentAttempt>>();
@@ -75,7 +76,7 @@ export class StudyClient{
  subscribe(fn:()=>void){this.listeners.add(fn);return()=>{this.listeners.delete(fn);};}
  private emit(){if(!this.stopped)for(const fn of this.listeners)fn();}
  private check(){if(this.stopped)throw Error('Phiên làm bài đã đóng.');}
- private persist(){this.state.lastActiveAt=Date.now();const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.catch(()=>{this.error='Chưa lưu được bài trên máy. Em giữ cửa sổ này và thử lại.';this.emit();});return this.writes;}
+ private persist(){this.state.lastActiveAt=Date.now();const snapshot=this.view();this.writes=this.writes.catch(()=>{}).then(()=>this.store.write(this.owner,snapshot));this.writes.then(()=>{if(!this.stopped&&this.error===PERSIST_ERROR){this.error='';this.emit();}},()=>{this.error=PERSIST_ERROR;this.emit();});return this.writes;}
  async persisted(){await this.writes;}
  setMachine(machine:string){this.check();if(!/^\d{0,3}$/.test(machine))throw Error('Số máy chưa hợp lệ.');this.state.machine=machine;void this.persist();this.emit();}
  async loadReview(attemptId:string):Promise<StudentReview>{this.check();const value=await this.transport('/api/student/attempts/'+encodeURIComponent(attemptId)+'/review','GET',{});this.check();return value;}
