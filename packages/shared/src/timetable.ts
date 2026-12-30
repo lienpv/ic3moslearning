@@ -172,3 +172,192 @@ export function autoClassForSchools<T extends ScheduleClassCandidate>(
  return suggestClassForSchedule(versions,defaultTimes,bySchool,classes,now,{upcomingWindowMinutes:0})?.cls;
 }
 
+export interface ScheduleBlock{
+ classId:string;
+ className:string;
+ schoolId:string;
+ schoolLabel:string;
+ startIndex:number;
+ endIndex:number;
+ startSlot:SlotCode;
+ periodLabel:string;
+ startMinutes:number;
+ endMinutes:number;
+ timeRangeLabel:string;
+}
+
+export interface LiveScheduleStatus{
+ status:'current'|'upcoming'|'idle';
+ block:ScheduleBlock|null;
+ remainingSeconds:number;
+ countdownLabel:string;
+ clockLabel:string;
+}
+
+function formatPeriodClock(totalMinutes:number):string{
+ const h=Math.floor(totalMinutes/60),m=totalMinutes%60;
+ return `${String(h).padStart(2,'0')}h${String(m).padStart(2,'0')}`;
+}
+
+export function formatCountdownMMSS(totalSeconds:number):string{
+ const clamped=Math.max(0,Math.floor(totalSeconds));
+ const mins=Math.floor(clamped/60),secs=clamped%60;
+ return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+}
+
+function formatPeriodLabel(startIndex:number,endIndex:number):string{
+ const nums=Array.from({length:endIndex-startIndex+1},(_,k)=>startIndex+k+1);
+ return `TIẾT ${nums.join('+')}`;
+}
+
+function resolveTimesForClass(
+ cls:ScheduleClassCandidate|undefined,
+ defaultTimes:readonly string[],
+ bySchool:Record<string,readonly string[]>|undefined,
+ fallbackConfiguredTimes:readonly string[],
+ index:number
+):string{
+ if(!cls)return fallbackConfiguredTimes?.[index]||'';
+ const ownTimes=cls.schoolId&&hasConfiguredTimes(bySchool?.[cls.schoolId])?bySchool![cls.schoolId]:undefined;
+ const parentTimes=!ownTimes&&cls.parentSchoolId&&hasConfiguredTimes(bySchool?.[cls.parentSchoolId])?bySchool![cls.parentSchoolId]:undefined;
+ const schoolTimes=ownTimes??parentTimes??fallbackConfiguredTimes;
+ const candidateRaw=schoolTimes?.[index]||'';
+ return parsePeriodRange(candidateRaw)!==null?candidateRaw:(!ownTimes?(defaultTimes?.[index]||''):'');
+}
+
+export function buildDailyScheduleBlocks<T extends ScheduleClassCandidate>(
+ versions:readonly TimetableVersion[],
+ defaultTimes:readonly string[],
+ bySchool:Record<string,readonly string[]>|undefined,
+ classes:readonly T[],
+ now:Date
+):ScheduleBlock[]{
+ if(!versions.length)return [];
+ const schoolNow=new Date(now.getTime()+7*60*60*1000),day=schoolNow.toISOString().slice(0,10);
+ const version=versionFor(versions,day);
+ if(!version)return [];
+ const weekday=new Date(day+'T00:00:00Z').getUTCDay();
+ if(weekday<1||weekday>5)return [];
+ const minutes=schoolNow.getUTCHours()*60+schoolNow.getUTCMinutes();
+ const cells=version.cells[String(weekday) as '1'|'2'|'3'|'4'|'5']||[];
+ const fallbackConfiguredTimes=hasConfiguredTimes(defaultTimes)
+  ?defaultTimes
+  :(bySchool?Object.values(bySchool).find(hasConfiguredTimes):undefined)??defaultTimes;
+
+ const blocks:ScheduleBlock[]=[];
+ const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+
+ for(let index=0;index<SLOTS.length;index++){
+  const cell=(cells[index]||'').trim();
+  if(!cell)continue;
+  const candidates=matchClassesByName(classes,cell);
+  let chosen:T|undefined;
+  let chosenRange:{start:number;end:number}|null=null;
+
+  if(candidates.length){
+   const parsed=candidates.map(cls=>({
+    cls,
+    range:parsePeriodRange(resolveTimesForClass(cls,defaultTimes,bySchool,fallbackConfiguredTimes,index))
+   })).filter((item):item is {cls:T;range:{start:number;end:number}}=>item.range!==null);
+   if(!parsed.length)continue;
+   const active=parsed.find(item=>minutes>=item.range.start&&minutes<item.range.end);
+   const upcoming=parsed
+    .filter(item=>item.range.start>minutes)
+    .sort((a,b)=>a.range.start-b.range.start)[0];
+   const best=active??upcoming??parsed[0];
+   chosen=best.cls;
+   chosenRange=best.range;
+  }else{
+   chosenRange=parsePeriodRange(resolveTimesForClass(undefined,defaultTimes,bySchool,fallbackConfiguredTimes,index));
+   if(!chosenRange)continue;
+  }
+
+  const classId=chosen?.id||'';
+  const className=chosen?.name||cell;
+  const schoolId=chosen?.schoolId||'';
+  const schoolLabel=chosen?(chosen.schoolLabel||chosen.schoolName||''):'';
+  const prev=blocks.at(-1);
+  const sameSession=prev&&SLOTS[index][0]===SLOTS[prev.endIndex][0];
+  const sameClass=prev&&(classId&&prev.classId?classId===prev.classId:norm(className)===norm(prev.className));
+  if(prev&&prev.endIndex+1===index&&sameSession&&sameClass&&chosenRange.start>=prev.endMinutes){
+   prev.endIndex=index;
+   prev.endMinutes=chosenRange.end;
+   prev.periodLabel=formatPeriodLabel(prev.startIndex,prev.endIndex);
+   prev.timeRangeLabel=`${formatPeriodClock(prev.startMinutes)} – ${formatPeriodClock(prev.endMinutes)}`;
+   continue;
+  }
+
+  blocks.push({
+   classId,
+   className,
+   schoolId,
+   schoolLabel,
+   startIndex:index,
+   endIndex:index,
+   startSlot:SLOTS[index],
+   periodLabel:formatPeriodLabel(index,index),
+   startMinutes:chosenRange.start,
+   endMinutes:chosenRange.end,
+   timeRangeLabel:`${formatPeriodClock(chosenRange.start)} – ${formatPeriodClock(chosenRange.end)}`
+  });
+ }
+
+ return blocks;
+}
+
+export function liveScheduleStatus<T extends ScheduleClassCandidate>(
+ versions:readonly TimetableVersion[],
+ defaultTimes:readonly string[],
+ bySchool:Record<string,readonly string[]>|undefined,
+ classes:readonly T[],
+ now:Date,
+ options?:{upcomingWindowMinutes?:number}
+):LiveScheduleStatus{
+ const schoolNow=new Date(now.getTime()+7*60*60*1000);
+ const hh=schoolNow.getUTCHours(),mm=schoolNow.getUTCMinutes(),ss=schoolNow.getUTCSeconds();
+ const clockLabel=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+ const nowSeconds=hh*3600+mm*60+ss;
+ const blocks=buildDailyScheduleBlocks(versions,defaultTimes,bySchool,classes,now);
+
+ for(const block of blocks){
+  const startSec=block.startMinutes*60,endSec=block.endMinutes*60;
+  if(nowSeconds>=startSec&&nowSeconds<endSec){
+   const remainingSeconds=endSec-nowSeconds;
+   return {
+    status:'current',
+    block,
+    remainingSeconds,
+    countdownLabel:formatCountdownMMSS(remainingSeconds),
+    clockLabel
+   };
+  }
+ }
+
+ const upcomingWindow=options?.upcomingWindowMinutes??45;
+ if(upcomingWindow>0){
+  let best:ScheduleBlock|null=null;
+  let bestDiff=Infinity;
+  for(const block of blocks){
+   const startSec=block.startMinutes*60;
+   if(startSec>nowSeconds){
+    const diff=startSec-nowSeconds;
+    if(diff<=upcomingWindow*60&&diff<bestDiff){
+     best=block;
+     bestDiff=diff;
+    }
+   }
+  }
+  if(best){
+   return {
+    status:'upcoming',
+    block:best,
+    remainingSeconds:bestDiff,
+    countdownLabel:formatCountdownMMSS(bestDiff),
+    clockLabel
+   };
+  }
+ }
+
+ return {status:'idle',block:null,remainingSeconds:0,countdownLabel:'',clockLabel};
+}
+

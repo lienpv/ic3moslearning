@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {apiFetch} from './api';
 import {useTeacherCache} from './teacherCache';
-import {autoClassFor,suggestClassForSchedule,type AutoClassSuggestion,type TimetableVersion} from '../../../../packages/shared/src/timetable';
+import {autoClassFor,liveScheduleStatus,suggestClassForSchedule,type AutoClassSuggestion,type LiveScheduleStatus,type TimetableVersion} from '../../../../packages/shared/src/timetable';
 import {buildSchoolTree,type SchoolRecord,type TeacherClass} from '../../../../packages/shared/src/teacherCatalog';
 
 interface TimetableResponse{versions:TimetableVersion[]}
@@ -91,6 +91,30 @@ export function useAutoSuggestion(
   if(!schedule||!classes?.length)return null;
   return suggestClassForSchedule(schedule.versions,schedule.times,schedule.bySchool,classes,new Date(),{upcomingWindowMinutes});
  },[schedule,classes,upcomingWindowMinutes,tick]);
+}
+
+export function useLiveSchedule(
+ classes?:readonly TeacherClass[],
+ options?:{upcomingWindowMinutes?:number;enabled?:boolean}
+):LiveScheduleStatus{
+ const enabled=options?.enabled??true;
+ const upcomingWindowMinutes=options?.upcomingWindowMinutes??45;
+ const {schedule}=useScheduleSnapshot(undefined,enabled);
+ const [nowMs,setNowMs]=useState(()=>Date.now());
+
+ useEffect(()=>{
+  const timer=window.setInterval(()=>setNowMs(Date.now()),1000);
+  return()=>window.clearInterval(timer);
+ },[]);
+
+ return useMemo(()=>liveScheduleStatus(
+  schedule?.versions??[],
+  schedule?.times??[],
+  schedule?.bySchool,
+  classes??[],
+  new Date(nowMs),
+  {upcomingWindowMinutes}
+ ),[schedule,classes,nowMs,upcomingWindowMinutes]);
 }
 
 export function useAutoClass(onError?:(message:string|null)=>void,classes?:readonly TeacherClass[]):string|null{
