@@ -226,3 +226,30 @@ it('sorts students in attendance table by Vietnamese given name',async()=>{
  const names=Array.from(container.querySelectorAll('tbody th.attendance-grid-name')).map(el=>el.textContent?.trim());
  expect(names).toEqual(['Nguyễn Văn An','Lê Thị Bình','Trần Minh Dũng']);
 });
+
+it('auto-selects upcoming class 4.10 and pre-fills C1 even when bySchool has empty period times',async()=>{
+ vi.useFakeTimers({shouldAdvanceTime:true});
+ vi.setSystemTime(new Date('2026-12-30T06:55:00Z')); // Wednesday 13:55 UTC+7 (20 min before C1 14h15)
+ try{
+  const multiClasses=[
+   {id:'c-42',name:'4.2',grade:4,note:'',locked:true,students:1,schoolId:'school-b',schoolName:'Trường B'},
+   {id:'c-410',name:'4.10',grade:4,note:'',locked:true,students:1,schoolId:'school-b',schoolName:'Trường B'},
+  ];
+  vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
+   const path=String(input);
+   if(path.includes('/attendance'))return Response.json({locked:true,students:[],sessions:[]});
+   if(path==='/api/teacher/timetable')return Response.json({versions:[{name:'HK1',from:'2026-09-01',cells:{'1':[],'2':[],'3':['','','','','','4.10','',''],'4':[],'5':[]}}]});
+   if(path==='/api/teacher/period-times')return Response.json({
+    times:['07h30-08h05','08h10-08h45','08h55-09h30','09h35-10h10','10h15-10h50','14h15-14h50','14h55-15h30','15h45-16h20'],
+    bySchool:{'school-b':['','','','','','','','']}
+   });
+   return new Response(null,{status:204});
+  }));
+  render(<AttendancePage classes={multiClasses}/>);
+  await waitFor(()=>expect((screen.getByRole('combobox',{name:'Lớp điểm danh'}) as HTMLSelectElement).value).toBe('c-410'));
+  await waitFor(()=>expect((screen.getByLabelText('Tiết bắt đầu') as HTMLSelectElement).value).toBe('C1'));
+  expect(screen.getByText('Theo TKB')).toBeTruthy();
+ }finally{
+  vi.useRealTimers();
+ }
+});

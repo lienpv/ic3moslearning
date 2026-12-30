@@ -57,20 +57,23 @@ export default function AttendancePage({classes,schools,onAddStudent,revision=0,
    setDraft(newAttendanceDraft(cached?.data??null,draftRef.current.day,preferredPeriods()));setDirty(false);setMessage('');setUncertain(false);request.current=null;
   }
   void load().then(value=>{if(!value)return;setDraft(current=>{
-   if(!sameClass)return newAttendanceDraft(value,current.day,preferredPeriods());
+   if(!sameClass){
+    const next=newAttendanceDraft(value,current.day,preferredPeriods());
+    return !next.slot&&current.slot&&next.n===0&&next.day===todayVN()?{...next,slot:current.slot}:next;
+   }
    const present={...current.present};for(const student of value.students)if(!(student.id in present))present[student.id]=isActive(student.periods,current.makeUpFor||current.day);
    return {...current,present};
   });});
   return()=>{generation.current++;};
  },[classId,revision,load,preferredPeriods,cache]);
  useEffect(()=>{
-  if(!disabled&&!dirty&&!manualClass.current&&suggestion){
+  if(!frozen&&!dirty&&!manualClass.current&&suggestion){
    if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId)){
     setSchoolFilter(suggestion.schoolId);
    }
    setClassId(suggestion.classId);
   }
- },[suggestion,disabled,dirty,showSchoolFilter,schoolOptions]);
+ },[suggestion,frozen,dirty,showSchoolFilter,schoolOptions]);
  useEffect(()=>{
   if(!dirty&&draft.n===0&&!draft.slot&&draft.day===todayVN()&&suggestion&&classId===suggestion.classId){
    setDraft(current=>current.n===0&&!current.slot&&current.day===todayVN()?{...current,slot:suggestion.slot}:current);

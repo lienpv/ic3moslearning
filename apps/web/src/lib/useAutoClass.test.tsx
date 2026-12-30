@@ -84,3 +84,41 @@ it('does not fetch schedule when useAutoSuggestion is disabled',async()=>{
  expect(screen.getByTestId('disabled').textContent).toBe('none');
  expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it('falls back past empty bySchool arrays, matches prefixed/noted class names, and picks upcoming classes within 45 minutes',()=>{
+ const versions=[{
+  name:'HK1',
+  from:'2026-09-01',
+  cells:{
+   '1':[],
+   '2':[],
+   '3':['','','','','','Lớp 4.10 (P1)','',''],
+   '4':[],
+   '5':[]
+  }
+ }];
+ const defaultTimes=['07h30-08h05','08h10-08h45','08h55-09h30','09h35-10h10','10h15-10h50','14h15-14h50','14h55-15h30','15h45-16h20'];
+ // Matches exact SQL output when school-b has no custom school_period_times row: 8 empty strings!
+ const bySchool={
+  'school-a':defaultTimes,
+  'school-b':['','','','','','','','']
+ };
+ const classes=[
+  {id:'c-41',name:'4.1',schoolId:'school-b',schoolName:'Trường B'},
+  {id:'c-410',name:'4.10',schoolId:'school-b',schoolName:'Trường B'}
+ ];
+ // Wednesday 2026-12-30 13:55 UTC+7 (06:55 UTC) -> 20 minutes before C1 (14h15)
+ const suggestion=suggestClassForSchedule(versions,defaultTimes,bySchool,classes,new Date('2026-12-30T06:55:00Z'));
+ expect(suggestion).toMatchObject({
+  classId:'c-410',
+  className:'4.10',
+  schoolId:'school-b',
+  slot:'C1',
+  status:'upcoming',
+  minutesUntilStart:20
+ });
+
+ // Also falls back when defaultTimes itself is empty but another school has configured times
+ const fromOtherSchool=suggestClassForSchedule(versions,['','','','','','','',''],bySchool,classes,new Date('2026-12-30T06:55:00Z'));
+ expect(fromOtherSchool).toMatchObject({classId:'c-410',slot:'C1',status:'upcoming',minutesUntilStart:20});
+});

@@ -49,21 +49,39 @@ export function autoClassFor(versions:readonly TimetableVersion[],times:readonly
 }
 
 export function parsePeriodRange(value:string):{start:number;end:number}|null{
- const m=/^\s*(\d{1,2})[h:](\d{2})\s*[-–]\s*(\d{1,2})[h:](\d{2})\s*$/.exec(value);if(!m)return null;
+ const m=/^\s*(\d{1,2})[h:](\d{2})\s*[-–—]\s*(\d{1,2})[h:](\d{2})\s*$/.exec(value);if(!m)return null;
  const [h1,m1,h2,m2]=m.slice(1).map(Number);if(h1>23||h2>23||m1>59||m2>59)return null;
  const start=h1*60+m1,end=h2*60+m2;return start<end?{start,end}:null;
+}
+
+function hasConfiguredTimes(times?:readonly string[]):boolean{
+ return !!times&&times.some(value=>parsePeriodRange(value)!==null);
 }
 
 export function matchClassesByName<T extends{name:string;schoolId?:string;schoolLabel?:string;schoolName?:string}>(classes:readonly T[],className:string|null|undefined,schoolId?:string):T[]{
  if(!className)return [];
  const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+ const stripPrefix=(s:string)=>s.replace(/^(?:lớp|lop)\s+/u,'').trim();
+ const stripNote=(s:string)=>s.replace(/\s*\([^)]*\)\s*$/u,'').trim();
  const key=norm(className);
  if(!key)return [];
+ const stripped=stripPrefix(key);
+ const bare=stripNote(stripped);
  const matches=classes.filter(c=>{
-  if(norm(c.name)===key)return true;
-  const label=c.schoolLabel||c.schoolName;
-  if(!label)return false;
-  return norm(`${c.name} — ${label}`)===key||norm(`${c.name} - ${label}`)===key;
+  const nameKey=norm(c.name);
+  if(nameKey===key||nameKey===stripped||nameKey===bare)return true;
+  const labels=Array.from(new Set([c.schoolLabel,c.schoolName].filter((v):v is string=>!!v&&!!v.trim())));
+  for(const label of labels){
+   for(const candidate of [
+    norm(`${c.name} — ${label}`),
+    norm(`${c.name} - ${label}`),
+    norm(`${c.name} – ${label}`),
+    norm(`${c.name} (${label})`)
+   ]){
+    if(candidate===key||candidate===stripped)return true;
+   }
+  }
+  return false;
  });
  if(schoolId){
   const inSchool=matches.filter(c=>c.schoolId===schoolId);
@@ -92,7 +110,10 @@ export function suggestClassForSchedule<T extends ScheduleClassCandidate>(
  if(weekday<1||weekday>5)return null;
  const minutes=schoolNow.getUTCHours()*60+schoolNow.getUTCMinutes();
  const cells=version.cells[String(weekday) as '1'|'2'|'3'|'4'|'5']||[];
- const upcomingWindow=options?.upcomingWindowMinutes??15;
+ const upcomingWindow=options?.upcomingWindowMinutes??45;
+ const fallbackConfiguredTimes=hasConfiguredTimes(defaultTimes)
+  ?defaultTimes
+  :(bySchool?Object.values(bySchool).find(hasConfiguredTimes):undefined)??defaultTimes;
  let bestUpcoming:AutoClassSuggestion<T>|null=null;
 
  for(let index=0;index<SLOTS.length;index++){
@@ -100,8 +121,11 @@ export function suggestClassForSchedule<T extends ScheduleClassCandidate>(
   if(!cell)continue;
   const candidates=matchClassesByName(classes,cell);
   for(const cls of candidates){
-   const times=(cls.schoolId&&bySchool?.[cls.schoolId])||(cls.parentSchoolId&&bySchool?.[cls.parentSchoolId])||defaultTimes;
-   const rawTime=times?.[index]||'';
+   const ownTimes=cls.schoolId&&hasConfiguredTimes(bySchool?.[cls.schoolId])?bySchool![cls.schoolId]:undefined;
+   const parentTimes=!ownTimes&&cls.parentSchoolId&&hasConfiguredTimes(bySchool?.[cls.parentSchoolId])?bySchool![cls.parentSchoolId]:undefined;
+   const schoolTimes=ownTimes??parentTimes??fallbackConfiguredTimes;
+   const candidateRaw=schoolTimes?.[index]||'';
+   const rawTime=parsePeriodRange(candidateRaw)!==null?candidateRaw:(!ownTimes?(defaultTimes?.[index]||''):'');
    const range=parsePeriodRange(rawTime);
    if(!range)continue;
    if(minutes>=range.start&&minutes<range.end){

@@ -84,7 +84,7 @@ export function useAutoSuggestion(
  options?:{upcomingWindowMinutes?:number;enabled?:boolean}
 ):AutoClassSuggestion<TeacherClass>|null{
  const enabled=options?.enabled??true;
- const upcomingWindowMinutes=options?.upcomingWindowMinutes??15;
+ const upcomingWindowMinutes=options?.upcomingWindowMinutes??45;
  const {schedule,tick}=useScheduleSnapshot(onError,enabled);
 
  return useMemo(()=>{
@@ -97,12 +97,12 @@ export function useAutoClass(onError?:(message:string|null)=>void,classes?:reado
  const {schedule,tick}=useScheduleSnapshot(onError,true);
 
  return useMemo(()=>{
-  if(!schedule||!schedule.versions.length||!schedule.times.length)return null;
+  if(!schedule||!schedule.versions.length)return null;
   const now=new Date();
   if(classes?.length){
    const suggested=suggestClassForSchedule(schedule.versions,schedule.times,schedule.bySchool,classes,now,{upcomingWindowMinutes:0});
    return suggested?suggested.className:autoClassFor(schedule.versions,schedule.times,now);
   }
-  return autoClassFor(schedule.versions,schedule.times,now);
+  return schedule.times.length?autoClassFor(schedule.versions,schedule.times,now):null;
  },[schedule,classes,tick]);
 }
