@@ -311,16 +311,20 @@ export default function PermissionsPage({
                       )}
                     </td>
                     <td>
-                      <div className="users-school-chips">
-                        {account.schoolIds.map(sid => {
-                          const s = schoolById.get(sid);
-                          return (
-                            <span key={sid} className="users-school-chip">
-                              {s ? formatSchoolLabel(s) : sid}
-                            </span>
-                          );
-                        })}
-                      </div>
+                      {account.role === 'admin' ? (
+                        <span className="users-perm-all">Toàn hệ thống</span>
+                      ) : (
+                        <div className="users-school-chips">
+                          {account.schoolIds.map(sid => {
+                            const s = schoolById.get(sid);
+                            return (
+                              <span key={sid} className="users-school-chip">
+                                {s ? formatSchoolLabel(s) : sid}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <span
@@ -405,23 +409,29 @@ export default function PermissionsPage({
             </fieldset>
             <fieldset className="users-school-fieldset">
               <legend>Phạm vi trường / cơ sở</legend>
-              {schoolTree.map(s => (
-                <label
-                  key={s.id}
-                  className={s.isBranch ? 'users-school-option is-branch' : 'users-school-option'}
-                >
-                  <input
-                    type="checkbox"
-                    checked={schoolIds.includes(s.id)}
-                    disabled={busy}
-                    onChange={() => toggleSchool(s.id)}
-                  />
-                  <span>
-                    {s.isBranch ? `└ ${s.name}` : s.name}
-                    {s.code ? ` (${s.code})` : ''}
-                  </span>
-                </label>
-              ))}
+              {role === 'admin' ? (
+                <p className="roster-hint">
+                  Tài khoản Admin quản trị toàn hệ thống, không giới hạn theo trường/cơ sở.
+                </p>
+              ) : (
+                schoolTree.map(s => (
+                  <label
+                    key={s.id}
+                    className={s.isBranch ? 'users-school-option is-branch' : 'users-school-option'}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={schoolIds.includes(s.id)}
+                      disabled={busy}
+                      onChange={() => toggleSchool(s.id)}
+                    />
+                    <span>
+                      {s.isBranch ? `└ ${s.name}` : s.name}
+                      {s.code ? ` (${s.code})` : ''}
+                    </span>
+                  </label>
+                ))
+              )}
             </fieldset>
             {formError && (
               <p role="alert" className="form-error">

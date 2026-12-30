@@ -57,6 +57,20 @@ const usersFixture = {
   currentUserId: 'u1',
   users: [
     {
+      id: 'u1',
+      username: 'admin',
+      displayName: 'Quản trị',
+      phone: '',
+      note: '',
+      role: 'admin' as const,
+      active: true,
+      mustChangePassword: false,
+      schoolId: 's1',
+      schoolIds: ['s1'],
+      classes: 0,
+      hasHistory: true,
+    },
+    {
       id: 'u2',
       username: 'gv.lan',
       displayName: 'Cô Lan',
@@ -108,6 +122,8 @@ it('allows creating a teacher without role selector and displays temporary passw
 
   render(<TeachersPage user={adminUser} />);
   await screen.findByText('Cô Lan');
+  expect(screen.queryByText('@admin')).toBeNull();
+  expect(screen.queryByText('Quản trị')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Thêm giáo viên' }));
   const dialog = screen.getByRole('dialog');

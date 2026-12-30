@@ -51,6 +51,7 @@ it('lets admin choose school and teacher when creating a class',async()=>{
  const schools=[{id:'s1',parentId:null,name:'TH A',code:'A',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:0,students:0,createdAt:'2026-12-01T00:00:00Z'},{id:'s2',parentId:'s1',parentName:'TH A',name:'CS 2',code:'A2',address:'',phone:'',note:'',aiEnabled:false,examEnabled:false,teachers:1,classes:0,students:0,createdAt:'2026-12-01T00:00:00Z'}];
  const teachers=[{id:'u1',username:'admin',displayName:'Admin',role:'admin' as const,active:true,mustChangePassword:false,schoolId:'s1',schoolIds:['s1'],classes:0,hasHistory:false},{id:'u2',username:'gv.lan',displayName:'Cô Lan',role:'teacher' as const,active:true,mustChangePassword:false,schoolId:'s2',schoolIds:['s2'],classes:0,hasHistory:false}];
  render(<RosterDialog action={{kind:'class.create'}} classes={[]} schools={schools} defaultSchoolId="s1" teachers={teachers} currentUserId="u1" isAdmin onClose={vi.fn()} onSaved={vi.fn()}/>);
+ expect(screen.queryByRole('option',{name:/@admin/})).toBeNull();
  fireEvent.change(screen.getByLabelText('Trường / Cơ sở'),{target:{value:'s2'}});
  fireEvent.change(screen.getByLabelText('Giáo viên phụ trách'),{target:{value:'u2'}});
  fireEvent.change(screen.getByLabelText('Tên lớp'),{target:{value:'4.1'}});

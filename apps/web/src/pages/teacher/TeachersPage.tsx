@@ -107,6 +107,7 @@ export default function TeachersPage({
     const list = data?.users || [];
     const needle = query.trim().toLocaleLowerCase('vi');
     return list.filter(item => {
+      if (item.role === 'admin') return false;
       if (effectiveSchoolFilter && !item.schoolIds.includes(effectiveSchoolFilter)) return false;
       if (statusFilter === 'active' && !item.active) return false;
       if (statusFilter === 'locked' && item.active) return false;
@@ -388,6 +389,9 @@ export default function TeachersPage({
                       <div className="users-name-cell">
                         <b>{account.displayName}</b>
                         {isSelf && <span className="users-badge is-self">Bạn</span>}
+                        {account.role === 'manager' && (
+                          <span className="users-badge is-role-manager">Manager</span>
+                        )}
                         {account.mustChangePassword && (
                           <span className="users-badge is-warn">Chờ đổi MK</span>
                         )}

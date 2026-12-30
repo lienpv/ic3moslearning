@@ -104,6 +104,10 @@ it('auto-fills manager defaults and saves granular permissions', async () => {
   );
   await screen.findByText('Cô Lan');
 
+  const adminRow = screen.getByText('Quản trị').closest('tr')!;
+  expect(within(adminRow).getByText('Toàn quyền hệ thống')).toBeTruthy();
+  expect(within(adminRow).getByText('Toàn hệ thống')).toBeTruthy();
+
   const row = screen.getByText('Cô Lan').closest('tr')!;
   fireEvent.click(within(row).getByRole('button', { name: 'Phân quyền' }));
   const dialog = screen.getByRole('dialog');
