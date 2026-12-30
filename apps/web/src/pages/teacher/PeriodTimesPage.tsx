@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {apiFetch} from '../../lib/api';
 import {useTeacherCache} from '../../lib/teacherCache';
-import {formatSuggestionHint,useAutoSuggestion} from '../../lib/useAutoClass';
+import {useAutoSuggestion} from '../../lib/useAutoClass';
 import {readTeacherPref,writeTeacherPref} from '../../lib/teacherPrefs';
 import {SLOTS} from '../../../../../packages/shared/src/roster';
 import {buildSchoolTree,type SchoolRecord,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
@@ -27,7 +27,6 @@ export default function PeriodTimesPage({schools=[],classes,storageKey}:{schools
   if(assignableSchools.some(s=>s.id===suggestion.schoolId))setSchoolId(suggestion.schoolId);
  },[assignableSchools,suggestion]);
  const effectiveSchoolId=assignableSchools.length<=1?(assignableSchools[0]?.id||''):(schoolId&&assignableSchools.some(s=>s.id===schoolId)?schoolId:assignableSchools[0]?.id||'');
- const isAutoSchool=assignableSchools.length>1&&!manualSchool.current&&!!suggestion?.schoolId&&suggestion.schoolId===effectiveSchoolId;
  const [times,setTimes]=useState<string[]>(Array(8).fill('')),[error,setError]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
 
  useEffect(()=>{
@@ -59,7 +58,7 @@ export default function PeriodTimesPage({schools=[],classes,storageKey}:{schools
  return <section className="regular-page regular-period-times">
   {assignableSchools.length>1&&<div className="settings-toolbar">
    <label className="settings-scope-field">
-    <span>Trường / Cơ sở{isAutoSchool&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span>
+    <span>Trường / Cơ sở</span>
     <select aria-label="Trường / Cơ sở khung giờ học" value={effectiveSchoolId} disabled={saving||loading} onChange={e=>{const next=e.target.value;manualSchool.current=true;setSchoolId(next);writeTeacherPref(storageKey,'periodTimes.schoolId',next);}}>
      {schoolTree.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}
     </select>

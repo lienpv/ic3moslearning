@@ -173,11 +173,11 @@ it('auto-selects the class scheduled right now from timetable and lets teacher o
   }));
   render(<AssignmentsPage catalog={multiGradeCatalog}/>);
   await waitFor(()=>expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c5a'));
-  expect(screen.getByText('Theo TKB')).toBeTruthy();
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
 
   fireEvent.change(screen.getByLabelText('Lọc theo lớp giao bài'),{target:{value:'c4b'}});
   expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c4b');
-  expect(screen.queryByText('Theo TKB')).toBeNull();
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
  }finally{
   vi.useRealTimers();
  }
@@ -341,7 +341,7 @@ it('auto-selects an upcoming class and matching school within 15 minutes before 
    expect((screen.getByLabelText('Lọc theo trường giao bài') as HTMLSelectElement).value).toBe('s2');
    expect((screen.getByLabelText('Lọc theo lớp giao bài') as HTMLSelectElement).value).toBe('c-s2');
   });
-  expect(screen.getAllByText('Theo TKB').length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
  }finally{
   vi.useRealTimers();
  }

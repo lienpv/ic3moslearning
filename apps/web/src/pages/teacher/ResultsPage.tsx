@@ -4,7 +4,7 @@ import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
-import {deriveSchoolFilterOptions,formatSuggestionHint,useAutoSuggestion} from '../../lib/useAutoClass';
+import {deriveSchoolFilterOptions,useAutoSuggestion} from '../../lib/useAutoClass';
 import {compareClassNames,compareStudentNames,sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
 import {formatClassOptionLabel,type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
@@ -34,8 +34,6 @@ export default function ResultsPage({catalog,schools,storageKey}:{catalog:Teache
  const [sort,setSort]=useState<{key:'fullName'|'className'|'machine';asc:boolean}>({key:'fullName',asc:true});
  const mounted=useRef(true),rowsVersion=useRef(0),reportsVersion=useRef(0),countVersion=useRef(0),manualClass=useRef(false);
  const suggestion=useAutoSuggestion(catalog.classes,undefined,{enabled:catalog.classes.length>0});
- const isAutoSelected=!manualClass.current&&!!suggestion&&suggestion.classId===classId;
- const isAutoSchool=showSchoolFilter&&!manualClass.current&&!!suggestion?.schoolId&&suggestion.schoolId===effectiveSchoolFilter;
  useEffect(()=>{
   if(!manualClass.current&&!deleting&&!confirmDelete&&suggestion){
    if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);
@@ -68,10 +66,9 @@ export default function ResultsPage({catalog,schools,storageKey}:{catalog:Teache
  return <div className="results-page">
   <div className="results-filters">
    <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-   {showSchoolFilter&&<label className="results-field"><span>Trường / Cơ sở{isAutoSchool&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span><select disabled={deleting} aria-label="Trường kết quả" value={effectiveSchoolFilter} onChange={e=>{const next=e.target.value;manualClass.current=true;setSchoolFilter(next);writeTeacherPref(storageKey,'results.schoolId',next);const nextClasses=!next?sortClasses(catalog.classes):sortClasses(catalog.classes.filter(c=>c.schoolId===next||c.parentSchoolId===next));const nextClassId=nextClasses.some(c=>c.id===classId)?classId:(nextClasses[0]?.id||'');setClassId(nextClassId);writeTeacherPref(storageKey,'results.classId',nextClassId);}}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
-   <label className="results-field"><span>Lớp{isAutoSelected&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
+   {showSchoolFilter&&<label className="results-field"><span>Trường / Cơ sở</span><select disabled={deleting} aria-label="Trường kết quả" value={effectiveSchoolFilter} onChange={e=>{const next=e.target.value;manualClass.current=true;setSchoolFilter(next);writeTeacherPref(storageKey,'results.schoolId',next);const nextClasses=!next?sortClasses(catalog.classes):sortClasses(catalog.classes.filter(c=>c.schoolId===next||c.parentSchoolId===next));const nextClassId=nextClasses.some(c=>c.id===classId)?classId:(nextClasses[0]?.id||'');setClassId(nextClassId);writeTeacherPref(storageKey,'results.classId',nextClassId);}}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
+   <label className="results-field"><span>Lớp</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
    <label className="results-field"><span>Nhiệm vụ</span><select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select></label>
-   {suggestion&&classId!==suggestion.classId&&<button type="button" className="auto-class-jump" disabled={deleting} title={formatSuggestionHint(suggestion)} onClick={()=>{manualClass.current=false;if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);setClassId(suggestion.classId);}}>Theo TKB: {suggestion.className} · {suggestion.slot}</button>}
    <label className="results-field results-search-field"><span>Tìm học sinh</span><span className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Nhập tên học sinh…" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>
   </div>
   <ExamViolations day={day} classId={classId||undefined}/>

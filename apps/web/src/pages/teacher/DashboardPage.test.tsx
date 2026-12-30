@@ -16,7 +16,7 @@ it('auto-selects the currently scheduled class on DashboardPage',async()=>{
   const {waitFor}=await import('@testing-library/react');
   render(<DashboardPage catalog={catalog}/>);
   await waitFor(()=>expect((screen.getByLabelText('Lớp dashboard') as HTMLSelectElement).value).toBe('b'));
-  expect(screen.getByText('Theo TKB')).toBeTruthy();
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
  }finally{
   vi.useRealTimers();
  }

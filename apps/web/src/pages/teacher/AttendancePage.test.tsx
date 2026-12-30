@@ -248,7 +248,7 @@ it('auto-selects upcoming class 4.10 and pre-fills C1 even when bySchool has emp
   render(<AttendancePage classes={multiClasses}/>);
   await waitFor(()=>expect((screen.getByRole('combobox',{name:'Lớp điểm danh'}) as HTMLSelectElement).value).toBe('c-410'));
   await waitFor(()=>expect((screen.getByLabelText('Tiết bắt đầu') as HTMLSelectElement).value).toBe('C1'));
-  expect(screen.getByText('Theo TKB')).toBeTruthy();
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
  }finally{
   vi.useRealTimers();
  }

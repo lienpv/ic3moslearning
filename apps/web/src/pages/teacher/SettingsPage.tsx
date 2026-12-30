@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {apiFetch} from '../../lib/api';
-import {formatSuggestionHint, useAutoSuggestion} from '../../lib/useAutoClass';
+import {useAutoSuggestion} from '../../lib/useAutoClass';
 import {readTeacherPref, writeTeacherPref} from '../../lib/teacherPrefs';
 import {buildSchoolTree, type SchoolRecord, type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import ExamSettings from './ExamSettings';
@@ -36,7 +36,6 @@ export default function SettingsPage({fields, schools = [], classes, storageKey}
  const effectiveSchoolId = assignableSchools.length <= 1
   ? (assignableSchools[0]?.id || '')
   : (schoolId && assignableSchools.some(s => s.id === schoolId) ? schoolId : assignableSchools[0]?.id || '');
- const isAutoSchool = assignableSchools.length > 1 && !manualSchool.current && !!suggestion?.schoolId && suggestion.schoolId === effectiveSchoolId;
 
  const [config, setConfig] = useState<Configuration | null>(null);
  const [scope, setScope] = useState('');
@@ -86,7 +85,7 @@ export default function SettingsPage({fields, schools = [], classes, storageKey}
    <div className="settings-toolbar">
     {assignableSchools.length > 1 && (
      <label className="settings-scope-field">
-      <span>Trường / Cơ sở{isAutoSchool && suggestion && <span className={'auto-class-badge' + (suggestion.status === 'upcoming' ? ' is-upcoming' : '')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}</span>
+      <span>Trường / Cơ sở</span>
       <select aria-label="Trường / Cơ sở cấu hình" value={effectiveSchoolId} disabled={busy || loading} onChange={e => {
        const next = e.target.value;
        manualSchool.current = true;

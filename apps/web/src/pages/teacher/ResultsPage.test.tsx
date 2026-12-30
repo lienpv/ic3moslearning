@@ -38,7 +38,7 @@ it('auto-selects the class scheduled right now from timetable on ResultsPage',as
   const {waitFor}=await import('@testing-library/react');
   render(<ResultsPage catalog={catalog}/>);
   await waitFor(()=>expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b'));
-  expect(screen.getByText('Theo TKB')).toBeTruthy();
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
  }finally{
   vi.useRealTimers();
  }
@@ -76,8 +76,8 @@ it('auto-selects both matching school and class for duplicate names and offers a
    expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b1');
   });
   fireEvent.change(screen.getByLabelText('Lớp kết quả'),{target:{value:'b2'}});
-  fireEvent.click(await screen.findByRole('button',{name:'Theo TKB: 4.1 · S1'}));
-  await waitFor(()=>expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b1'));
+  expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b2');
+  expect(screen.queryByText(/Theo TKB/)).toBeNull();
  }finally{
   vi.useRealTimers();
  }

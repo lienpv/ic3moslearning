@@ -6,7 +6,7 @@ import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 import {sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
 import {formatClassOptionLabel,loginModeLabel,resolveLoginMode,type SchoolRecord,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
-import {deriveSchoolFilterOptions,formatSuggestionHint,useAutoSuggestion} from '../../lib/useAutoClass';
+import {deriveSchoolFilterOptions,useAutoSuggestion} from '../../lib/useAutoClass';
 import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
 import {Button} from '../../components/ui/button';
 import {attendanceCell,attendanceCounts,compareSessions,displayDay,displayTime,draftCell,editAttendanceDraft,newAttendanceDraft,previousDay,todayVN,type AttendanceData,type AttendanceDraft,type AttendanceSession,type AttendanceStudent} from './attendanceModel';
@@ -40,8 +40,6 @@ export default function AttendancePage({classes,schools,onAddStudent,revision=0,
  draftRef.current=draft;
  const onAutoError=useCallback((value:string|null)=>setAutoError(value||''),[]);
  const suggestion=useAutoSuggestion(classes,onAutoError,{enabled:classes.length>0});
- const isAutoSelected=!manualClass.current&&!!suggestion&&suggestion.classId===classId;
- const isAutoSchool=showSchoolFilter&&!manualClass.current&&!!suggestion?.schoolId&&suggestion.schoolId===effectiveSchoolFilter;
  const load=useCallback(async()=>{
   if(!classId){setLoading(false);setError('');return null;}
   const sequence=++generation.current;setLoading(true);setError('');setLoadError(false);
@@ -109,12 +107,6 @@ export default function AttendancePage({classes,schools,onAddStudent,revision=0,
   if(!nextClasses.some(c=>c.id===classId))setClassId(nextClasses[0]?.id||'');
  }
  async function changeClass(value:string){if(value===classId||!await guard())return;manualClass.current=true;setClassId(value);}
- async function jumpToSuggestion(){
-  if(!suggestion||!await guard())return;
-  manualClass.current=false;
-  if(showSchoolFilter&&suggestion.schoolId&&schoolOptions.some(s=>s.id===suggestion.schoolId))setSchoolFilter(suggestion.schoolId);
-  setClassId(suggestion.classId);
- }
  async function selectSession(session:AttendanceSession){if(data&&await guard())replace(editAttendanceDraft(data,session));}
  async function startNew(){if(await guard())replace(newAttendanceDraft(data,draft.day,preferredPeriods()));}
  function togglePresent(studentId:string){change(current=>({...current,present:{...current.present,[studentId]:!current.present[studentId]},unknown:current.unknown.filter(id=>id!==studentId)}));}
@@ -160,9 +152,8 @@ export default function AttendancePage({classes,schools,onAddStudent,revision=0,
  return <section className="regular-page attendance-reference">
   <div className="regular-toolbar attendance-reference-toolbar">
    <label>Ngày<input aria-label="Ngày điểm danh" type="date" max={todayVN()} value={draft.day} disabled={frozen} onChange={event=>void changeDay(event.target.value)}/></label>
-   {showSchoolFilter&&<label>Trường / Cơ sở{isAutoSchool&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}<select aria-label="Trường điểm danh" value={effectiveSchoolFilter} disabled={frozen} onChange={event=>void changeSchool(event.target.value)}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
-   <label>Lớp{isAutoSelected&&suggestion&&<span className={'auto-class-badge'+(suggestion.status==='upcoming'?' is-upcoming':'')} title={formatSuggestionHint(suggestion)}>Theo TKB</span>}<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
-   {suggestion&&classId!==suggestion.classId&&<button type="button" className="auto-class-jump" disabled={frozen} title={formatSuggestionHint(suggestion)} onClick={()=>void jumpToSuggestion()}>Theo TKB: {suggestion.className} · {suggestion.slot}</button>}
+   {showSchoolFilter&&<label>Trường / Cơ sở<select aria-label="Trường điểm danh" value={effectiveSchoolFilter} disabled={frozen} onChange={event=>void changeSchool(event.target.value)}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
+   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
    {data&&<span className={'teacher-state '+(resolveLoginMode(data)==='free'?'is-login-free':resolveLoginMode(data)==='pin'?'is-lock-pin':'is-lock-attendance')}>Chế độ HS: {loginModeLabel(resolveLoginMode(data))}</span>}
   </div>
   {error&&<p role="alert" className="form-error">{error}{loadError&&classId&&<Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void load().then(value=>{if(value)replace(newAttendanceDraft(value,draft.day,preferredPeriods()));})}>Tải lại</Button>}</p>}
