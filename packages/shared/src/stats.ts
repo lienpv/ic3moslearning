@@ -1,3 +1,4 @@
+import {compareClassNames} from './students.ts';
 import {isActive,Period} from './periods.ts';
 import {SLOTS,SlotCode} from './roster.ts';
 import {daySessions,TimetableVersion,versionFor} from './timetable.ts';
@@ -127,7 +128,7 @@ export function headcountReport(input:{month:string;classes:HeadcountClass[];not
    return key;
   }).sort();
   return {classId:cls.id,className:cls.name,initial,current,delta:current-initial,reasons,note:input.notes[cls.id]||''};
- });
+ }).sort((a,b)=>compareClassNames(a.className,b.className));
  const initial=rows.reduce((sum,row)=>sum+row.initial,0),current=rows.reduce((sum,row)=>sum+row.current,0);
  return {rows,total:{initial,current,delta:current-initial}};
 }

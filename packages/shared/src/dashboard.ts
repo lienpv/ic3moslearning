@@ -1,3 +1,4 @@
+import {compareClassNames} from './students.ts';
 export interface DashboardAttempt{day:string;score:number|null;passed:boolean|null;taskNo:number;topicId:string;classId:string}
 export interface DashboardClass{id:string;name:string}
 export interface DashboardTopic{id:string;chude:string;test:string}
@@ -24,6 +25,6 @@ export function buildDashboard(source:DashboardSource,endDay:string,days:7|14):D
  const byClass=source.classes.map(cls=>{
   const rows=attempts.filter(attempt=>attempt.classId===cls.id);
   return {classId:cls.id,name:cls.name,submissions:rows.length,passed:rows.filter(attempt=>attempt.passed===true).length};
- });
+ }).sort((a,b)=>compareClassNames(a.name,b.name));
  return {cards:{submissions:attempts.length,passed,failed,average},series,topTopics,byClass};
 }

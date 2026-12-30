@@ -13,7 +13,7 @@ import {teacherMenuItem} from './teacher-menu';
 import './teacher-workspace.css';
 import './roster-dialog.css';
 import '../reference-themes.css';
-import {formatBirthDateVN,sortStudents} from '../../../../packages/shared/src/students';
+import {compareClassNames,compareStudentNames,formatBirthDateVN,sortClasses} from '../../../../packages/shared/src/students';
 import {TopicAvailabilityAction} from './TopicAvailabilityAction';
 import {ClassRowActions,StudentRowActions} from './RosterRowActions';
 import type {RosterAction} from './RosterDialog';
@@ -59,7 +59,7 @@ function TeacherWorkspaceContent({user,onLogout}:{user:UserSession;onLogout?:()=
  const [bulkMenuOpen,setBulkMenuOpen]=useState(false);
  const bulkMenuRef=useRef<HTMLDivElement>(null);
  const [formsTopic,setFormsTopic]=useState<TeacherTopic|null>(null);
- useEffect(()=>{let active=true;setCatalogLoading(true);void apiFetch<TeacherCatalog>('/api/teacher/catalog').then(value=>{if(active){setCatalog(value);setError('');}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setCatalogLoading(false);});return()=>{active=false;};},[revision]);
+ useEffect(()=>{let active=true;setCatalogLoading(true);void apiFetch<TeacherCatalog>('/api/teacher/catalog').then(value=>{if(active){setCatalog({...value,classes:sortClasses(value.classes)});setError('');}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setCatalogLoading(false);});return()=>{active=false;};},[revision]);
  useEffect(()=>{
   let active=true;
   void apiFetch<SchoolsResponse>('/api/teacher/schools').then(value=>{if(active&&Array.isArray(value?.schools))setSchools(value.schools);}).catch(()=>{});
@@ -91,8 +91,9 @@ function TeacherWorkspaceContent({user,onLogout}:{user:UserSession;onLogout?:()=
  const classesInSchool=!effectiveSchoolFilter?(catalog?.classes||[]):(catalog?.classes||[]).filter(c=>c.schoolId===effectiveSchoolFilter||c.parentSchoolId===effectiveSchoolFilter);
  const effectiveClassId=classId&&(!catalog||classesInSchool.some(c=>c.id===classId))?classId:'';
  const matches=(value:string)=>value.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi'));
- const visibleClasses=classesInSchool.filter(c=>(!grade||String(c.grade)===grade)&&matches(c.name+' '+(c.schoolLabel||c.schoolName||'')+' '+(c.teacherName||'')+' '+c.note));
- const visibleStudents=catalog?sortStudents(catalog.students).filter(s=>{const cls=classesInSchool.find(c=>c.id===s.classId);if(!cls)return false;return (!effectiveClassId||s.classId===effectiveClassId)&&matches(s.fullName+' '+(s.birthDate||'')+' '+formatBirthDateVN(s.birthDate)+' '+s.note);}):[];
+ const visibleClasses=sortClasses(classesInSchool.filter(c=>(!grade||String(c.grade)===grade)&&matches(c.name+' '+(c.schoolLabel||c.schoolName||'')+' '+(c.teacherName||'')+' '+c.note)));
+ const classById=new Map(classesInSchool.map(c=>[c.id,c]));
+ const visibleStudents=catalog?catalog.students.filter(s=>{const cls=classById.get(s.classId);if(!cls)return false;return (!effectiveClassId||s.classId===effectiveClassId)&&matches(s.fullName+' '+(s.birthDate||'')+' '+formatBirthDateVN(s.birthDate)+' '+s.note);}).sort((a,b)=>{const ca=classById.get(a.classId),cb=classById.get(b.classId);return compareClassNames(ca?.name||'',cb?.name||'')||compareStudentNames(a.fullName,b.fullName);}):[];
  const selectedClasses=section==='classes'?visibleClasses.filter(c=>selectedIds.includes(c.id)):[];
  const selectedStudents=section==='students'?visibleStudents.filter(s=>selectedIds.includes(s.id)):[];
  const selectedCount=section==='classes'?selectedClasses.length:section==='students'?selectedStudents.length:0;

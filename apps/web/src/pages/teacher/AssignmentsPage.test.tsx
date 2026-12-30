@@ -290,3 +290,27 @@ it('validates cleared inline Số lần input and saves new value once entered',
  await waitFor(()=>expect(writes).toHaveLength(1));
  expect(writes[0].items).toEqual([{topicId:'t1',times:5,thr:900}]);
 });
+
+it('sorts classes naturally and pins Áp dụng cho lớp outside the scrolling dialog body',async()=>{
+ const unsortedCatalog={
+  classes:[
+   {id:'c4-10',name:'4.10',grade:4},
+   {id:'c4-2',name:'4.2',grade:4},
+   {id:'c4-9',name:'4.9',grade:4},
+   {id:'c4-1',name:'4.1',grade:4},
+  ],
+  topics:[{id:'t1',grade:4,kind:'teacher',ready:true,questions:1,subject:'Thử',title:'Bài 1'}],
+  students:[],
+ } as any;
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({tasks:[]})));
+ render(<AssignmentsPage catalog={unsortedCatalog}/>);
+ await screen.findByText('Chưa có nhiệm vụ');
+ fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
+ const dialog=screen.getByRole('dialog');
+ const body=dialog.querySelector('.task-dialog-body')!;
+ const classesSection=within(dialog).getByRole('region',{name:'Lớp áp dụng'});
+ expect(body.contains(classesSection)).toBe(false);
+ expect(dialog.contains(classesSection)).toBe(true);
+ const labels=Array.from(classesSection.querySelectorAll('.task-class-pill span')).map(el=>el.textContent?.trim());
+ expect(labels).toEqual(['4.1','4.2','4.9','4.10']);
+});

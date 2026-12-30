@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronDown,ChevronRight,Search,X} from 'lucide-react';
 import {Button} from '../../../components/ui/button';
 import {apiFetch,ApiError} from '../../../lib/api';
+import {sortClasses} from '../../../../../../packages/shared/src/students';
 import type {TeacherCatalog} from '../../../../../../packages/shared/src/teacherCatalog';
 
 export interface AssignmentItem{
@@ -89,13 +90,14 @@ function SubjectCheckbox({
 
 export default function TaskDialog({open,catalog,day,classId,task,onClose,onSaved}:TaskDialogProps){
  const dialog=useRef<HTMLDialogElement>(null);
+ const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
  const grades=useMemo(
-  ()=>Array.from(new Set(catalog.classes.map(cls=>cls.grade))).sort((a,b)=>a-b),
-  [catalog.classes],
+  ()=>Array.from(new Set(orderedClasses.map(cls=>cls.grade))).sort((a,b)=>a-b),
+  [orderedClasses],
  );
 
  const [activeGrade,setActiveGrade]=useState<number|null>(()=>{
-  const cls=catalog.classes.find(item=>item.id===classId);
+  const cls=orderedClasses.find(item=>item.id===classId);
   return cls?cls.grade:(grades[0]??null);
  });
 
@@ -103,7 +105,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
   if(task)return classId?[classId]:[];
   if(classId)return [classId];
   const initialGrade=grades[0]??null;
-  const first=catalog.classes.find(cls=>initialGrade===null||cls.grade===initialGrade);
+  const first=orderedClasses.find(cls=>initialGrade===null||cls.grade===initialGrade);
   return first?[first.id]:[];
  });
 
@@ -145,8 +147,8 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
  },[open]);
 
  const gradeClasses=useMemo(
-  ()=>catalog.classes.filter(cls=>activeGrade===null||cls.grade===activeGrade),
-  [catalog.classes,activeGrade],
+  ()=>orderedClasses.filter(cls=>activeGrade===null||cls.grade===activeGrade),
+  [orderedClasses,activeGrade],
  );
 
  const topics=useMemo<TopicOption[]>(()=>{
@@ -213,7 +215,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
  function switchGrade(nextGrade:number){
   if(locked||task||nextGrade===activeGrade)return;
   setActiveGrade(nextGrade);
-  const nextClasses=catalog.classes.filter(cls=>cls.grade===nextGrade);
+  const nextClasses=orderedClasses.filter(cls=>cls.grade===nextGrade);
   setSelectedClasses(nextClasses[0]?[nextClasses[0].id]:[]);
   setSearch('');
   const validTopicIds=new Set(
@@ -378,7 +380,7 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
    <div className="task-dialog-body">
     {error&&<p role="alert" className="form-error task-error">{error}</p>}
 
-    <section className="task-section" aria-label="Bộ đề giao">
+    <section className="task-section task-topics-section" aria-label="Bộ đề giao">
      <div className="task-apply-bar">
       <b>Áp dụng chung:</b>
       <div className="task-default-inputs">
@@ -562,82 +564,82 @@ export default function TaskDialog({open,catalog,day,classId,task,onClose,onSave
       </p>
      )}
     </section>
+   </div>
 
-    <section className="task-section task-classes-footer" aria-label="Lớp áp dụng">
-     <div className="task-section-head">
-      <div className="task-section-title">
-       <span>Áp dụng cho lớp</span>
-       <b>{selectedClasses.length}</b>
-      </div>
+   <section className="task-section task-classes-footer" aria-label="Lớp áp dụng">
+    <div className="task-section-head">
+     <div className="task-section-title">
+      <span>Áp dụng cho lớp</span>
+      <b>{selectedClasses.length}</b>
+     </div>
 
-      {!task&&(
-       <div className="task-section-tools">
-        {grades.length>1&&(
-         <div className="task-grade-tabs" role="tablist" aria-label="Chọn khối">
-          {grades.map(g=>(
-           <button
-            key={g}
-            type="button"
-            role="tab"
-            aria-selected={activeGrade===g}
-            disabled={locked}
-            className={'task-grade-tab'+(activeGrade===g?' is-active':'')}
-            onClick={()=>switchGrade(g)}
-           >
-            Khối {g}
-           </button>
-          ))}
-         </div>
-        )}
-        {gradeClasses.length>1&&(
-         <>
+     {!task&&(
+      <div className="task-section-tools">
+       {grades.length>1&&(
+        <div className="task-grade-tabs" role="tablist" aria-label="Chọn khối">
+         {grades.map(g=>(
+          <button
+           key={g}
+           type="button"
+           role="tab"
+           aria-selected={activeGrade===g}
+           disabled={locked}
+           className={'task-grade-tab'+(activeGrade===g?' is-active':'')}
+           onClick={()=>switchGrade(g)}
+          >
+           Khối {g}
+          </button>
+         ))}
+        </div>
+       )}
+       {gradeClasses.length>1&&(
+        <>
+         <button
+          type="button"
+          className="task-text-btn"
+          disabled={locked||selectedClasses.length===gradeClasses.length}
+          onClick={()=>setSelectedClasses(gradeClasses.map(cls=>cls.id))}
+         >
+          Chọn cả khối
+         </button>
+         {selectedClasses.length>1&&(
           <button
            type="button"
-           className="task-text-btn"
-           disabled={locked||selectedClasses.length===gradeClasses.length}
-           onClick={()=>setSelectedClasses(gradeClasses.map(cls=>cls.id))}
+           className="task-text-btn is-muted"
+           disabled={locked}
+           onClick={()=>setSelectedClasses([])}
           >
-           Chọn cả khối
+           Bỏ chọn
           </button>
-          {selectedClasses.length>1&&(
-           <button
-            type="button"
-            className="task-text-btn is-muted"
-            disabled={locked}
-            onClick={()=>setSelectedClasses([])}
-           >
-            Bỏ chọn
-           </button>
-          )}
-         </>
-        )}
-       </div>
-      )}
-     </div>
+         )}
+        </>
+       )}
+      </div>
+     )}
+    </div>
 
-     <div className="task-class-pills" aria-label="Danh sách lớp giao bài">
-      {task?(
-       <label className="task-class-pill is-selected is-locked">
-        <input type="checkbox" checked disabled/>
-        <span>{task.className||taskClass?.name||classId}</span>
+    <div className="task-class-pills" aria-label="Danh sách lớp giao bài">
+     {task?(
+      <label className="task-class-pill is-selected is-locked">
+       <input type="checkbox" checked disabled/>
+       <span>{task.className||taskClass?.name||classId}</span>
+      </label>
+     ):gradeClasses.map(cls=>{
+      const checked=selectedClasses.includes(cls.id);
+      return (
+       <label key={cls.id} className={'task-class-pill'+(checked?' is-selected':'')}>
+        <input
+         type="checkbox"
+         checked={checked}
+         disabled={locked}
+         onChange={event=>toggleClass(cls.id,event.target.checked)}
+        />
+        <span>{cls.name}</span>
        </label>
-      ):gradeClasses.map(cls=>{
-       const checked=selectedClasses.includes(cls.id);
-       return (
-        <label key={cls.id} className={'task-class-pill'+(checked?' is-selected':'')}>
-         <input
-          type="checkbox"
-          checked={checked}
-          disabled={locked}
-          onChange={event=>toggleClass(cls.id,event.target.checked)}
-         />
-         <span>{cls.name}</span>
-        </label>
-       );
-      })}
-     </div>
-    </section>
-   </div>
+      );
+     })}
+    </div>
+   </section>
 
    <footer className="task-dialog-foot">
     <span className="task-dialog-summary">

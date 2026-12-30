@@ -3,6 +3,7 @@ import {UserRoundX} from 'lucide-react';
 import {apiFetch,ApiError} from '../../lib/api';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
+import {sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
 import {formatClassOptionLabel,loginModeLabel,resolveLoginMode,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
 import {useAutoClass} from '../../lib/useAutoClass';
@@ -15,9 +16,9 @@ interface Props{classes:TeacherClass[];onAddStudent?:(classId:string,day:string)
 function Counts({counts}:{counts:{present:number;absent:number;off:number}}){return <span className="attendance-counts" aria-label={'Có mặt '+counts.present+', Vắng '+counts.absent+(counts.off?', Nghỉ học '+counts.off:'')}><b>{counts.present}</b><span> · </span><b>{counts.absent}</b>{counts.off>0&&<><span> · </span><b>{counts.off}</b></>}</span>;}
 export default function AttendancePage({classes,onAddStudent,revision=0,storageKey='',notes={}}:Props){
  const {ask,confirmation}=useEditorConfirm();
- const orderedClasses=useMemo(()=>[...classes].sort((a,b)=>a.grade-b.grade||a.name.localeCompare(b.name,'vi',{numeric:true,sensitivity:'base'})),[classes]);
+ const orderedClasses=useMemo(()=>sortClasses(classes),[classes]);
  const prefix='ic3.attendance.'+storageKey;
- const [classId,setClassId]=useState(()=>{try{const saved=localStorage.getItem(prefix+'.class');if(classes.some(cls=>cls.id===saved))return saved!;}catch{}return classes[0]?.id||'';});
+ const [classId,setClassId]=useState(()=>{try{const saved=localStorage.getItem(prefix+'.class');if(orderedClasses.some(cls=>cls.id===saved))return saved!;}catch{}return orderedClasses[0]?.id||'';});
  const [snapshot,setSnapshot]=useState<{classId:string;value:AttendanceData}|null>(null);
  const data=snapshot?.classId===classId?snapshot.value:null;
  const preferredPeriods=useCallback(()=>{try{return localStorage.getItem(prefix+'.periods.'+classId)==='1'?1:2;}catch{return 2;}},[prefix,classId]);
@@ -51,7 +52,7 @@ export default function AttendancePage({classes,onAddStudent,revision=0,storageK
  useEffect(()=>{try{if(classId)localStorage.setItem(prefix+'.class',classId);}catch{}},[classId,prefix]);
  useEffect(()=>{if(!dirty&&!uncertain)return;const warn=(event:BeforeUnloadEvent)=>event.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,uncertain]);
  useLayoutEffect(()=>{if(grid.current)grid.current.scrollLeft=grid.current.scrollWidth;},[classId,draft.day,draft.n,!!data]);
- const students=data?.students??[],allSessions=useMemo(()=>[...(data?.sessions??[])].sort(compareSessions),[data]);
+ const students=useMemo(()=>sortStudentsByName(data?.students??[]),[data?.students]),allSessions=useMemo(()=>[...(data?.sessions??[])].sort(compareSessions),[data]);
  const selected=allSessions.find(session=>session.day===draft.day&&session.n===draft.n)??null;
  const history=allSessions.filter(session=>session.id!==selected?.id);
  const totalPeriods=allSessions.reduce((sum,session)=>sum+session.periods,0),referenceDay=draft.makeUpFor||draft.day;

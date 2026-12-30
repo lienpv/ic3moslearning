@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState,type ChangeEvent,type ClipboardEvent,type KeyboardEvent} from 'react';
 import {Copy,Download,Plus,Trash2,Upload} from 'lucide-react';
 import {apiFetch} from '../../lib/api';
+import {sortClasses} from '../../../../../packages/shared/src/students';
 import type {TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {SLOTS} from '../../../../../packages/shared/src/roster';
 import {versionFor,type TimetableVersion} from '../../../../../packages/shared/src/timetable';
@@ -364,7 +365,7 @@ export default function TimetablePage({classes}:{classes:TeacherClass[]}){
        </div>
 
        <datalist id="teacher-classes">
-        {classes.map(value=><option key={value.id} value={value.name}/>)}
+        {sortClasses(classes).map(value=><option key={value.id} value={value.name}/>)}
        </datalist>
 
        <div className="timetable-excel-wrap">

@@ -31,8 +31,8 @@ it('opens assignment page with task defaults and ready-topic selection',async()=
  expect(await screen.findByText('Chưa có nhiệm vụ')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Giao nhiệm vụ'}));
  expect(await screen.findByRole('dialog')).toBeTruthy();
- expect(screen.getByLabelText('Số lần')).toHaveProperty('value','3');
- expect(screen.getByLabelText('Điểm đạt')).toHaveProperty('value','900');
+ expect(screen.getByRole('spinbutton',{name:'Số lần'})).toHaveProperty('value','3');
+ expect(screen.getByRole('spinbutton',{name:'Điểm đạt'})).toHaveProperty('value','900');
  expect(screen.getByLabelText('Thiết bị — Bàn phím')).toBeTruthy();
 });
 
@@ -145,4 +145,30 @@ it('supports bulk PIN reset for selected students from dropdown',async()=>{
  expect(await screen.findByText('1234')).toBeTruthy();
  expect(screen.getByText('5678')).toBeTruthy();
  expect(screen.getByRole('button',{name:'Tải PIN Excel'})).toBeTruthy();
+});
+
+it('sorts classes naturally and students by Vietnamese given name in catalog tables',async()=>{
+ const unsortedCatalog={
+  classes:[
+   {id:'c4-10',name:'4.10',grade:4,note:'',locked:true,students:0},
+   {id:'c4-2',name:'4.2',grade:4,note:'',locked:true,students:2},
+  ],
+  students:[
+   {id:'s1',classId:'c4-2',externalId:'1',fullName:'Trần Minh Dũng',note:''},
+   {id:'s2',classId:'c4-2',externalId:'2',fullName:'Nguyễn Văn An',note:'Ghép 3'},
+   {id:'s3',classId:'c4-10',externalId:'3',fullName:'Lê Thị Bình',note:''},
+  ],
+  topics:[],
+ };
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>path==='/api/teacher/schools'?Response.json({canManage:false,currentSchoolId:'s1',schools:[]}):Response.json(unsortedCatalog)));
+ const view=render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ await screen.findByText('4.2');
+ const classLinks=Array.from(view.container.querySelectorAll('tbody .class-badge')).map(el=>el.textContent?.trim());
+ expect(classLinks).toEqual(['4.2','4.10']);
+ view.unmount();
+
+ const studentView=render(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ await screen.findByText('Nguyễn Văn An');
+ const studentNames=Array.from(studentView.container.querySelectorAll('tbody tr td:nth-child(3) b')).map(el=>el.textContent?.trim());
+ expect(studentNames).toEqual(['Nguyễn Văn An','Trần Minh Dũng','Lê Thị Bình']);
 });

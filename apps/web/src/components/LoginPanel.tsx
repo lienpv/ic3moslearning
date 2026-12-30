@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {Button} from './ui/button';
 import {apiFetch} from '../lib/api';
+import {sortClasses,sortStudentsByName} from '../../../../packages/shared/src/students';
 import SearchSelect from './SearchSelect';
 export interface UserSession{role?:'admin'|'manager'|'teacher';permissions?:Record<string,boolean>;kind:'student'|'teacher';id:string;schoolId:string;displayName:string;mustChangePassword?:boolean;classId?:string;machine?:string}
 interface ClassOption{id:string;name:string;schoolId?:string;school?:string;schoolCode?:string|null;parentSchoolId?:string|null;parentSchool?:string|null;schoolLabel?:string}
@@ -41,9 +42,8 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
  const showSchoolSelect=schools.length>1||(schools.length===1&&!!urlSchoolParam);
 
  const visibleClasses=useMemo(()=>{
-  if(!showSchoolSelect)return classes;
-  if(!schoolId)return [];
-  return classes.filter(cls=>cls.schoolId===schoolId);
+  const list=!showSchoolSelect?classes:(!schoolId?[]:classes.filter(cls=>cls.schoolId===schoolId));
+  return sortClasses(list);
  },[classes,showSchoolSelect,schoolId]);
 
  useEffect(()=>{
@@ -100,7 +100,7 @@ export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLog
     if(controller.signal.aborted)return;
     setPinRequired(roster.pinRequired!==false);
     if(roster.pinRequired===false)setPin('');
-    setRosterStatus(roster.status);setStudents(roster.students);
+    setRosterStatus(roster.status);setStudents(sortStudentsByName(roster.students));
     setStudentId(current=>roster.students.some(student=>student.id===current)?current:'');
     setRosterClassId(classId);
    })

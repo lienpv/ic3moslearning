@@ -1,10 +1,11 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {CalendarDays,Copy,Plus,Trash2} from 'lucide-react';
 import {Button} from '../../components/ui/button';
 import {apiFetch} from '../../lib/api';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {useAutoClass} from '../../lib/useAutoClass';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
+import {sortClasses} from '../../../../../packages/shared/src/students';
 import {formatClassOptionLabel,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import TaskDialog,{type AssignmentTask} from './components/TaskDialog';
 import '../../components/roster-dialog.css';
@@ -19,7 +20,8 @@ function todayVN(){
 }
 
 export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'assignments.classId'),catalog.classes,catalog.classes[0]?.id||'')),[tasks,setTasks]=useState<AssignmentTask[]>([]);
+ const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'assignments.classId'),orderedClasses,orderedClasses[0]?.id||'')),[tasks,setTasks]=useState<AssignmentTask[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[dialogOpen,setDialogOpen]=useState(false),[editTask,setEditTask]=useState<AssignmentTask|undefined>();
  const copyRequest=useRef<{signature:string;id:string}|null>(null);const loadVersion=useRef(0);const manualClass=useRef(false);
  const [copyConfirm,setCopyConfirm]=useState<CopyResult|null>(null);
@@ -54,7 +56,7 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
   <div className="assignments-toolbar">
    <div className="assignments-filter-group">
     <label className="assignments-field"><span>Ngày</span><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-    <label className="assignments-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,catalog.classes)}</option>)}</select></label>
+    <label className="assignments-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
     {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
    </div>
    <div className="assignment-actions">
@@ -65,6 +67,6 @@ export default function AssignmentsPage({catalog,storageKey}:{catalog:TeacherCat
   {copyConfirm&&<div className="assignment-confirm" role="alert"><b>Ngày đã có nhiệm vụ.</b><span>Sao chép sẽ nối thêm nhiệm vụ vào ngày này.</span><div><Button size="sm" onClick={()=>void copy(true)}>Xác nhận sao chép</Button><Button size="sm" variant="outline" onClick={()=>setCopyConfirm(null)}>Hủy</Button></div></div>}
   {error&&<p role="alert" className="form-error">{error}</p>}
   {loading?<p role="status">Đang tải nhiệm vụ…</p>:tasks.length?<div className="assignment-list">{tasks.map(task=><article className="assignment-card" key={(task.classId||classId)+'/'+task.no}><div className="assignment-card-head"><div className="assignment-card-title"><span className="assignment-card-badge">Nhiệm vụ</span><h2>{task.no}</h2>{task.className&&<span className="assignment-class-pill">{task.className}</span>}<span className="assignment-count-meta">{task.items.length} bộ đề</span></div><div className="roster-row-actions"><Button size="sm" variant="outline" onClick={()=>{setEditTask(task);setDialogOpen(true);}}>Sửa</Button><Button size="sm" variant="ghost" className="assignment-delete-btn" onClick={()=>void remove(task)}><Trash2 size={14}/>Xóa</Button></div></div><div className="assignment-topics">{task.items.map(item=><div className="assignment-topic" key={item.topicId}><div><small>{item.chude}</small><b>{item.test}</b></div><span>{item.times} lần · đạt {item.thr}/1000</span></div>)}</div></article>)}</div>:<div className="assignment-empty"><CalendarDays size={28}/><h2>Chưa có nhiệm vụ</h2><p>Chọn “Giao nhiệm vụ” để tạo bài cho lớp trong ngày này.</p></div>}
-  {dialogOpen&&<TaskDialog key={editTask?`edit:${editTask.classId||classId}:${editTask.no}`:`new:${day}:${classId}`} open={dialogOpen} catalog={catalog} day={day} classId={editTask?.classId||classId||catalog.classes[0]?.id||''} task={editTask} onClose={()=>setDialogOpen(false)} onSaved={()=>void load()}/>}
+  {dialogOpen&&<TaskDialog key={editTask?`edit:${editTask.classId||classId}:${editTask.no}`:`new:${day}:${classId}`} open={dialogOpen} catalog={catalog} day={day} classId={editTask?.classId||classId||orderedClasses[0]?.id||''} task={editTask} onClose={()=>setDialogOpen(false)} onSaved={()=>void load()}/>}
  </div>;
 }

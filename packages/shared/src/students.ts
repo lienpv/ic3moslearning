@@ -46,10 +46,31 @@ export function parseStudentLine(line:string):{fullName:string;note:string;birth
 }
 
 export function validClassName(name:string):string|null{return /^[345]\.[A-Za-z0-9-]{1,12}$/.test(name)?null:'Tên lớp dạng 4.1 hoặc 4.G3469, thuộc khối 3, 4, 5.';}
+const classCollator=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
+const nameCollator=new Intl.Collator('vi');
+export function compareClassNames(a:string,b:string):number{
+ return classCollator.compare(a.trim(),b.trim());
+}
+export function sortClasses<T extends{name:string;grade?:number}>(list:readonly T[]):T[]{
+ return [...list].sort((a,b)=>{
+  const ag=typeof a.grade==='number'&&Number.isFinite(a.grade)?a.grade:null;
+  const bg=typeof b.grade==='number'&&Number.isFinite(b.grade)?b.grade:null;
+  if(ag!==null&&bg!==null&&ag!==bg)return ag-bg;
+  return compareClassNames(a.name,b.name);
+ });
+}
+export function compareStudentNames(a:string,b:string):number{
+ const ca=clean(a),cb=clean(b);
+ const la=ca.split(' ').at(-1)||'',lb=cb.split(' ').at(-1)||'';
+ return nameCollator.compare(la,lb)||nameCollator.compare(ca,cb);
+}
+export function sortStudentsByName<T extends{fullName:string}>(list:readonly T[]):T[]{
+ return [...list].sort((a,b)=>compareStudentNames(a.fullName,b.fullName));
+}
 export const noteGroup=(note:string)=>clean(note).split(' ')[0].toLocaleLowerCase('vi');
 export function sortStudents<T extends{fullName:string;note:string}>(list:T[]):T[]{
- const collator=new Intl.Collator('vi');return [...list].sort((a,b)=>{
+ return [...list].sort((a,b)=>{
   const x=noteGroup(a.note),y=noteGroup(b.note);if(!x&&y)return 1;if(x&&!y)return -1;
-  return collator.compare(x,y)||collator.compare(a.fullName.split(' ').at(-1)!,b.fullName.split(' ').at(-1)!)||collator.compare(a.fullName,b.fullName);
+  return nameCollator.compare(x,y)||compareStudentNames(a.fullName,b.fullName);
  });
 }

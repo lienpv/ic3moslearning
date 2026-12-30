@@ -7,6 +7,7 @@ import {
   KeyRound,
   Search,
 } from 'lucide-react';
+import { sortClasses } from '../../../../../packages/shared/src/students';
 import {
   buildSchoolTree,
   hasPermission,
@@ -90,7 +91,7 @@ export default function StudentLoginPage({
 
   const visibleClasses = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('vi');
-    return classes.filter(cls => {
+    return sortClasses(classes.filter(cls => {
       if (
         effectiveSchoolFilter &&
         cls.schoolId !== effectiveSchoolFilter &&
@@ -105,7 +106,7 @@ export default function StudentLoginPage({
         if (!hay.includes(needle)) return false;
       }
       return true;
-    });
+    }));
   }, [classes, effectiveSchoolFilter, gradeFilter, modeFilter, query]);
 
   const selectedVisible = useMemo(

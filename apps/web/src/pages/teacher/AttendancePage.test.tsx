@@ -50,16 +50,16 @@ it('edits the selected column and sends only unchecked active students as absent
  fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));
  await waitFor(()=>expect(requests.some(value=>value.path.includes('/attendance')&&value.body)).toBe(true));
  const write=requests.find(value=>value.path.includes('/attendance')&&value.body)!;
- expect(JSON.parse(write.body!)).toMatchObject({n:1,absent:['student-a','student-c'],requestId:expect.any(String)});
+ expect(JSON.parse(write.body!)).toMatchObject({n:1,absent:['student-c','student-a'],requestId:expect.any(String)});
 });
 
 it('keeps off as an enrollment change and hides it for make-up attendance',async()=>{
- const requests=mockFetch();render(<AttendancePage classes={classes}/>);
+ const requests=mockFetch();const {container}=render(<AttendancePage classes={classes}/>);
  await screen.findByRole('button',{name:/Sửa buổi 2/});
  fireEvent.click(screen.getByRole('button',{name:/Sửa buổi 2/}));await screen.findByRole('heading',{name:'Sửa buổi 2'});
  expect(screen.queryByRole('button',{name:'Nghỉ học'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:/Buổi mới/}));await waitFor(()=>expect(screen.queryByRole('heading',{name:'Sửa buổi 2'})).toBeNull());
- fireEvent.click(screen.getAllByRole('button',{name:'Nghỉ học'})[0]);
+ fireEvent.click(within(container.querySelector('tr[data-student-id="student-a"]') as HTMLElement).getByRole('button',{name:'Nghỉ học'}));
  fireEvent.click(screen.getByRole('button',{name:'Lưu điểm danh'}));await screen.findByRole('alertdialog');expect(requests.some(value=>value.body)).toBe(false);fireEvent.click(screen.getByRole('button',{name:'Lưu'}));
  await waitFor(()=>expect(requests.some(value=>value.path.includes('/attendance')&&value.body)).toBe(true));
  const write=JSON.parse(requests.find(value=>value.path.includes('/attendance')&&value.body)!.body!);
@@ -213,4 +213,16 @@ it('lets the teacher inspect a legacy future column but disables saving it',asyn
  vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.endsWith('/attendance')?response:path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')})));
  render(<AttendancePage classes={classes}/>);fireEvent.click(await screen.findByRole('button',{name:/Sửa buổi 3/}));await screen.findByRole('heading',{name:'Sửa buổi 3'});
  expect(screen.getByRole('button',{name:'Lưu điểm danh'})).toHaveProperty('disabled',true);expect(screen.getByRole('button',{name:'Xóa buổi này'})).toHaveProperty('disabled',false);
+});
+it('sorts students in attendance table by Vietnamese given name',async()=>{
+ const response:AttendanceData={locked:true,students:[
+  {id:'s1',fullName:'Trần Minh Dũng',periods:[]},
+  {id:'s2',fullName:'Nguyễn Văn An',periods:[]},
+  {id:'s3',fullName:'Lê Thị Bình',periods:[]},
+ ],sessions:[]};
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.includes('/attendance')?response:path.endsWith('/timetable')?{versions:[]}:{times:Array(8).fill('')})));
+ const {container}=render(<AttendancePage classes={classes}/>);
+ await screen.findByText('Nguyễn Văn An');
+ const names=Array.from(container.querySelectorAll('tbody th.attendance-grid-name')).map(el=>el.textContent?.trim());
+ expect(names).toEqual(['Nguyễn Văn An','Lê Thị Bình','Trần Minh Dũng']);
 });

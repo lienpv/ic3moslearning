@@ -5,6 +5,7 @@ import {apiFetch} from '../../lib/api';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {useAutoClass} from '../../lib/useAutoClass';
 import {matchClassByName} from '../../../../../packages/shared/src/timetable';
+import {compareClassNames,compareStudentNames,sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
 import {formatClassOptionLabel,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import './results.css';
 import ExamViolations from './ExamViolations';
@@ -17,7 +18,8 @@ function todayVN(){return new Date(Date.now()+7*60*60*1000).toISOString().slice(
 function validTaskPref(value:string|null):string{if(value==='all'||value==='none')return value;const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=20?String(n):'all';}
 
 export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog;storageKey?:string}){
- const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),catalog.classes,catalog.classes[0]?.id||'')),[task,setTask]=useState(()=>validTaskPref(readTeacherPref(storageKey,'results.task'))),[query,setQuery]=useState('');
+ const orderedClasses=useMemo(()=>sortClasses(catalog.classes),[catalog.classes]);
+ const [day,setDay]=useState(todayVN()),[classId,setClassId]=useState(()=>resolveSavedClassId(readTeacherPref(storageKey,'results.classId'),orderedClasses,orderedClasses[0]?.id||'')),[task,setTask]=useState(()=>validTaskPref(readTeacherPref(storageKey,'results.task'))),[query,setQuery]=useState('');
  const [rows,setRows]=useState<ResultRow[]>([]),[reports,setReports]=useState<ReportClass[]>([]);
  const [loadingRows,setLoadingRows]=useState(false),[loadingReports,setLoadingReports]=useState(false),[error,setError]=useState('');
  const [count,setCount]=useState<number|null>(null),[confirmDelete,setConfirmDelete]=useState<{day:string;classId:string;count:number}|null>(null),[deleting,setDeleting]=useState(false);
@@ -37,12 +39,14 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  const filtered=useMemo(()=>{
   const found=rows.filter(row=>fold(row.fullName).includes(fold(query)));
   return [...found].sort((a,b)=>{
-   const av=a[sort.key]||'',bv=b[sort.key]||'';
-   const compare=av.localeCompare(bv,'vi');
+   let compare=0;
+   if(sort.key==='fullName')compare=compareStudentNames(a.fullName||'',b.fullName||'');
+   else if(sort.key==='className')compare=compareClassNames(a.className||'',b.className||'');
+   else compare=(a.machine||'').localeCompare(b.machine||'','vi',{numeric:true,sensitivity:'base'});
    return sort.asc?compare:-compare;
   });
  },[rows,query,sort]);
- const filteredReports=useMemo(()=>reports.map(report=>({...report,students:report.students.filter(student=>fold(student.fullName).includes(fold(query)))})).filter(report=>report.students.length),[reports,query]);
+ const filteredReports=useMemo(()=>reports.map(report=>({...report,students:sortStudentsByName(report.students.filter(student=>fold(student.fullName).includes(fold(query))))})).filter(report=>report.students.length).sort((a,b)=>compareClassNames(a.className,b.className)),[reports,query]);
  async function removeResults(){const target=confirmDelete;if(!target||deleting)return;setConfirmDelete(null);setDeleting(true);try{await apiFetch<{deleted:number}>('/api/teacher/results',{method:'DELETE',body:JSON.stringify({day:target.day,classId:target.classId,expectedCount:target.count})});await Promise.all([loadRows(),loadCount(),loadReports()]);}catch(e){if(mounted.current){setError(e instanceof Error?e.message:'Chưa xóa được bài nộp.');await loadCount();}}finally{if(mounted.current)setDeleting(false);}}
  const studentCount=new Set(filtered.map(row=>row.studentId)).size;
  const attemptCount=filtered.reduce((sum,row)=>sum+row.attempts.length,0);
@@ -51,7 +55,7 @@ export default function ResultsPage({catalog,storageKey}:{catalog:TeacherCatalog
  return <div className="results-page">
   <div className="results-filters">
    <label className="results-field"><span>Ngày</span><input disabled={deleting} aria-label="Ngày kết quả" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
-   <label className="results-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{catalog.classes.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,catalog.classes)}</option>)}</select></label>
+   <label className="results-field"><span>Lớp{isAutoSelected&&<span className="auto-class-badge">Theo TKB</span>}</span><select disabled={deleting} aria-label="Lớp kết quả" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'results.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
    <label className="results-field"><span>Nhiệm vụ</span><select aria-label="Nhiệm vụ" value={task} onChange={e=>{const next=e.target.value;setTask(next);writeTeacherPref(storageKey,'results.task',next);}}><option value="all">Tất cả</option><option value="none">Không thuộc nhiệm vụ</option>{Array.from({length:20},(_,i)=>i+1).map(no=><option key={no} value={String(no)}>Nhiệm vụ {no}</option>)}</select></label>
    <label className="results-field results-search-field"><span>Tìm học sinh</span><span className="results-search"><Search size={15}/><input aria-label="Tìm học sinh" placeholder="Nhập tên học sinh…" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>
   </div>

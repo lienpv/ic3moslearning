@@ -290,9 +290,9 @@
   gap: 8px;
 }
 
-/* Compact TaskDialog */
+/* TaskDialog */
 .task-dialog {
-  width: min(760px, calc(100vw - 28px));
+  width: min(980px, calc(100vw - 32px));
   padding: 0;
   overflow: hidden;
 }
@@ -300,7 +300,8 @@
 .task-dialog[open] {
   display: flex;
   flex-direction: column;
-  max-height: min(88dvh, 740px);
+  height: min(92dvh, 880px);
+  max-height: min(92dvh, 880px);
 }
 
 .task-dialog-head {
@@ -350,11 +351,25 @@
 
 .task-dialog-body {
   flex: 1;
-  overflow: auto;
-  padding: 18px 24px;
-  display: grid;
-  gap: 18px;
-  align-content: start;
+  min-height: 0;
+  overflow: hidden;
+  padding: 16px 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.task-topics-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-topics-section > .task-apply-bar,
+.task-topics-section > .task-defaults-bar {
+  flex: none;
 }
 
 .task-error {
@@ -861,10 +876,11 @@
 }
 
 .task-subject-groups {
+  flex: 1;
+  min-height: 160px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 380px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -1038,11 +1054,22 @@
 }
 
 .task-classes-footer {
-  padding-top: 14px;
-  border-top: 1px solid #e4ebf5;
+  flex: none;
+  padding: 12px 24px 14px;
+  border-top: 1px solid #e0e7f0;
+  background: #fbfcfe;
+}
+
+.task-classes-footer .task-class-pills {
+  max-height: 108px;
+  overflow-y: auto;
 }
 
 @media (max-width: 640px) {
+  .task-classes-footer {
+    padding: 10px 16px 12px;
+  }
+
   .task-topic-item {
     flex-wrap: wrap;
     padding-left: 16px;
