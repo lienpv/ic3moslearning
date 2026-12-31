@@ -1,8 +1,9 @@
 import type {UserSession} from '../components/LoginPanel';
 import {ApiError} from './api';
+import {clearAiExplanationCache} from './aiCache';
 type HintStore=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 const key='ic3-offline-student';
-export function forgetStudent(store?:HintStore){try{(store??sessionStorage).removeItem(key);}catch{}}
+export function forgetStudent(store?:HintStore){if(!store)clearAiExplanationCache();try{(store??sessionStorage).removeItem(key);}catch{}}
 export function rememberStudent(actor:UserSession,store?:HintStore){
  if(actor.kind!=='student'){forgetStudent(store);return;}
  const previous=readStudent(store);

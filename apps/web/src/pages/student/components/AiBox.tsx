@@ -2,27 +2,32 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { formatAiText } from '../../../../../../packages/shared/src';
 import { apiFetch, ApiError } from '../../../lib/api';
+import {
+  aiCacheKey,
+  clearAiExplanationCache,
+  readCachedAiExplanation,
+  writeCachedAiExplanation,
+  type AiCachedData
+} from '../../../lib/aiCache';
 import AiModal from './AiModal';
-
-interface AiData {
-  summary: string;
-  detail: string;
-  answer: string;
-}
 
 interface Props {
   questionId: string;
   attemptId: string;
+  versionId?: string;
   available: boolean;
   allowed: boolean;
 }
 
-const cache = new Map<string, AiData>();
+const openedInAttempt = new Set<string>();
 
-export default function AiBox({ questionId, attemptId, available, allowed }: Props) {
-  const key = `${attemptId}:${questionId}`;
+export default function AiBox({ questionId, attemptId, versionId, available, allowed }: Props) {
+  const attemptKey = `${attemptId}:${questionId}`;
+  const cacheKey = aiCacheKey(versionId, attemptId, questionId);
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<AiData | null>(() => (allowed ? cache.get(key) || null : null));
+  const [data, setData] = useState<AiCachedData | null>(() => (
+    allowed && openedInAttempt.has(attemptKey) ? readCachedAiExplanation(cacheKey) : null
+  ));
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [open, setOpen] = useState(false);
@@ -39,14 +44,15 @@ export default function AiBox({ questionId, attemptId, available, allowed }: Pro
       setOpen(false);
       setError('');
       setUnavailable(false);
-      cache.delete(key);
+      openedInAttempt.clear();
+      clearAiExplanationCache();
       return;
     }
-    setData(cache.get(key) || null);
+    setData(openedInAttempt.has(attemptKey) ? readCachedAiExplanation(cacheKey) : null);
     setOpen(false);
     setError('');
     setUnavailable(false);
-  }, [key, allowed, available]);
+  }, [attemptKey, cacheKey, allowed, available]);
 
   if (!allowed) return null;
 
@@ -57,16 +63,21 @@ export default function AiBox({ questionId, attemptId, available, allowed }: Pro
       setUnavailable(true);
       return;
     }
-    const hit = cache.get(key);
-    if (hit) { setData(hit); return; }
+    const hit = readCachedAiExplanation(cacheKey);
+    if (hit) {
+      openedInAttempt.add(attemptKey);
+      setData(hit);
+      return;
+    }
     setLoading(true);
     setError('');
     setUnavailable(false);
     try {
-      const value = await apiFetch<AiData>(
+      const value = await apiFetch<AiCachedData>(
         `/api/student/questions/${encodeURIComponent(questionId)}/ai?attemptId=${encodeURIComponent(attemptId)}`
       );
-      cache.set(key, value);
+      writeCachedAiExplanation(cacheKey, value);
+      openedInAttempt.add(attemptKey);
       if (mounted.current) setData(value);
     } catch (e) {
       if (mounted.current) {
