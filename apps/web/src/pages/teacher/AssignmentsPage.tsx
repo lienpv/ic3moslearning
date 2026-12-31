@@ -6,7 +6,7 @@ import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {deriveSchoolFilterOptions,useAutoSuggestion} from '../../lib/useAutoClass';
 import {sortClasses} from '../../../../../packages/shared/src/students';
-import {formatClassOptionLabel,type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import TaskDialog,{type AssignmentTask} from './components/TaskDialog';
 import '../../components/roster-dialog.css';
 import './assignments.css';
@@ -71,7 +71,7 @@ export default function AssignmentsPage({catalog,schools,storageKey}:{catalog:Te
    <div className="assignments-filter-group">
     <label className="assignments-field"><span>Ngày</span><input aria-label="Ngày giao bài" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
     {showSchoolFilter&&<label className="assignments-field"><span>Trường / Cơ sở</span><select aria-label="Lọc theo trường giao bài" value={effectiveSchoolFilter} onChange={e=>{const next=e.target.value;manualClass.current=true;setSchoolFilter(next);writeTeacherPref(storageKey,'assignments.schoolId',next);const nextClasses=!next?sortClasses(catalog.classes):sortClasses(catalog.classes.filter(c=>c.schoolId===next||c.parentSchoolId===next));const nextClassId=nextClasses.some(c=>c.id===classId)?classId:(nextClasses[0]?.id||'');setClassId(nextClassId);writeTeacherPref(storageKey,'assignments.classId',nextClassId);}}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
-    <label className="assignments-field"><span>Lớp</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
+    <label className="assignments-field"><span>Lớp</span><select aria-label="Lọc theo lớp giao bài" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'assignments.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     {!loading&&tasks.length>0&&<span className="assignments-count-pill">{tasks.length} nhiệm vụ</span>}
    </div>
    <div className="assignment-actions">

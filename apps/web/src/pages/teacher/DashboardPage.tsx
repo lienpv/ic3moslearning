@@ -5,7 +5,7 @@ import {useTeacherCache} from '../../lib/teacherCache';
 import {readTeacherPref,resolveSavedClassId,writeTeacherPref} from '../../lib/teacherPrefs';
 import {deriveSchoolFilterOptions,useAutoSuggestion} from '../../lib/useAutoClass';
 import {sortClasses} from '../../../../../packages/shared/src/students';
-import {formatClassOptionLabel,type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
+import {type SchoolRecord,type TeacherCatalog} from '../../../../../packages/shared/src/teacherCatalog';
 import {buildDashboard,type DashboardSource} from '../../../../../packages/shared/src/dashboard';
 import {BarChart} from './components/BarChart';
 import TeacherHealthBanner from '../../components/TeacherHealthBanner';
@@ -44,7 +44,7 @@ export default function DashboardPage({catalog,schools,storageKey}:{catalog:Teac
   <div className="results-filters dashboard-filters">
    <label className="results-field"><span>Ngày</span><input aria-label="Ngày dashboard" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
    {showSchoolFilter&&<label className="results-field"><span>Trường / Cơ sở</span><select aria-label="Trường dashboard" value={effectiveSchoolFilter} onChange={e=>{const next=e.target.value;manualClass.current=true;setSchoolFilter(next);writeTeacherPref(storageKey,'dashboard.schoolId',next);const nextClasses=!next?sortClasses(catalog.classes):sortClasses(catalog.classes.filter(c=>c.schoolId===next||c.parentSchoolId===next));const nextClassId=nextClasses.some(c=>c.id===classId)?classId:(nextClasses[0]?.id||'');setClassId(nextClassId);writeTeacherPref(storageKey,'dashboard.classId',nextClassId);}}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
-   <label className="results-field"><span>Lớp</span><select aria-label="Lớp dashboard" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'dashboard.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>
+   <label className="results-field"><span>Lớp</span><select aria-label="Lớp dashboard" value={classId} onChange={e=>{const next=e.target.value;manualClass.current=true;setClassId(next);writeTeacherPref(storageKey,'dashboard.classId',next);}}><option value="">Tất cả</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <label className="results-field"><span>Khoảng thời gian</span><select aria-label="Khoảng ngày" value={days} onChange={e=>{const next=Number(e.target.value) as 7|14;setDays(next);writeTeacherPref(storageKey,'dashboard.days',String(next));}}><option value={7}>7 ngày</option><option value={14}>14 ngày</option></select></label>
   </div>
   {error&&<p role="alert" className="form-error">{error}</p>}

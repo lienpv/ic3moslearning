@@ -5,7 +5,7 @@ import {useTeacherCache} from '../../lib/teacherCache';
 import {attState,isActive} from '../../../../../packages/shared/src/periods';
 import {SLOTS,type SlotCode} from '../../../../../packages/shared/src/roster';
 import {sortClasses,sortStudentsByName} from '../../../../../packages/shared/src/students';
-import {formatClassOptionLabel,loginModeLabel,resolveLoginMode,type SchoolRecord,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {loginModeLabel,resolveLoginMode,type SchoolRecord,type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
 import {deriveSchoolFilterOptions,useAutoSuggestion} from '../../lib/useAutoClass';
 import EditorDialog,{useEditorConfirm} from './components/EditorDialog';
 import {Button} from '../../components/ui/button';
@@ -153,7 +153,7 @@ export default function AttendancePage({classes,schools,onAddStudent,revision=0,
   <div className="regular-toolbar attendance-reference-toolbar">
    <label>Ngày<input aria-label="Ngày điểm danh" type="date" max={todayVN()} value={draft.day} disabled={frozen} onChange={event=>void changeDay(event.target.value)}/></label>
    {showSchoolFilter&&<label>Trường / Cơ sở<select aria-label="Trường điểm danh" value={effectiveSchoolFilter} disabled={frozen} onChange={event=>void changeSchool(event.target.value)}><option value="">Tất cả</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.isBranch?`└ ${s.name}`:s.name}</option>)}</select></label>}
-   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{formatClassOptionLabel(cls,orderedClasses)}</option>)}</optgroup>)}</select></label>
+   <label>Lớp<select aria-label="Lớp điểm danh" value={classId} disabled={frozen} onChange={event=>void changeClass(event.target.value)}><option value="">— Chọn lớp —</option>{[...new Set(orderedClasses.map(cls=>cls.grade))].sort((a,b)=>a-b).map(grade=><optgroup key={grade} label={'Khối '+grade}>{orderedClasses.filter(cls=>cls.grade===grade).map(cls=><option key={cls.id} value={cls.id}>{cls.name}</option>)}</optgroup>)}</select></label>
    {data&&<span className={'teacher-state '+(resolveLoginMode(data)==='free'?'is-login-free':resolveLoginMode(data)==='pin'?'is-lock-pin':'is-lock-attendance')}>Chế độ HS: {loginModeLabel(resolveLoginMode(data))}</span>}
   </div>
   {error&&<p role="alert" className="form-error">{error}{loadError&&classId&&<Button variant="ghost" size="sm" disabled={disabled} onClick={()=>void load().then(value=>{if(value)replace(newAttendanceDraft(value,draft.day,preferredPeriods()));})}>Tải lại</Button>}</p>}

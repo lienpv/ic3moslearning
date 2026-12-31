@@ -75,6 +75,8 @@ it('auto-selects both matching school and class for duplicate names and offers a
    expect((screen.getByLabelText('Trường kết quả') as HTMLSelectElement).value).toBe('s2');
    expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b1');
   });
+  const classOptions=Array.from((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).options).map(o=>o.textContent);
+  expect(classOptions).toEqual(['Tất cả','4.1','4.2']);
   fireEvent.change(screen.getByLabelText('Lớp kết quả'),{target:{value:'b2'}});
   expect((screen.getByLabelText('Lớp kết quả') as HTMLSelectElement).value).toBe('b2');
   expect(screen.queryByText(/Theo TKB/)).toBeNull();
