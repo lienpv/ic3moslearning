@@ -104,6 +104,24 @@ it('removes the obsolete PIN switch from general configuration',async()=>{
  render(<MemoryRouter initialEntries={['/giao-vien/cau-hinh']}><TeacherWorkspace user={user}/></MemoryRouter>);
  await screen.findByRole('switch',{name:'Chế độ thi'});expect(screen.queryByRole('switch',{name:'Yêu cầu học sinh nhập mã PIN'})).toBeNull();expect(screen.getAllByRole('switch')).toHaveLength(2);
 });
+it('sorts classes naturally in Exam and AI settings dropdown and quick chips',async()=>{
+ const unsortedSettings={
+  school:{exam:false,ai:true},
+  classes:[
+   {id:'c4-10',name:'4.10',preferences:{exam:false,ai:true},effective:{exam:false,ai:true}},
+   {id:'c3-10',name:'3.10',preferences:{exam:false,ai:true},effective:{exam:false,ai:true}},
+   {id:'c4-2',name:'4.2',preferences:{exam:true,ai:false},effective:{exam:true,ai:false}},
+   {id:'c3-2',name:'3.2',preferences:{exam:false,ai:true},effective:{exam:false,ai:true}},
+  ]
+ };
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>Response.json(path.includes('/api/teacher/exam')?{on:false,maxViolations:3,lockMinutes:5,action:'redo',fullscreen:false,aiEnabledBeforeExam:null,updatedAt:null}:path.includes('/settings')?unsortedSettings:catalog)));
+ render(<MemoryRouter initialEntries={['/giao-vien/che-do-thi']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ const select=await screen.findByLabelText('Phạm vi');
+ const options=Array.from(select.querySelectorAll('option')).map(o=>o.textContent?.trim());
+ expect(options).toEqual(['Toàn trường','3.2','3.10','4.2','4.10']);
+ const chips=Array.from(screen.getByLabelText('Chọn nhanh lớp học').querySelectorAll('button')).map(b=>b.textContent?.trim());
+ expect(chips).toEqual(['Toàn trường','3.2','3.10','4.2','4.10']);
+});
 it('clears cached workspace data when the same account changes role',async()=>{let reads=0;vi.stubGlobal('fetch',vi.fn(async()=>{if(reads++===0)return Response.json(catalog);throw Error('Role refresh unavailable');}));const ui=render(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={{...user,role:'admin'}}/></MemoryRouter>);await screen.findByText('Học sinh thử');ui.rerender(<MemoryRouter initialEntries={['/giao-vien/hoc-sinh']}><TeacherWorkspace user={{...user,role:'teacher'}}/></MemoryRouter>);expect(screen.queryByText('Học sinh thử')).toBeNull();await screen.findByRole('alert');});
 
 it('shows read-only login mode column and keeps delete-only bulk action on classes',async()=>{

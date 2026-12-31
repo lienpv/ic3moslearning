@@ -5,6 +5,7 @@ import {apiFetch} from '../../lib/api';
 import {useAutoSuggestion} from '../../lib/useAutoClass';
 import {readTeacherPref, writeTeacherPref} from '../../lib/teacherPrefs';
 import {buildSchoolTree, type SchoolRecord, type TeacherClass} from '../../../../../packages/shared/src/teacherCatalog';
+import {sortClasses} from '../../../../../packages/shared/src/students';
 import ExamSettings from './ExamSettings';
 import './settings-ai.css';
 
@@ -80,9 +81,10 @@ export default function SettingsPage({fields, schools = [], classes, storageKey}
   }
  }
 
+ const orderedClasses = useMemo(() => sortClasses(config?.classes || []), [config?.classes]);
  const activeFields = fields ?? (Object.keys(labels) as Key[]);
  const singleField = activeFields.length === 1 ? activeFields[0] : null;
- const selectedClass = config?.classes.find(row => row.id === scope);
+ const selectedClass = orderedClasses.find(row => row.id === scope);
  const settings = selectedClass?.effective ?? config?.school;
  const scopeName = selectedClass ? `Lớp ${selectedClass.name}` : 'Toàn trường';
 
@@ -160,12 +162,12 @@ export default function SettingsPage({fields, schools = [], classes, storageKey}
       <span>Phạm vi</span>
       <select value={scope} disabled={busy || loading} onChange={e => setScope(e.target.value)}>
        <option value="">Toàn trường</option>
-       {config.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+       {orderedClasses.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select>
      </label>
     </div>
 
-    {singleField && config.classes.length > 0 && (
+    {singleField && orderedClasses.length > 0 && (
      <div className="config-class-strip" aria-label="Chọn nhanh lớp học">
       <button
        type="button"
@@ -176,7 +178,7 @@ export default function SettingsPage({fields, schools = [], classes, storageKey}
        <span className={'chip-dot' + (singleField === 'exam' && config.school.exam ? ' is-exam-on' : singleField === 'ai' && config.school.ai && !config.school.exam ? ' is-ai-on' : '')}/>
        Toàn trường
       </button>
-      {config.classes.map(row => {
+      {orderedClasses.map(row => {
        const dotClass = singleField === 'exam'
         ? (row.effective.exam ? ' is-exam-on' : '')
         : (row.effective.ai && !row.effective.exam ? ' is-ai-on' : '');
