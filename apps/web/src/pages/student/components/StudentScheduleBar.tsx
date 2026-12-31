@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 export interface StudentScheduleBarProps{
  attemptId:string;
  startedAt?:number;
+ studentName?:string;
  className?:string;
  paused?:boolean;
 }
@@ -17,7 +18,7 @@ function formatElapsed(totalSeconds:number):string{
  return h>0?`${pad2(h)}:${pad2(m)}:${pad2(s)}`:`${pad2(m)}:${pad2(s)}`;
 }
 
-export default function StudentScheduleBar({attemptId,startedAt,className,paused=false}:StudentScheduleBarProps){
+export default function StudentScheduleBar({attemptId,startedAt,studentName,className,paused=false}:StudentScheduleBarProps){
  const [nowMs,setNowMs]=useState(()=>Date.now());
  const [fallbackStart,setFallbackStart]=useState<{attemptId:string;ms:number}>(()=>({attemptId,ms:Date.now()}));
  const [frozen,setFrozen]=useState<{attemptId:string;seconds:number}|null>(null);
@@ -49,18 +50,20 @@ export default function StudentScheduleBar({attemptId,startedAt,className,paused
  },[paused,attemptId,liveElapsed]);
 
  const elapsedSeconds=paused&&frozen&&frozen.attemptId===attemptId?frozen.seconds:liveElapsed;
- const trimmedClass=className?.trim();
+ const trimmedName=studentName?.trim()||'';
+ const trimmedClass=className?.trim()||'';
+ const formattedClass=trimmedClass?(/^lớp\b/i.test(trimmedClass)?trimmedClass:`Lớp ${trimmedClass}`):'';
 
  return (
   <div role="region" aria-label="Thời gian làm bài" className="student-schedule-bar">
-   {trimmedClass&&(
-    <div className="student-schedule-seg is-class-seg">
-     <span className="student-schedule-label">LỚP</span>
-     <strong className="student-schedule-value is-class">{trimmedClass}</strong>
+   {(trimmedName||formattedClass)&&(
+    <div className="student-schedule-seg is-student-seg">
+     {trimmedName&&<strong className="student-schedule-name">{trimmedName}</strong>}
+     {formattedClass&&<span className="student-schedule-class">{formattedClass}</span>}
     </div>
    )}
    <div className="student-schedule-seg is-elapsed-seg">
-    <span className="student-schedule-label">LÀM BÀI</span>
+    <span className="student-schedule-label">THỜI GIAN LÀM BÀI</span>
     <strong className="student-schedule-value is-elapsed">{formatElapsed(elapsedSeconds)}</strong>
    </div>
   </div>
