@@ -6,81 +6,214 @@
   background: #fff;
   border: 1px solid #e0e7f0;
   border-radius: 14px;
-  padding: 24px;
+  padding: 20px 22px;
   font-size: 15px;
+  box-shadow: 0 1px 2px rgba(25, 40, 61, 0.04);
+}
+
+.exam-settings-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .exam-settings header p {
   margin: 0;
   color: #315ee8;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .exam-settings h2 {
-  margin: 6px 0;
-  font-size: 20px;
-}
-
-.exam-switch,
-.exam-check {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #19283d;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  font-size: 15px;
+  gap: 8px;
 }
 
-.exam-switch input,
-.exam-check input {
-  accent-color: #315ee8;
-  width: 18px;
-  height: 18px;
+.exam-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.exam-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 14px 16px;
+  border: 1px solid #dbe3ed;
+  border-radius: 12px;
+  background: #f8fafc;
 }
 
 .exam-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
 }
 
-.exam-fields label {
+.exam-field {
   display: grid;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13.5px;
   font-weight: 600;
+  color: #19283d;
+  align-content: start;
 }
 
-.exam-fields input,
+.exam-field small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #5a697e;
+  line-height: 1.45;
+}
+
+.exam-fields input:not([type=checkbox]),
 .exam-fields select {
-  height: 44px;
-  border: 1px solid #dbe3ed;
+  height: 42px;
+  width: 100%;
+  border: 1px solid #d6dfeb;
   border-radius: 8px;
   padding-inline: 12px;
   font: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #19283d;
+  background: #fff;
 }
 
-.exam-fields .exam-check {
+.exam-fields input:not([type=checkbox]):focus,
+.exam-fields select:focus {
+  outline: 0;
+  border-color: #315ee8;
+  box-shadow: 0 0 0 2px rgba(49, 94, 232, 0.14);
+}
+
+.exam-input-unit {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.exam-input-unit input {
+  padding-right: 54px !important;
+}
+
+.exam-input-unit span {
+  position: absolute;
+  right: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.exam-toggle-row {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #dbe3ed;
+  border-radius: 12px;
+  background: #f8fafc;
+  cursor: pointer;
 }
 
-.exam-ai-note,
-.exam-hint {
+.exam-toggle-row > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.exam-toggle-row svg {
+  margin-top: 2px;
+  color: #315ee8;
+  flex-shrink: 0;
+}
+
+.exam-toggle-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.exam-toggle-copy b {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #19283d;
+}
+
+.exam-toggle-copy small {
+  font-size: 12.5px;
+  font-weight: 400;
   color: #5a697e;
-  font-size: 14px;
-  line-height: 1.6;
+}
+
+.exam-ai-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 9px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.exam-hint {
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .exam-settings footer {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid #eef2f7;
+}
+
+.exam-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .exam-saved {
-  color: #167a62;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #047857;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .exam-error {
