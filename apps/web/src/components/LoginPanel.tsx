@@ -10,6 +10,35 @@ interface SchoolOption{id:string;label:string;group?:string;code?:string|null}
 interface StudentOption{id:string;fullName:string}
 interface StudentRoster{pinRequired?:boolean;status:'open'|'chua';students:StudentOption[]}
 const STUDENT_SCHOOL_KEY='ic3.student.schoolId';
+const STUDENT_PC_MACHINE_KEY='ic3.student.pcMachine';
+export function parsePcMachine(raw:string|null|undefined):string{
+ if(typeof raw!=='string')return '';
+ const matches=raw.trim().match(/\d+/g);
+ if(!matches?.length)return '';
+ const last=matches[matches.length-1];
+ const stripped=last.replace(/^0+/,'')||'0';
+ return stripped.slice(0,3);
+}
+function resolveInitialMachine(search:string):string{
+ try{
+  const params=new URLSearchParams(search);
+  for(const [key,value] of params.entries()){
+   if(key.toLowerCase()==='pc'){
+    const parsed=parsePcMachine(value);
+    if(parsed!==''){
+     try{localStorage.setItem(STUDENT_PC_MACHINE_KEY,parsed);}catch{}
+     return parsed;
+    }
+    break;
+   }
+  }
+ }catch{}
+ try{
+  const saved=localStorage.getItem(STUDENT_PC_MACHINE_KEY)||'';
+  if(/^\d{1,3}$/.test(saved))return saved;
+ }catch{}
+ return '';
+}
 const PUBLIC_CLASSES_CACHE_KEY='ic3.public.classes.v1';
 const PUBLIC_CLASSES_MAX_AGE_MS=24*60*60*1000;
 const ROSTER_FOCUS_COOLDOWN_MS=3000;
@@ -43,7 +72,7 @@ function resolveInitialSchool(list:ClassOption[],urlSchoolParam:string):string{
 export function LoginPanel({teacher,onLogin,onLoginStart}:{teacher:boolean;onLogin:(user:UserSession)=>void;onLoginStart?:()=>void}){
  const [classes,setClasses]=useState<ClassOption[]>([]),[students,setStudents]=useState<StudentOption[]>([]);
  const [pinRequired,setPinRequired]=useState(true);
- const [machine,setMachine]=useState('');
+ const [machine,setMachine]=useState(()=>teacher?'':resolveInitialMachine(window.location.search));
  const [rosterClassId,setRosterClassId]=useState('');
  const [rosterStatus,setRosterStatus]=useState<'open'|'chua'>('open');
  const [schoolId,setSchoolId]=useState(''),[classId,setClassId]=useState(''),[studentId,setStudentId]=useState(''),[pin,setPin]=useState('');

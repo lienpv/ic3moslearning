@@ -2,8 +2,8 @@
 import React from 'react';
 import {it,afterEach,expect,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
-import {LoginPanel,ChangePasswordPanel} from './LoginPanel';
-afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();vi.restoreAllMocks();});
+import {LoginPanel,ChangePasswordPanel,parsePcMachine} from './LoginPanel';
+afterEach(()=>{cleanup();localStorage.clear();window.history.replaceState({},'','/');vi.unstubAllGlobals();vi.restoreAllMocks();});
 it('loads student names once per chosen class and sends a PIN preserving leading zeros',async()=>{
  const requests: {url:string;body?:string}[]=[];
  vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
@@ -213,4 +213,48 @@ it('throttles rapid window focus roster reloads while allowing manual reload imm
  // Manual reload bypasses cooldown immediately.
  fireEvent.click(screen.getByRole('button',{name:'↻ Tải lại danh sách'}));
  await waitFor(()=>expect(rosterCalls).toBe(2));
+});
+
+it('parses pc query values to numeric machine numbers stripping leading zeros',()=>{
+ expect(parsePcMachine('PC099')).toBe('99');
+ expect(parsePcMachine('...005')).toBe('5');
+ expect(parsePcMachine('LAB2-PC005')).toBe('5');
+ expect(parsePcMachine('PC000')).toBe('0');
+ expect(parsePcMachine('123')).toBe('123');
+ expect(parsePcMachine('PC')).toBe('');
+ expect(parsePcMachine('')).toBe('');
+ expect(parsePcMachine(null)).toBe('');
+});
+
+it('auto-fills student machine input from ?pc= query param, persists it, and submits it on login',async()=>{
+ window.history.replaceState({},'','/?pc=PC099');
+ const onLogin=vi.fn();
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
+  if(path==='/api/public/classes')return Response.json([{id:'c42',name:'4.2'}]);
+  if(path.endsWith('/students'))return Response.json({status:'open',pinRequired:false,students:[{id:'a',fullName:'Đặng An'}]});
+  if(path==='/api/auth/me')return Response.json({kind:'student',id:'a',schoolId:'school',displayName:'Đặng An'});
+  return Response.json({});
+ }));
+ const {unmount}=render(<LoginPanel teacher={false} onLogin={onLogin}/>);
+ expect((screen.getByLabelText('Số máy') as HTMLInputElement).value).toBe('99');
+ expect(localStorage.getItem('ic3.student.pcMachine')).toBe('99');
+ fireEvent.click(screen.getByRole('combobox',{name:'Lớp của em'}));
+ fireEvent.click(await screen.findByRole('option',{name:'4.2'}));
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Tên của em'}) as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('combobox',{name:'Tên của em'}));
+ fireEvent.click(screen.getByRole('option',{name:'Đặng An'}));
+ fireEvent.click(screen.getByRole('button',{name:'Vào học'}));
+ await waitFor(()=>expect(onLogin).toHaveBeenCalledWith(expect.objectContaining({kind:'student',id:'a',machine:'99'})));
+ unmount();
+
+ // Visiting "/" after logout retains the remembered machine number
+ window.history.replaceState({},'','/');
+ const second=render(<LoginPanel teacher={false} onLogin={()=>{}}/>);
+ expect((screen.getByLabelText('Số máy') as HTMLInputElement).value).toBe('99');
+ second.unmount();
+
+ // Different ?pc= value overrides the remembered machine number
+ window.history.replaceState({},'','/?PC=MAY005');
+ render(<LoginPanel teacher={false} onLogin={()=>{}}/>);
+ expect((screen.getByLabelText('Số máy') as HTMLInputElement).value).toBe('5');
 });
