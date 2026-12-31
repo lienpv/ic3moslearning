@@ -5,6 +5,7 @@ import { decryptSecret, encryptSecret, maskApiKey, validateGeminiApiKey } from '
 import { ApiError } from './auth.ts';
 import { readTeacherBody } from './teacherInput.ts';
 import { processOneAiJob } from '../ai/jobs.ts';
+import { GeminiError, probeGeminiKey } from '../ai/gemini.ts';
 
 interface AiKeySlot {
   configured: boolean;
@@ -102,6 +103,36 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
       });
     }
     return c.json(buildKeyConfig(status, !!(config.geminiKey || '').trim()));
+  });
+
+  app.post('/api/teacher/ai/key/test', async c => {
+    const token = await hash(c);
+    const input = await readTeacherBody(c);
+    let apiKey: string | null = null;
+    if (typeof input.apiKey === 'string' && input.apiKey.trim()) {
+      apiKey = validateGeminiApiKey(input.apiKey);
+      if (!apiKey) {
+        throw new ApiError(400, 'API key Gemini chưa hợp lệ (cần 10–256 ký tự, không chứa khoảng trắng).');
+      }
+    } else {
+      apiKey = await resolveActorApiKey(token);
+      if (!apiKey) {
+        throw new ApiError(400, 'Chưa cấu hình GEMINI_API_KEY. Hãy nhập key riêng hoặc nhờ quản trị viên cấu hình key chung.', 'AI_NO_KEY');
+      }
+    }
+    try {
+      const result = await probeGeminiKey({
+        apiKey,
+        model: config.geminiModel || 'gemini-2.5-flash',
+        fetchFn
+      });
+      return c.json(result);
+    } catch (err) {
+      if (err instanceof GeminiError) {
+        return c.json({ ok: false, kind: err.kind, error: err.message }, 400);
+      }
+      return c.json({ ok: false, kind: 'bad', error: 'Chưa kiểm tra được kết nối Gemini.' }, 400);
+    }
   });
 
   app.put('/api/teacher/ai/enabled', async c => {

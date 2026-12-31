@@ -108,11 +108,30 @@ export default function AiPage({
   const [showPersonal, setShowPersonal] = useState(false);
   const [showGlobal, setShowGlobal] = useState(false);
   const [keyBusyScope, setKeyBusyScope] = useState<'personal' | 'global' | null>(null);
+  const [testingKey, setTestingKey] = useState(false);
   const [keyNotice, setKeyNotice] = useState('');
   const [keyError, setKeyError] = useState('');
 
   const keyConfig = settings?.keyConfig;
   const isAdmin = keyConfig?.isAdmin ?? user?.role === 'admin';
+
+  async function testActiveKey() {
+    setTestingKey(true);
+    setKeyError('');
+    setKeyNotice('');
+    try {
+      const res = await apiFetch<{ ok: boolean; endpoint?: string; model?: string; error?: string }>('/api/teacher/ai/key/test', {
+        method: 'POST',
+        body: '{}'
+      });
+      const label = res.endpoint === 'vertex-express' ? 'Vertex AI Express' : 'Google AI Studio';
+      setKeyNotice(`Kết nối Gemini thành công (${label} · ${res.model || 'gemini-2.5-flash'}).`);
+    } catch (e) {
+      setKeyError(e instanceof Error ? e.message : 'Chưa kiểm tra được kết nối Gemini.');
+    } finally {
+      setTestingKey(false);
+    }
+  }
 
   async function saveKey(scope: 'personal' | 'global', apiKey: string | null) {
     setKeyBusyScope(scope);
@@ -199,6 +218,13 @@ export default function AiPage({
             limit: res.limit!,
             ...(typeof res.minIntervalMs === 'number' ? { minIntervalMs: res.minIntervalMs } : {})
           } : prev);
+        }
+        if (res.step?.processed && res.step?.saved === true) {
+          setError('');
+        } else if (res.step?.processed && res.step?.saved === false && res.step?.reason) {
+          setError(res.step.reason);
+        } else if (res.state === 'paused' && res.lastError) {
+          setError(res.lastError);
         }
         if (res.state !== 'running') return;
         const step = res.step;
@@ -305,16 +331,28 @@ export default function AiPage({
               Lấy API key miễn phí tại{' '}
               <a className="ai-studio-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
                 Google AI Studio ↗
-              </a>. Key được mã hóa trước khi lưu vào cơ sở dữ liệu.
+              </a>. Hỗ trợ cả key Google AI Studio (<code>AIza...</code>) và Vertex AI Express (<code>AQ....</code>). Key được mã hóa trước khi lưu.
             </p>
           </div>
-          <span
-            className={'config-status-pill ' + (!keyConfig || activeSource === 'none' ? 'is-exam-on' : 'is-ai-on')}
-            role="status"
-          >
-            <span className="pill-dot" aria-hidden="true" />
-            {activeKeyLabel(activeSource)}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!keyConfig || activeSource === 'none' || keyBusyScope !== null || testingKey}
+              onClick={() => void testActiveKey()}
+            >
+              {testingKey ? <Loader2 size={14} className="spinning" /> : <Sparkles size={14} />}
+              {testingKey ? 'Đang kiểm tra…' : 'Kiểm tra key'}
+            </Button>
+            <span
+              className={'config-status-pill ' + (!keyConfig || activeSource === 'none' ? 'is-exam-on' : 'is-ai-on')}
+              role="status"
+            >
+              <span className="pill-dot" aria-hidden="true" />
+              {activeKeyLabel(activeSource)}
+            </span>
+          </div>
         </div>
 
         <div className="ai-priority-bar" aria-label="Thứ tự ưu tiên API key">
@@ -351,7 +389,7 @@ export default function AiPage({
                 type={showPersonal ? 'text' : 'password'}
                 aria-label="Gemini API key riêng"
                 autoComplete="off"
-                placeholder="Dán AIza... (10–256 ký tự)"
+                placeholder="Dán AIza... hoặc AQ.... (10–256 ký tự)"
                 value={personalInput}
                 disabled={keyBusyScope !== null}
                 onChange={e => setPersonalInput(e.target.value)}
@@ -394,7 +432,7 @@ export default function AiPage({
                   type={showGlobal ? 'text' : 'password'}
                   aria-label="Gemini API key chung"
                   autoComplete="off"
-                  placeholder="Dán AIza... dùng chung cho mọi giáo viên"
+                  placeholder="Dán AIza... hoặc AQ.... dùng chung cho mọi giáo viên"
                   value={globalInput}
                   disabled={keyBusyScope !== null}
                   onChange={e => setGlobalInput(e.target.value)}

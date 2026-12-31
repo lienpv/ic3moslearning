@@ -231,4 +231,76 @@ describe('teacher AI key routes', () => {
     expect(secondJson.step.waitMs).toBeGreaterThan(0);
     expect(geminiCalls).toBe(1);
   });
+
+  it('tests active key via POST /api/teacher/ai/key/test and reports config failures cleanly', async () => {
+    const aqEnc = await encryptSecret('AQ.AbTestVertexKey12345', PEPPER);
+    let failStatus: number | null = null;
+    const seenUrls: string[] = [];
+
+    const app = createApi({
+      config: makeConfig(),
+      formsFetch: (async (url: string | URL | Request) => {
+        seenUrls.push(String(url));
+        if (failStatus) {
+          return new Response(JSON.stringify({ error: { message: 'Permission denied' } }), { status: failStatus });
+        }
+        return Response.json({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] });
+      }) as unknown as typeof fetch,
+      db: {
+        async rpc<T>(fn: string) {
+          if (fn === 'ai_key_resolve_for_actor') {
+            return { personalCiphertext: aqEnc, globalCiphertext: null } as T;
+          }
+          throw new Error('Unexpected RPC: ' + fn);
+        },
+      },
+    });
+
+    const ok = await app.request('/api/teacher/ai/key/test', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, Cookie: `ic3_teacher_session=${TOKEN}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ ok: true, endpoint: 'vertex-express', model: 'gemini-2.5-flash' });
+    expect(seenUrls[0]).toContain('aiplatform.googleapis.com');
+
+    failStatus = 403;
+    const bad = await app.request('/api/teacher/ai/key/test', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, Cookie: `ic3_teacher_session=${TOKEN}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ ok: false, kind: 'config' });
+  });
+
+  it('sends p_kind=config to ai_worker_fail when Gemini returns 404', async () => {
+    const aqEnc = await encryptSecret('AQ.AbTestVertexKey12345', PEPPER);
+    let failArgs: Record<string, unknown> | null = null;
+    await processOneAiJob({
+      config: makeConfig(),
+      fetchFn: (async () => new Response(JSON.stringify({ error: { message: 'Not found' } }), { status: 404 })) as unknown as typeof fetch,
+      db: {
+        async rpc<T>(fn: string, args: Record<string, unknown>) {
+          if (fn === 'ai_worker_claim') {
+            return {
+              claimed: true,
+              topicId: 't1',
+              questionId: 'q1',
+              versionHash: 'hash1',
+              personalKeyCiphertext: aqEnc,
+              question: { id: 'q1', qtype: 'mc', body: 'Câu 1', image: null, options: [{ text: 'A' }], rows: null, answer: [0] },
+            } as T;
+          }
+          if (fn === 'ai_worker_fail') {
+            failArgs = args;
+            return { ok: true } as T;
+          }
+          throw new Error('Unexpected RPC: ' + fn);
+        },
+      },
+    });
+    expect(failArgs).toMatchObject({ p_kind: 'config', p_question_id: 'q1' });
+  });
 });

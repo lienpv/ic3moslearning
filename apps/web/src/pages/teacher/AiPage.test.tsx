@@ -174,3 +174,39 @@ it('automatically steps through running AI jobs and stops when done', async () =
   expect(screen.getByText('2/2')).toBeTruthy();
   expect(screen.getByText('Hoàn tất', { selector: 'span.teacher-state.ready' })).toBeTruthy();
 });
+
+it('tests the active saved API key and shows success or error message', async () => {
+  let fail = false;
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === '/api/teacher/settings') return Response.json({ school: { exam: false, ai: false }, classes: [] });
+    if (path === '/api/teacher/ai/settings') {
+      return Response.json({
+        enabled: false,
+        examEnabled: false,
+        used: 0,
+        limit: 18,
+        keyConfig: {
+          isAdmin: false,
+          personal: { configured: true, hint: 'AQ.A••••c8Cg', updatedAt: '2026-12-31T00:00:00Z' },
+          global: { configured: false, hint: null, updatedAt: null },
+          envConfigured: false,
+          activeSource: 'personal',
+        },
+      });
+    }
+    if (path.startsWith('/api/teacher/ai/topics')) return Response.json([]);
+    if (path === '/api/teacher/ai/key/test' && init?.method === 'POST') {
+      if (fail) return Response.json({ ok: false, kind: 'config', error: 'API key không có quyền.' }, { status: 400 });
+      return Response.json({ ok: true, endpoint: 'vertex-express', model: 'gemini-2.5-flash' });
+    }
+    return Response.json({});
+  }));
+
+  render(<AiPage user={{ kind: 'teacher', role: 'teacher', id: 'u1', schoolId: 's1', displayName: 'GV' }} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Kiểm tra key' }));
+  expect(await screen.findByText('Kết nối Gemini thành công (Vertex AI Express · gemini-2.5-flash).')).toBeTruthy();
+
+  fail = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra key' }));
+  expect(await screen.findByText('API key không có quyền.')).toBeTruthy();
+});

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { parseAi } from '../../functions/api/ai/parse';
 import { buildParts } from '../../functions/api/ai/prompt';
-import { createGemini, GeminiError } from '../../functions/api/ai/gemini';
+import { createGemini, GeminiError, probeGeminiKey, resolveGeminiEndpoint } from '../../functions/api/ai/gemini';
 
 it('parses fenced/plain JSON, array fields, and truncates long raw text safely', () => {
   expect(parseAi('```json\n{"tomtat":"Gợi ý","chitiet":["Dòng 1","Dòng 2"],"dapan":"Chuột"}\n```')).toEqual({
@@ -56,4 +56,45 @@ it('falls back on 400 and classifies 429 quota/rate, 503 busy, and missing key',
   await expect(
     createGemini({ apiKey: 'test-key', fetchFn: async () => new Response('overloaded', { status: 503 }) }).generate([{ text: 'hi' }])
   ).rejects.toMatchObject({ kind: 'busy' });
+});
+
+it('routes AQ. keys to Vertex AI Express, extracts safe error messages, and probes keys', async () => {
+  expect(resolveGeminiEndpoint('AQ.Abc123456', 'gemini-2.5-flash')).toEqual({
+    kind: 'vertex-express',
+    url: 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent',
+  });
+  expect(resolveGeminiEndpoint('AIzaSyTest12345', 'gemini-2.5-flash')).toEqual({
+    kind: 'ai-studio',
+    url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+  });
+
+  await expect(
+    createGemini({
+      apiKey: 'AQ.Abc123456',
+      fetchFn: async () =>
+        new Response(JSON.stringify({ error: { message: 'Model not found for key AQ.Abc123456789' } }), { status: 404 }),
+    }).generate([{ text: 'hi' }])
+  ).rejects.toMatchObject({
+    kind: 'config',
+    message: expect.stringContaining('[redacted-key]'),
+  });
+
+  const probeUrls: string[] = [];
+  const ok = await probeGeminiKey({
+    apiKey: 'AQ.Abc123456',
+    model: 'gemini-2.5-flash',
+    fetchFn: async url => {
+      probeUrls.push(String(url));
+      return Response.json({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] });
+    },
+  });
+  expect(ok).toEqual({ ok: true, endpoint: 'vertex-express', model: 'gemini-2.5-flash' });
+  expect(probeUrls[0]).toContain('aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent');
+
+  await expect(
+    probeGeminiKey({
+      apiKey: 'AIzaSyBadKey123',
+      fetchFn: async () => new Response(JSON.stringify({ error: { message: 'API key not valid' } }), { status: 403 }),
+    })
+  ).rejects.toMatchObject({ kind: 'config' });
 });
