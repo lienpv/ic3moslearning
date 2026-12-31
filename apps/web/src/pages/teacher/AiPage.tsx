@@ -125,7 +125,7 @@ export default function AiPage({
         body: '{}'
       });
       const label = res.endpoint === 'vertex-express' ? 'Vertex AI Express' : 'Google AI Studio';
-      setKeyNotice(`Kết nối Gemini thành công (${label} · ${res.model || 'gemini-2.5-flash'}).`);
+      setKeyNotice(`Kết nối Gemini thành công (${label} · ${res.model || 'gemini-flash-latest'}).`);
     } catch (e) {
       setKeyError(e instanceof Error ? e.message : 'Chưa kiểm tra được kết nối Gemini.');
     } finally {
@@ -331,7 +331,7 @@ export default function AiPage({
               Lấy API key miễn phí tại{' '}
               <a className="ai-studio-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
                 Google AI Studio ↗
-              </a>. Hỗ trợ cả key Google AI Studio (<code>AIza...</code>) và Vertex AI Express (<code>AQ....</code>). Key được mã hóa trước khi lưu.
+              </a>. Hỗ trợ cả key cũ (<code>AIza...</code>) và auth key mới (<code>AQ....</code>). Key được mã hóa trước khi lưu.
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

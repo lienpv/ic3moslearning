@@ -1,6 +1,6 @@
 import type { ApiConfig, ApiDb } from '../../_shared/db.ts';
 import { decryptSecret } from '../../_shared/secretBox.ts';
-import { createGemini, GeminiError } from './gemini.ts';
+import { createGemini, DEFAULT_GEMINI_MODEL, GeminiError } from './gemini.ts';
 import { buildParts, type PromptQuestion } from './prompt.ts';
 
 interface ClaimResult {
@@ -60,7 +60,7 @@ export async function processOneAiJob(opts: {
 
   try {
     const parts = await buildParts(claim.question, readImage);
-    const model = opts.config.geminiModel || 'gemini-2.5-flash';
+    const model = opts.config.geminiModel || DEFAULT_GEMINI_MODEL;
     const personalKey = claim.personalKeyCiphertext
       ? await decryptSecret(claim.personalKeyCiphertext, opts.config.secretPepper)
       : null;
@@ -81,7 +81,7 @@ export async function processOneAiJob(opts: {
       p_summary: result.summary,
       p_detail: result.detail,
       p_answer: result.answer,
-      p_model: model
+      p_model: result.model || model
     });
     return { processed: true, saved: saved.saved, reason: saved.reason };
   } catch (err) {

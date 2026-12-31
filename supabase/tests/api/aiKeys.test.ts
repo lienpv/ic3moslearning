@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../../functions/api/app';
 import { decryptSecret, encryptSecret, maskApiKey, validateGeminiApiKey } from '../../functions/_shared/secretBox';
 import { processOneAiJob } from '../../functions/api/ai/jobs';
+import { clearGeminiModelCache } from '../../functions/api/ai/gemini';
+
+afterEach(() => {
+  clearGeminiModelCache();
+});
 
 const PEPPER = 'test-pepper-value-at-least-32-chars-long';
 const TOKEN = 'a'.repeat(64);
@@ -262,8 +267,8 @@ describe('teacher AI key routes', () => {
       body: '{}',
     });
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ ok: true, endpoint: 'vertex-express', model: 'gemini-2.5-flash' });
-    expect(seenUrls[0]).toContain('aiplatform.googleapis.com');
+    expect(await ok.json()).toEqual({ ok: true, endpoint: 'ai-studio', model: 'gemini-2.5-flash' });
+    expect(seenUrls[0]).toContain('generativelanguage.googleapis.com');
 
     failStatus = 403;
     const bad = await app.request('/api/teacher/ai/key/test', {
@@ -276,11 +281,14 @@ describe('teacher AI key routes', () => {
   });
 
   it('sends p_kind=config to ai_worker_fail when Gemini returns 404', async () => {
-    const aqEnc = await encryptSecret('AQ.AbTestVertexKey12345', PEPPER);
+    const aqEnc = await encryptSecret('AQ.AbTestFail404Key123', PEPPER);
     let failArgs: Record<string, unknown> | null = null;
     await processOneAiJob({
       config: makeConfig(),
-      fetchFn: (async () => new Response(JSON.stringify({ error: { message: 'Not found' } }), { status: 404 })) as unknown as typeof fetch,
+      fetchFn: (async (url: string | URL | Request) => {
+        if (String(url).includes('?pageSize=100')) return Response.json({ models: [] });
+        return new Response(JSON.stringify({ error: { message: 'Not found' } }), { status: 404 });
+      }) as unknown as typeof fetch,
       db: {
         async rpc<T>(fn: string, args: Record<string, unknown>) {
           if (fn === 'ai_worker_claim') {

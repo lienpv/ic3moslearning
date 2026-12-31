@@ -5,7 +5,7 @@ import { decryptSecret, encryptSecret, maskApiKey, validateGeminiApiKey } from '
 import { ApiError } from './auth.ts';
 import { readTeacherBody } from './teacherInput.ts';
 import { processOneAiJob } from '../ai/jobs.ts';
-import { GeminiError, probeGeminiKey } from '../ai/gemini.ts';
+import { DEFAULT_GEMINI_MODEL, GeminiError, probeGeminiKey } from '../ai/gemini.ts';
 
 interface AiKeySlot {
   configured: boolean;
@@ -123,7 +123,7 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
     try {
       const result = await probeGeminiKey({
         apiKey,
-        model: config.geminiModel || 'gemini-2.5-flash',
+        model: config.geminiModel || DEFAULT_GEMINI_MODEL,
         fetchFn
       });
       return c.json(result);
