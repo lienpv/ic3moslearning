@@ -19,6 +19,7 @@ export default function RosterDialog({action,classes,schools,defaultSchoolId,tea
  const orderedClasses=sortClasses(classes);
  const [classId,setClassId]=useState(action.kind==='student.create'?action.classId||orderedClasses[0]?.id||'':''),[text,setText]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[started,setStarted]=useState(false),[complete,setComplete]=useState(false),[offset,setOffset]=useState(0),[pins,setPins]=useState<PinRow[]>([]),[secured,setSecured]=useState(false);
+ const [pinMode,setPinMode]=useState<'auto'|'custom'>('auto'),[customPin,setCustomPin]=useState('');
  const dialog=useRef<HTMLDialogElement>(null),requestId=useRef(crypto.randomUUID()),pending=useRef<{offset:number;requestId:string}|null>(null),savedPins=useRef<PinRow[]>([]);
  const labels={'class.create':'Thêm lớp','class.edit':'Sửa lớp','class.delete':'Xóa lớp','student.create':'Thêm học sinh','student.edit':'Sửa học sinh','student.delete':'Xóa học sinh','student.reset':'Cấp lại PIN'};
  const deleting=action.kind.endsWith('.delete'),adding=action.kind==='student.create',reset=action.kind==='student.reset',classForm=action.kind==='class.create'||action.kind==='class.edit';
@@ -45,9 +46,9 @@ export default function RosterDialog({action,classes,schools,defaultSchoolId,tea
     if(classForm){Object.assign(body,{name,khoi:grade,note,...(assignableSchools.length&&schoolId?{schoolId}:{}),...(isAdmin&&assignableTeachers.length&&teacherId?{teacherId}:{})});path='/api/teacher/classes'+(cls?'/'+cls.id:'');method=cls?'PUT':'POST';}
     else if(action.kind==='student.edit'){Object.assign(body,{fullName:name,note,birthDate:birthDate||null});path='/api/teacher/students/'+student!.id;method='PUT';}
     else if(deleting){path=cls?'/api/teacher/classes/'+cls.id:'/api/teacher/students/'+student!.id;method='DELETE';}
-    else if(reset)path='/api/teacher/students/'+student!.id+'/pin/reset';
+    else if(reset){if(pinMode==='custom')body.pin=customPin;path='/api/teacher/students/'+student!.id+'/pin/reset';}
     const result=await apiFetch<{pin?:string}>(path,{method,body:JSON.stringify(body)});
-    if(reset){setPins([{id:student!.id,fullName:student!.fullName,classId:student!.classId,pin:result.pin!}]);setComplete(true);setSecured(false);onSaved();}
+    if(reset){setPins([{id:student!.id,fullName:student!.fullName,classId:student!.classId,pin:result.pin!}]);setComplete(true);setSecured(pinMode==='custom');onSaved();}
     else{onSaved();onClose();}
    }
   }catch(e){setError(e instanceof Error?e.message:'Chưa lưu được. Hãy thử lại.');if(savedPins.current.length)onSaved();
@@ -67,8 +68,15 @@ export default function RosterDialog({action,classes,schools,defaultSchoolId,tea
    {adding&&<><label>Lớp<select aria-label="Lớp nhận học sinh" value={classId} disabled={busy||started||(action.kind==='student.create'&&!!action.enrolledOn)} onChange={e=>setClassId(e.target.value)}><option value="">Chọn lớp</option>{orderedClasses.map(c=><option key={c.id} value={c.id}>{formatClassOptionLabel(c,orderedClasses)}</option>)}</select></label>{!classes.length&&<p className="roster-hint">Tạo hoặc Import lớp trong mục Lớp học trước.</p>}<label>Danh sách học sinh<textarea aria-label="Danh sách học sinh" value={text} disabled={busy||started} rows={7} placeholder={'Mỗi em một dòng: Họ tên ; Ngày sinh (tuỳ chọn) ; Ghi chú\nNguyễn An ; 15/08/2016 ; Ghép 3\nTrần Bình'} onChange={e=>setText(e.target.value)}/></label>{action.kind==='student.create'&&action.enrolledOn&&<p className="roster-hint">Em được tính là vào học từ ngày {action.enrolledOn.split('-').reverse().join('/')}.</p>}<p className="roster-hint"><b>{valid.length} dòng hợp lệ</b> · Mỗi em sẽ có PIN riêng. Tên trùng được thêm A/B/C theo thứ tự.</p>{started&&<p role="status">Đã lưu {offset}/{valid.length} học sinh</p>}</>}
    {action.kind==='student.edit'&&<><label>Họ và tên<input aria-label="Họ và tên" required maxLength={120} value={name} disabled={busy} onChange={e=>{setName(e.target.value);changed();}}/></label><label>Ngày sinh<input aria-label="Ngày sinh" type="date" value={birthDate} disabled={busy} onChange={e=>{setBirthDate(e.target.value);changed();}}/></label><label>Ghi chú<textarea aria-label="Ghi chú" value={note} maxLength={1000} disabled={busy} onChange={e=>{setNote(e.target.value);changed();}}/></label><p className="roster-hint">Đổi tên, ngày sinh hoặc ghi chú giữ nguyên PIN và lịch sử của học sinh.</p></>}
    {deleting&&<p className="roster-confirm-text">Xóa <b>{cls?.name||student?.fullName}</b>{cls?' và danh sách học sinh trong lớp':''}? Hồ sơ đã có bài nộp hoặc điểm danh sẽ được giữ lại và không thể xóa.</p>}
-   {reset&&<p className="roster-confirm-text">Chỉ cấp lại PIN cho <b>{student?.fullName}</b>. PIN cũ hết hiệu lực. PIN cũ không thể xem lại; các học sinh khác giữ nguyên PIN.</p>}
-   <Button type="submit" disabled={busy||(adding&&(!classId||!valid.length))}>{busy?'Đang lưu…':deleting?'Xác nhận xóa':reset?'Xác nhận cấp PIN mới':adding&&started?'Thử lại, nhập tiếp':action.kind.endsWith('.edit')?'Lưu thay đổi':labels[action.kind]}</Button>
+   {reset&&<><p className="roster-confirm-text">Chỉ cấp lại PIN cho <b>{student?.fullName}</b>. PIN cũ hết hiệu lực. PIN cũ không thể xem lại; các học sinh khác giữ nguyên PIN.</p>
+    <fieldset className="pin-mode-group">
+     <legend>Cách đặt mã PIN</legend>
+     <label className="pin-mode-option"><input type="radio" name="single-pin-mode" checked={pinMode==='auto'} disabled={busy} onChange={()=>{setPinMode('auto');changed();}}/><span><b>Sinh PIN ngẫu nhiên (tự động)</b><small>Hệ thống tự tạo mã PIN 4 số khác mã cũ.</small></span></label>
+     <label className="pin-mode-option"><input type="radio" name="single-pin-mode" checked={pinMode==='custom'} disabled={busy} onChange={()=>{setPinMode('custom');changed();}}/><span><b>Tự nhập mã PIN (4 số)</b><small>Giáo viên tự chọn mã PIN dễ nhớ cho học sinh.</small></span></label>
+    </fieldset>
+    {pinMode==='custom'&&<><label className="pin-custom-field">Mã PIN 4 số<input className="pin-custom-input" aria-label="Mã PIN 4 số" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Ví dụ: 1234" value={customPin} disabled={busy} onChange={e=>{setCustomPin(e.target.value.replace(/\D/g,'').slice(0,4));changed();}}/></label>{customPin.length>0&&customPin.length<4&&<p className="roster-hint">Mã PIN cần nhập đủ 4 chữ số.</p>}</>}
+   </>}
+   <Button type="submit" disabled={busy||(adding&&(!classId||!valid.length))||(reset&&pinMode==='custom'&&!/^\d{4}$/.test(customPin))}>{busy?'Đang lưu…':deleting?'Xác nhận xóa':reset?'Xác nhận cấp PIN mới':adding&&started?'Thử lại, nhập tiếp':action.kind.endsWith('.edit')?'Lưu thay đổi':labels[action.kind]}</Button>
   </form>}
   {!!pins.length&&<section className="pin-result"><div className="pin-print-sheet"><h3>PIN cho {pins.length} học sinh</h3><p>PIN chỉ hiển thị trong phiên này. Lưu/in và cấp riêng cho từng em.</p><table><thead><tr><th>Lớp</th><th>Họ và tên</th><th>PIN mới</th></tr></thead><tbody>{pins.map(p=><tr key={p.id}><td>{classes.find(c=>c.id===p.classId)?.name}</td><td>{p.fullName}</td><td className="pin-value">{p.pin}</td></tr>)}</tbody></table></div><div className="pin-actions"><Button disabled={busy} onClick={()=>void download()}><Download size={16}/>Tải PIN Excel</Button><Button variant="outline" disabled={busy} onClick={()=>window.print()}><Printer size={16}/>In PIN</Button></div>{complete&&<p className="roster-success">Đã lưu thành công.</p>}</section>}
  </dialog>;

@@ -147,6 +147,55 @@ it('supports bulk PIN reset for selected students from dropdown',async()=>{
  expect(screen.getByRole('button',{name:'Tải PIN Excel'})).toBeTruthy();
 });
 
+it('supports setting one shared custom PIN for selected students and from class management',async()=>{
+ const calls:{path:string;body:Record<string,unknown>}[]=[];
+ const multiCatalog={
+  classes:[
+   {id:'c1',name:'4.1',grade:4,note:'',locked:false,students:2},
+   {id:'c2',name:'4.2',grade:4,note:'',locked:false,students:1},
+  ],
+  students:[
+   {id:'s1',classId:'c1',externalId:'001',fullName:'Học sinh A',note:''},
+   {id:'s2',classId:'c1',externalId:'002',fullName:'Học sinh B',note:''},
+   {id:'s3',classId:'c2',externalId:'003',fullName:'Học sinh C',note:''},
+  ],
+  topics:[],
+ };
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='POST'&&path.endsWith('/pin/reset')){
+   const body=JSON.parse(String(init.body||'{}'));
+   calls.push({path,body});
+   return Response.json({id:path.split('/')[4],pin:body.pin});
+  }
+  if(path==='/api/teacher/schools')return Response.json({canManage:false,currentSchoolId:'s1',schools:[]});
+  return Response.json(multiCatalog);
+ }));
+
+ const classView=render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ await screen.findByText('4.1');
+ fireEvent.click(screen.getByRole('button',{name:'Đặt lại PIN cho lớp 4.1'}));
+ fireEvent.click(await screen.findByRole('radio',{name:/Đặt chung 1 mã PIN/}));
+ fireEvent.change(screen.getByLabelText('Mã PIN chung 4 số'),{target:{value:'2580'}});
+ fireEvent.click(screen.getByRole('button',{name:'Xác nhận đặt lại PIN (2 HS)'}));
+ await waitFor(()=>expect(calls).toHaveLength(2));
+ expect(calls.every(c=>c.body.pin==='2580')).toBe(true);
+ expect(await screen.findByText(/Mã PIN chung đã áp dụng cho/)).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Đóng'}));
+ classView.unmount();
+
+ calls.length=0;
+ render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc']}><TeacherWorkspace user={user}/></MemoryRouter>);
+ await screen.findByText('4.1');
+ fireEvent.click(screen.getByLabelText('Chọn tất cả lớp'));
+ fireEvent.click(screen.getByRole('button',{name:'Thao tác hàng loạt (2)'}));
+ fireEvent.click(await screen.findByRole('menuitem',{name:'Đặt lại PIN (2 lớp · 3 HS)'}));
+ fireEvent.click(await screen.findByRole('radio',{name:/Đặt chung 1 mã PIN/}));
+ fireEvent.change(screen.getByLabelText('Mã PIN chung 4 số'),{target:{value:'1357'}});
+ fireEvent.click(screen.getByRole('button',{name:'Xác nhận đặt lại PIN (3 HS)'}));
+ await waitFor(()=>expect(calls).toHaveLength(3));
+ expect(calls.every(c=>c.body.pin==='1357')).toBe(true);
+});
+
 it('sorts classes naturally and students by Vietnamese given name in catalog tables',async()=>{
  const unsortedCatalog={
   classes:[

@@ -57,12 +57,17 @@ export function registerAuth(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig}){
  app.post('/api/classes/:id/pins/reset',async c=>{
   const user=await actor(c);if(user.kind!=='teacher'||user.mustChangePassword)throw new ApiError(403,'Bạn không có quyền truy cập.');
   const input=await body(c),rawIds=input.studentIds;
+  let customPin:string|undefined;
+  if(input.pin!==undefined&&input.pin!==''){
+   if(typeof input.pin!=='string'||!/^\d{4}$/.test(input.pin))throw new ApiError(400,'Mã PIN phải gồm đúng 4 chữ số.');
+   customPin=input.pin;
+  }
   if(!uuid(c.req.param('id'))||!Array.isArray(rawIds)||rawIds.length<1||rawIds.length>20||!rawIds.every(uuid))throw new ApiError(400,'Hãy chọn từ 1 đến 20 học sinh cần cấp lại PIN.');
   const ids=(rawIds as string[]).map(id=>id.toLowerCase());
   if(new Set(ids).size!==ids.length)throw new ApiError(400,'Danh sách học sinh bị trùng.');
   const token=await tokenHash(requestSessionToken(c.req.raw)!);
   await db.rpc('teacher_can_manage_class',{p_token_hash:token,p_class_id:c.req.param('id')});
-  const pins=await Promise.all(ids.map(async studentId=>{const pin=generatePin();return {studentId,pin,pinHash:await hashSecret(pin,config.secretPepper)};}));
+  const pins=await Promise.all(ids.map(async studentId=>{const pin=customPin??generatePin();return {studentId,pin,pinHash:await hashSecret(pin,config.secretPepper)};}));
   const rows=await db.rpc<{studentId:string;fullName:string}[]>('teacher_reset_pins',{p_token_hash:token,p_class_id:c.req.param('id'),p_pins:pins.map(({studentId,pinHash})=>({studentId,pinHash}))});
   return c.json(rows.map(row=>({...row,pin:pins.find(p=>p.studentId===row.studentId)!.pin})));
  });

@@ -37,18 +37,23 @@ export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig})
    if(action==='student.add'){
     write.students=await Promise.all((data.students as {fullName:string;note:string}[]).map(async(s,index)=>({...s,pinIndex:index,pinHash:await hashSecret(await pinFor(context.actorId,requestId,index),config.secretPepper)})));
    }else if(action==='student.reset'){
-    let counter=0,pin=await pinFor(context.actorId,requestId,0);
-    if(action==='student.reset'){
+    const customPin=typeof data.pin==='string'?data.pin:undefined;
+    if(customPin){
+     delete write.pin;
+     write.previousHash=context.secret?.pinHash??null;write.pinCounter=0;
+     write.pinHash=await hashSecret(customPin,config.secretPepper);
+    }else{
+     let counter=0,pin=await pinFor(context.actorId,requestId,0);
      if(context.secret?.pinHash)while(await verifySecret(pin,context.secret.pinHash,config.secretPepper)){pin=await pinFor(context.actorId,requestId,0,++counter);}
      write.previousHash=context.secret?.pinHash??null;write.pinCounter=counter;
+     write.pinHash=await hashSecret(pin,config.secretPepper);
     }
-    write.pinHash=await hashSecret(pin,config.secretPepper);
    }
    result=await db.rpc<WriteResult>('teacher_roster_write',{p_token_hash:hash,p_request_id:requestId,p_fingerprint:fingerprint,p_action:action,p_input:write});
   }
   const {_pins,...publicResult}=result;
   if(result.added)return {...publicResult,added:await Promise.all(result.added.map(async row=>{const ref=_pins.find(p=>p.id===row.id)!;return {...row,pin:await pinFor(context.actorId,requestId,ref.index,ref.counter)};}))};
-  if(_pins.length){const ref=_pins[0];return {...publicResult,pin:await pinFor(context.actorId,requestId,ref.index,ref.counter)};}
+  if(_pins.length){if(action==='student.reset'&&typeof data.pin==='string')return {...publicResult,pin:data.pin};const ref=_pins[0];return {...publicResult,pin:await pinFor(context.actorId,requestId,ref.index,ref.counter)};}
   return publicResult;
  }
  const id=(c:Context)=>{const value=c.req.param('id');if(!uuid(value))throw new ApiError(400,'Mã hồ sơ chưa hợp lệ.');return value.toLowerCase();};
@@ -92,5 +97,13 @@ export function registerRoster(app:Hono,{db,config}:{db:ApiDb;config:ApiConfig})
   await mutate(c,'student.update',data,input,studentId);return c.body(null,204);
  });
  app.delete('/api/teacher/students/:id',async c=>{const input=await read(c),studentId=id(c);await mutate(c,'student.delete',{studentId},input,studentId);return c.body(null,204);});
- app.post('/api/teacher/students/:id/pin/reset',async c=>{const input=await read(c),studentId=id(c);return c.json(await mutate(c,'student.reset',{studentId},input,studentId));});
+ app.post('/api/teacher/students/:id/pin/reset',async c=>{
+  const input=await read(c),studentId=id(c);
+  let customPin:string|undefined;
+  if(input.pin!==undefined&&input.pin!==''){
+   if(typeof input.pin!=='string'||!/^\d{4}$/.test(input.pin))throw new ApiError(400,'Mã PIN phải gồm đúng 4 chữ số.');
+   customPin=input.pin;
+  }
+  return c.json(await mutate(c,'student.reset',{studentId,...(customPin?{pin:customPin}:{})},input,studentId));
+ });
 }

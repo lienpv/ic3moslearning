@@ -29,6 +29,23 @@ it('resets only the selected student and displays only that PIN',async()=>{
  render(<RosterDialog action={{kind:'student.reset',student}} classes={[cls]} onClose={vi.fn()} onSaved={vi.fn()}/>);
  fireEvent.click(screen.getByRole('button',{name:'Xác nhận cấp PIN mới'}));await screen.findByRole('cell',{name:'0012'});expect(fetch.mock.calls[0][0]).toBe('/api/teacher/students/student-a/pin/reset');expect(fetch).toHaveBeenCalledOnce();expect(screen.getByText('PIN cho 1 học sinh')).toBeTruthy();
 });
+it('allows setting a custom 4-digit PIN for one student and validates length',async()=>{
+ const bodies:Record<string,unknown>[]=[];
+ const fetch=vi.fn(async(_url:string,init?:RequestInit)=>{bodies.push(JSON.parse(String(init?.body)));return Response.json({id:student.id,pin:'2468'});});
+ vi.stubGlobal('fetch',fetch);
+ render(<RosterDialog action={{kind:'student.reset',student}} classes={[cls]} onClose={vi.fn()} onSaved={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('radio',{name:/Tự nhập mã PIN/}));
+ const submit=screen.getByRole('button',{name:'Xác nhận cấp PIN mới'}) as HTMLButtonElement;
+ expect(submit.disabled).toBe(true);
+ fireEvent.change(screen.getByLabelText('Mã PIN 4 số'),{target:{value:'24'}});
+ expect(submit.disabled).toBe(true);
+ expect(screen.getByText('Mã PIN cần nhập đủ 4 chữ số.')).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Mã PIN 4 số'),{target:{value:'24a68'}});
+ expect(submit.disabled).toBe(false);
+ fireEvent.click(submit);
+ await screen.findByRole('cell',{name:'2468'});
+ expect(bodies[0]).toMatchObject({pin:'2468'});
+});
 it('keeps a protected deletion open and shows the server reason verbatim',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({error:'Học sinh đã có bài nộp, không xóa được'},{status:409})));const saved=vi.fn();
  render(<RosterDialog action={{kind:'student.delete',student}} classes={[cls]} onClose={vi.fn()} onSaved={saved}/>);fireEvent.click(screen.getByRole('button',{name:'Xác nhận xóa'}));expect((await screen.findByRole('alert')).textContent).toContain('Học sinh đã có bài nộp, không xóa được');expect(saved).not.toHaveBeenCalled();
