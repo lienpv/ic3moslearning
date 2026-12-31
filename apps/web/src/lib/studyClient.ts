@@ -146,15 +146,15 @@ export class StudyClient{
  }
  private async openOnce(topic:string,fresh:boolean,preferServer:boolean):Promise<StudentAttempt>{
   const local=this.state.entries[topic],job=local&&this.state.jobs[local.attempt.attemptId];
-  if(!fresh&&!preferServer&&local&&job)return local.attempt;
+  if(!fresh&&!preferServer&&local&&job&&job.state!=='sent')return local.attempt;
   if(fresh&&job&&['pending','auth'].includes(job.state))throw Error('Em còn bài đang chờ gửi. Hãy gửi xong trước khi làm lượt mới.');
   if(fresh&&this.state.starts[topic]&&!this.state.starts[topic].fresh)throw Error('Em còn yêu cầu mở lượt cũ chưa xác nhận. Hãy mở lại lượt cũ trước rồi bắt đầu lượt mới.');
   const start=this.state.starts[topic]??{requestId:crypto.randomUUID(),fresh};this.state.starts[topic]=start;await this.persist();this.check();
   let server:StudentAttempt;try{server=await this.transport(`/api/student/topics/${encodeURIComponent(topic)}/start`,'POST',start);}catch(e){
    if(e instanceof ApiError&&e.status!==0&&e.status<500&&e.status!==429){delete this.state.starts[topic];await this.persist();}
-   if(!fresh&&local&&e instanceof ApiError&&e.status===0){this.error='Chưa kết nối máy chủ. Em có thể làm tiếp bản đã lưu trên máy.';this.emit();return local.attempt;}throw e;
+   if(!fresh&&local&&job?.state!=='sent'&&e instanceof ApiError&&e.status===0){this.error='Chưa kết nối máy chủ. Em có thể làm tiếp bản đã lưu trên máy.';this.emit();return local.attempt;}throw e;
   }this.check();delete this.state.starts[topic];
-  const latest=this.state.entries[topic],dirty=latest&&latest.seq>latest.ack;
+  const latest=this.state.entries[topic],latestSent=!!(latest&&this.state.jobs[latest.attempt.attemptId]?.state==='sent'),dirty=!!(latest&&!latestSent&&latest.seq>latest.ack);
   const conflict=latest&&(latest.attempt.attemptId!==server.attemptId?dirty:server.seq>=latest.seq&&!same(server.answers,latest.answers)&&dirty);
   if(conflict&&!start.fresh&&!preferServer){await this.persist();throw Error('Nháp máy chủ khác hoặc mới hơn nháp trên máy này. Em hãy mở lại từ máy chủ để đối chiếu.');}
   if(start.fresh||preferServer||!latest||latest.attempt.attemptId!==server.attemptId||server.seq>latest.seq){if(latest&&dirty)this.state.archives.push(structuredClone(latest));this.state.entries[topic]={attempt:server,answers:structuredClone(server.answers),seq:server.seq,ack:server.seq,flags:[],updatedAt:Date.now()};}

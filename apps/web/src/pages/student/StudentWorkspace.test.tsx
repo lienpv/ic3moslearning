@@ -55,3 +55,45 @@ it('shows a one-click resume card for an in-progress draft and restores saved an
   c.stop();
  }
 });
+
+it('starts a new attempt instead of jumping back to the result screen after Chọn bài khác -> Mở bài làm',async()=>{
+ let attemptNo=0,done=0;
+ const questions:any=[{id:'q1',qtype:'mc',required:true,body:'Câu 1',image:null,rows:null,options:[{i:0,text:'Đáp án A',image:null},{i:1,text:'Đáp án B',image:null}]}];
+ const c=new StudyClient('s/p',{lock:async()=>()=>{},read:async()=>null,write:async()=>{}},async(path)=>{
+  if(path.endsWith('/today'))return{day:'2026-12-31',grade:4,topics:[{id:'t-repeat',chude:'Chủ đề 1',test:'Đề lặp 2 lần'}],tasks:[{no:1,reported:false,items:[{topicId:'t-repeat',chude:'Chủ đề 1',test:'Đề lặp 2 lần',times:2,thr:700,done}]}],history:[]};
+  if(path.endsWith('/start')){
+   attemptNo++;
+   return{attemptId:'att-'+attemptNo,versionId:'v1',status:'active',seed:42,taskNo:1,threshold:700,day:'2026-12-31',expiresAt:'2027-01-01T00:00:00+07:00',now:'2026-12-31T10:00:00+07:00',seq:0,answers:{},topic:{id:'t-repeat',chude:'Chủ đề 1',test:'Đề lặp 2 lần'},questions};
+  }
+  if(path.endsWith('/attempts')){
+   done++;
+   return{attemptId:'att-'+attemptNo,score:1000,max:1000,passed:true,threshold:700,submittedAt:'2026-12-31T10:01:00+07:00'};
+  }
+  return{ok:true};
+ });
+ await c.init();
+ try{
+  render(<MemoryRouter initialEntries={['/']}><StudyArea client={c} user={{id:'p',schoolId:'s',kind:'student',displayName:'Thử'}} onLogout={()=>{}}/></MemoryRouter>);
+  await screen.findByRole('option',{name:/IC3 GS6 Spark/});
+  fireEvent.change(screen.getByLabelText('Môn học'),{target:{value:'ic3'}});
+  fireEvent.change(screen.getByLabelText('Bài test'),{target:{value:'t-repeat'}});
+  fireEvent.click(screen.getByRole('button',{name:'Mở bài làm'}));
+
+  expect(await screen.findByRole('heading',{name:'Câu 1'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('radio',{name:'Đáp án A'}));
+  fireEvent.click(screen.getByRole('button',{name:'Nộp bài'}));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'NỘP BÀI'}));
+  await screen.findByRole('status',{name:'Đã nộp bài thành công'});
+
+  fireEvent.click(screen.getByRole('button',{name:'Chọn bài khác'}));
+  expect(await screen.findByRole('heading',{name:'Chọn bài test để bắt đầu'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Mở bài làm'}));
+
+  expect(await screen.findByRole('heading',{name:'Câu 1'})).toBeTruthy();
+  expect(screen.queryByRole('status',{name:'Đã nộp bài thành công'})).toBeNull();
+  expect((screen.getByRole('radio',{name:'Đáp án A'}) as HTMLInputElement).checked).toBe(false);
+  expect(attemptNo).toBe(2);
+ }finally{
+  c.stop();
+ }
+});

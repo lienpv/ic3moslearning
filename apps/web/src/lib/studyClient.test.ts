@@ -217,3 +217,34 @@ it('accelerates draft sync to 5 seconds when local storage fails',async()=>{
  expect(drafts[0].answers).toEqual({q1:[1]});
  client.stop();
 });
+
+it('starts a new attempt when reopening a topic whose previous attempt is already sent (even with unsynced draft seq)',async()=>{
+ const m=memory();let n=0;let startCalls=0;
+ const client=new StudyClient('school/A',m.store,async(path)=>{
+  if(path.endsWith('/start')){
+   startCalls++;n++;
+   return structuredClone({...attempt,attemptId:'attempt'+n,seq:0,answers:{}});
+  }
+  if(path.endsWith('/attempts')){
+   return {...result,attemptId:'attempt'+n};
+  }
+  return {ok:true};
+ });
+ await client.init();
+ await client.open('t1');
+ // Answer without syncing draft so seq (1) > ack (0)
+ client.answer('t1','q1',[1]);
+ expect(client.view().entries.t1.seq).toBeGreaterThan(client.view().entries.t1.ack);
+ await client.submit('t1','PC01');
+ expect(client.view().jobs.attempt1.state).toBe('sent');
+ expect(startCalls).toBe(1);
+
+ // Reopen without fresh=true (exact flow when student clicks "Chọn bài khác" -> "Mở bài làm")
+ const second=await client.open('t1');
+ expect(startCalls).toBe(2);
+ expect(second.attemptId).toBe('attempt2');
+ expect(client.view().entries.t1.attempt.attemptId).toBe('attempt2');
+ expect(client.view().entries.t1.answers).toEqual({});
+ expect(client.view().jobs.attempt1.state).toBe('sent');
+ client.stop();
+});
