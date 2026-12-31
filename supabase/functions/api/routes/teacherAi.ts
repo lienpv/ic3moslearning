@@ -1,9 +1,33 @@
 import type { Context, Hono } from 'hono';
 import type { ApiConfig, ApiDb } from '../../_shared/db.ts';
 import { requestSessionToken, tokenHash } from '../../_shared/session.ts';
+import { decryptSecret, encryptSecret, maskApiKey, validateGeminiApiKey } from '../../_shared/secretBox.ts';
 import { ApiError } from './auth.ts';
 import { readTeacherBody } from './teacherInput.ts';
 import { processOneAiJob } from '../ai/jobs.ts';
+
+interface AiKeySlot {
+  configured: boolean;
+  hint: string | null;
+  updatedAt: string | null;
+}
+
+interface AiKeyStatusRow {
+  isAdmin: boolean;
+  personal: AiKeySlot;
+  global: AiKeySlot;
+}
+
+function buildKeyConfig(status: AiKeyStatusRow, envConfigured: boolean) {
+  const activeSource: 'personal' | 'global' | 'env' | 'none' = status.personal.configured
+    ? 'personal'
+    : status.global.configured
+      ? 'global'
+      : envConfigured
+        ? 'env'
+        : 'none';
+  return { ...status, envConfigured, activeSource };
+}
 
 const topicId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200 && !/[\/\u0000-\u001f]/.test(v);
 
@@ -14,12 +38,65 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
     return tokenHash(token);
   }
 
+  async function resolveActorApiKey(token: string): Promise<string | null> {
+    const row = await db.rpc<{ personalCiphertext?: string | null; globalCiphertext?: string | null }>(
+      'ai_key_resolve_for_actor',
+      { p_token_hash: token }
+    );
+    const personal = row?.personalCiphertext ? await decryptSecret(row.personalCiphertext, config.secretPepper) : null;
+    if (personal) return personal;
+    const global = row?.globalCiphertext ? await decryptSecret(row.globalCiphertext, config.secretPepper) : null;
+    if (global) return global;
+    const envKey = (config.geminiKey || '').trim();
+    return envKey || null;
+  }
+
   app.get('/api/teacher/ai/settings', async c => {
-    const result = await db.rpc('ai_teacher_settings', {
-      p_token_hash: await hash(c),
-      p_daily_limit: config.aiDailyLimit || 18
+    const token = await hash(c);
+    const [result, keyStatus] = await Promise.all([
+      db.rpc<Record<string, unknown>>('ai_teacher_settings', {
+        p_token_hash: token,
+        p_daily_limit: config.aiDailyLimit || 18
+      }),
+      db.rpc<AiKeyStatusRow>('ai_key_status', { p_token_hash: token })
+    ]);
+    return c.json({
+      ...result,
+      keyConfig: buildKeyConfig(keyStatus, !!(config.geminiKey || '').trim())
     });
-    return c.json(result);
+  });
+
+  app.put('/api/teacher/ai/key', async c => {
+    const token = await hash(c);
+    const input = await readTeacherBody(c);
+    const scope = input.scope;
+    if (scope !== 'personal' && scope !== 'global') {
+      throw new ApiError(400, 'Phạm vi API key chưa hợp lệ.');
+    }
+    const rawKey = input.apiKey;
+    let status: AiKeyStatusRow;
+    if (rawKey === null || rawKey === '') {
+      status = await db.rpc<AiKeyStatusRow>('ai_key_set', {
+        p_token_hash: token,
+        p_scope: scope,
+        p_ciphertext: null,
+        p_hint: null
+      });
+    } else {
+      const valid = validateGeminiApiKey(rawKey);
+      if (!valid) {
+        throw new ApiError(400, 'API key Gemini chưa hợp lệ (cần 10–256 ký tự, không chứa khoảng trắng).');
+      }
+      const ciphertext = await encryptSecret(valid, config.secretPepper);
+      const hint = maskApiKey(valid);
+      status = await db.rpc<AiKeyStatusRow>('ai_key_set', {
+        p_token_hash: token,
+        p_scope: scope,
+        p_ciphertext: ciphertext,
+        p_hint: hint
+      });
+    }
+    return c.json(buildKeyConfig(status, !!(config.geminiKey || '').trim()));
   });
 
   app.put('/api/teacher/ai/enabled', async c => {
@@ -52,8 +129,8 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
     const token = await hash(c);
     const input = await readTeacherBody(c);
     if (!topicId(input.topicId)) throw new ApiError(400, 'Mã bộ đề chưa hợp lệ.');
-    if (!config.geminiKey) {
-      throw new ApiError(400, 'Chưa cấu hình GEMINI_API_KEY trên máy chủ Supabase Edge Functions.', 'AI_NO_KEY');
+    if (!await resolveActorApiKey(token)) {
+      throw new ApiError(400, 'Chưa cấu hình GEMINI_API_KEY. Hãy nhập key riêng hoặc nhờ quản trị viên cấu hình key chung.', 'AI_NO_KEY');
     }
     const status = await db.rpc('ai_teacher_run_start', { p_token_hash: token, p_topic_id: input.topicId });
     return c.json(status, 202);
@@ -76,8 +153,8 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
     if (!topicId(id)) throw new ApiError(400, 'Mã bộ đề chưa hợp lệ.');
     const token = await hash(c);
     await db.rpc('ai_teacher_run_status', { p_token_hash: token, p_topic_id: id });
-    if (!config.geminiKey) {
-      throw new ApiError(400, 'Chưa cấu hình GEMINI_API_KEY trên máy chủ Supabase Edge Functions.', 'AI_NO_KEY');
+    if (!await resolveActorApiKey(token)) {
+      throw new ApiError(400, 'Chưa cấu hình GEMINI_API_KEY. Hãy nhập key riêng hoặc nhờ quản trị viên cấu hình key chung.', 'AI_NO_KEY');
     }
     const step = await processOneAiJob({ db, config, fetchFn });
     const status = await db.rpc<Record<string, unknown>>('ai_teacher_run_status', { p_token_hash: token, p_topic_id: id });

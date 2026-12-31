@@ -1,4 +1,5 @@
 import type { ApiConfig, ApiDb } from '../../_shared/db.ts';
+import { decryptSecret } from '../../_shared/secretBox.ts';
 import { createGemini, GeminiError } from './gemini.ts';
 import { buildParts, type PromptQuestion } from './prompt.ts';
 
@@ -9,6 +10,9 @@ interface ClaimResult {
   questionId?: string;
   versionHash?: string;
   retries?: number;
+  startedBy?: string | null;
+  personalKeyCiphertext?: string | null;
+  globalKeyCiphertext?: string | null;
   question?: PromptQuestion & { id: string };
 }
 
@@ -57,8 +61,15 @@ export async function processOneAiJob(opts: {
   try {
     const parts = await buildParts(claim.question, readImage);
     const model = opts.config.geminiModel || 'gemini-2.5-flash';
+    const personalKey = claim.personalKeyCiphertext
+      ? await decryptSecret(claim.personalKeyCiphertext, opts.config.secretPepper)
+      : null;
+    const globalKey = !personalKey && claim.globalKeyCiphertext
+      ? await decryptSecret(claim.globalKeyCiphertext, opts.config.secretPepper)
+      : null;
+    const apiKey = personalKey || globalKey || opts.config.geminiKey;
     const gemini = createGemini({
-      apiKey: opts.config.geminiKey,
+      apiKey,
       model,
       think: opts.config.geminiThink || 'low',
       fetchFn
