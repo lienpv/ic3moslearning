@@ -397,3 +397,107 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+
+/* Compact live schedule bar tailored for the student dark-navy quiz header */
+.student-schedule-bar {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(147, 197, 253, 0.24);
+  border-left: 3px solid #34d399;
+  backdrop-filter: blur(4px);
+}
+.student-schedule-bar.is-upcoming {
+  border-left-color: #fbbf24;
+}
+.student-schedule-bar.is-idle {
+  border-left-color: #60a5fa;
+}
+.student-schedule-bar.is-urgent {
+  border-left-color: #f87171;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+.student-schedule-seg {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3px 10px;
+  gap: 1px;
+  min-width: 0;
+}
+.student-schedule-seg + .student-schedule-seg {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+.student-schedule-bar.is-current .student-schedule-seg:first-child {
+  background: rgba(16, 185, 129, 0.16);
+}
+.student-schedule-bar.is-upcoming .student-schedule-seg:first-child {
+  background: rgba(245, 158, 11, 0.16);
+}
+.student-schedule-seg.is-clock-seg {
+  background: rgba(8, 118, 239, 0.22);
+}
+.student-schedule-bar.is-urgent .student-schedule-seg:nth-child(2) {
+  background: rgba(239, 68, 68, 0.24);
+}
+.student-schedule-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #a7c0df;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.student-schedule-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.student-schedule-bar.is-current .student-schedule-value.is-class {
+  color: #6ee7b7;
+}
+.student-schedule-bar.is-upcoming .student-schedule-value.is-class {
+  color: #fde68a;
+}
+.student-schedule-value.is-status {
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+}
+.student-schedule-value.is-clock {
+  color: #93c5fd;
+}
+.student-schedule-bar.is-urgent .student-schedule-value.is-countdown {
+  color: #fca5a5;
+}
+@media (max-width: 1180px) {
+  .study-topbar {
+    height: auto;
+    min-height: 62px;
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+  .student-schedule-seg {
+    padding: 3px 8px;
+  }
+  .student-schedule-value {
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .student-schedule-bar {
+    order: 5;
+    width: 100%;
+  }
+  .student-schedule-seg {
+    flex: 1 0 auto;
+    align-items: center;
+  }
+}

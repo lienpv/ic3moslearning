@@ -230,7 +230,8 @@ export function buildDailyScheduleBlocks<T extends ScheduleClassCandidate>(
  defaultTimes:readonly string[],
  bySchool:Record<string,readonly string[]>|undefined,
  classes:readonly T[],
- now:Date
+ now:Date,
+ options?:{onlyMatchedClasses?:boolean}
 ):ScheduleBlock[]{
  if(!versions.length)return [];
  const schoolNow=new Date(now.getTime()+7*60*60*1000),day=schoolNow.toISOString().slice(0,10);
@@ -268,6 +269,7 @@ export function buildDailyScheduleBlocks<T extends ScheduleClassCandidate>(
    chosen=best.cls;
    chosenRange=best.range;
   }else{
+   if(options?.onlyMatchedClasses)continue;
    chosenRange=parsePeriodRange(resolveTimesForClass(undefined,defaultTimes,bySchool,fallbackConfiguredTimes,index));
    if(!chosenRange)continue;
   }
@@ -311,13 +313,13 @@ export function liveScheduleStatus<T extends ScheduleClassCandidate>(
  bySchool:Record<string,readonly string[]>|undefined,
  classes:readonly T[],
  now:Date,
- options?:{upcomingWindowMinutes?:number}
+ options?:{upcomingWindowMinutes?:number;onlyMatchedClasses?:boolean}
 ):LiveScheduleStatus{
  const schoolNow=new Date(now.getTime()+7*60*60*1000);
  const hh=schoolNow.getUTCHours(),mm=schoolNow.getUTCMinutes(),ss=schoolNow.getUTCSeconds();
  const clockLabel=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
  const nowSeconds=hh*3600+mm*60+ss;
- const blocks=buildDailyScheduleBlocks(versions,defaultTimes,bySchool,classes,now);
+ const blocks=buildDailyScheduleBlocks(versions,defaultTimes,bySchool,classes,now,{onlyMatchedClasses:options?.onlyMatchedClasses});
 
  for(const block of blocks){
   const startSec=block.startMinutes*60,endSec=block.endMinutes*60;
@@ -359,5 +361,22 @@ export function liveScheduleStatus<T extends ScheduleClassCandidate>(
  }
 
  return {status:'idle',block:null,remainingSeconds:0,countdownLabel:'',clockLabel};
+}
+
+export function liveStudentScheduleStatus(
+ schedule:{classId:string;className:string;schoolId?:string;schoolName?:string;schoolLabel?:string;times:readonly string[];versions:readonly TimetableVersion[]}|undefined,
+ now:Date,
+ options?:{upcomingWindowMinutes?:number}
+):LiveScheduleStatus{
+ if(!schedule)return liveScheduleStatus([],[],undefined,[],now,options);
+ const bySchool=schedule.schoolId?{[schedule.schoolId]:schedule.times}:undefined;
+ const classes=[{
+  id:schedule.classId,
+  name:schedule.className,
+  schoolId:schedule.schoolId,
+  schoolName:schedule.schoolName,
+  schoolLabel:schedule.schoolLabel
+ }];
+ return liveScheduleStatus(schedule.versions,schedule.times,bySchool,classes,now,{...options,onlyMatchedClasses:true});
 }
 
