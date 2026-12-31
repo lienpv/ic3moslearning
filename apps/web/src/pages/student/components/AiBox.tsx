@@ -112,7 +112,9 @@ export default function AiBox({ questionId, attemptId, versionId, available, all
   }
 
   const drawer = drawerOpen ? (
-    <aside className="study-ai-drawer" aria-label="Trợ giúp AI">
+    <>
+      <div className="study-ai-backdrop" aria-hidden="true" onClick={() => setDrawerOpen(false)} />
+      <aside className="study-ai-drawer" aria-label="Trợ giúp AI">
       <header className="study-ai-drawer-header">
         <span className="study-ai-drawer-title">
           <Sparkles size={17} aria-hidden="true" />
@@ -176,7 +178,8 @@ export default function AiBox({ questionId, attemptId, versionId, available, all
         <small>AI gợi ý, em hỏi thầy cô nếu chưa rõ.</small>
         <button type="button" className="study-blue-button" onClick={() => setDrawerOpen(false)}>Đóng</button>
       </footer>
-    </aside>
+      </aside>
+    </>
   ) : null;
 
   return (

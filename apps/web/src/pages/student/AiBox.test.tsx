@@ -38,6 +38,14 @@ it('shows AI button when allowed, opens right-side drawer, notifies without fetc
   fireEvent.click(within(openDrawer).getByRole('button', { name: 'Đóng trợ giúp AI' }));
   expect(screen.queryByRole('complementary', { name: 'Trợ giúp AI' })).toBeNull();
 
+  // Clicking the backdrop closes the drawer (used on small screens <= 900px).
+  fireEvent.click(screen.getByRole('button', { name: 'Trợ giúp AI' }));
+  await screen.findByRole('complementary', { name: 'Trợ giúp AI' });
+  const backdrop = document.querySelector('.study-ai-backdrop');
+  expect(backdrop).toBeTruthy();
+  fireEvent.click(backdrop!);
+  expect(screen.queryByRole('complementary', { name: 'Trợ giúp AI' })).toBeNull();
+
   // Re-opening & turning AI off (e.g. exam mode) removes button and drawer immediately.
   fireEvent.click(screen.getByRole('button', { name: 'Trợ giúp AI' }));
   await screen.findByRole('complementary', { name: 'Trợ giúp AI' });
