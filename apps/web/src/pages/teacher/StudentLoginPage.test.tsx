@@ -109,3 +109,39 @@ it('requires confirmation alert dialog before enabling free login mode', async (
     body: { classIds: ['c1'], loginMode: 'free' },
   });
 });
+
+it('supports resetting a shared custom PIN from bulk actions on StudentLoginPage', async () => {
+  const calls: { path: string; body: Record<string, unknown> }[] = [];
+  const students = [
+    { id: 'st1', classId: 'c1', externalId: '01', fullName: 'Học sinh A', note: '' },
+    { id: 'st2', classId: 'c1', externalId: '02', fullName: 'Học sinh B', note: '' },
+    { id: 'st3', classId: 'c2', externalId: '03', fullName: 'Học sinh C', note: '' },
+  ];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      calls.push({ path, body });
+      return Response.json({ id: path.split('/')[4], pin: body.pin });
+    }),
+  );
+
+  render(
+    <StudentLoginPage
+      user={adminUser}
+      classes={classes}
+      students={students}
+      schools={schools}
+    />,
+  );
+
+  fireEvent.click(screen.getByLabelText('Chọn tất cả lớp'));
+  fireEvent.click(screen.getByRole('button', { name: 'Thao tác hàng loạt (2)' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Đặt lại mã PIN (2 lớp · 3 HS)' }));
+  fireEvent.click(await screen.findByRole('radio', { name: /Đặt chung 1 mã PIN/ }));
+  fireEvent.change(screen.getByLabelText('Mã PIN chung 4 số'), { target: { value: '2468' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt lại PIN (3 HS)' }));
+
+  await waitFor(() => expect(calls).toHaveLength(3));
+  expect(calls.every(c => c.path.endsWith('/pin/reset') && c.body.pin === '2468')).toBe(true);
+});

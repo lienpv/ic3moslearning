@@ -15,11 +15,13 @@ import {
   type SchoolRecord,
   type StudentLoginMode,
   type TeacherClass,
+  type TeacherStudent,
 } from '../../../../../packages/shared/src/teacherCatalog';
 import { apiFetch } from '../../lib/api';
 import { useAutoSuggestion } from '../../lib/useAutoClass';
 import { readTeacherPref, writeTeacherPref } from '../../lib/teacherPrefs';
 import type { UserSession } from '../../components/LoginPanel';
+import RosterBulkDialog from '../../components/RosterBulkDialog';
 import { Button } from '../../components/ui/button';
 import EditorDialog from './components/EditorDialog';
 import './users.css';
@@ -33,12 +35,14 @@ type PendingFree = {
 export default function StudentLoginPage({
   user,
   classes,
+  students = [],
   schools,
   storageKey = '',
   onChanged,
 }: {
   user: UserSession;
   classes: TeacherClass[];
+  students?: TeacherStudent[];
   schools: SchoolRecord[];
   storageKey?: string;
   onChanged?: () => void;
@@ -63,6 +67,10 @@ export default function StudentLoginPage({
   const [notice, setNotice] = useState('');
 
   const [confirmFree, setConfirmFree] = useState<PendingFree | null>(null);
+  const [pinResetTarget, setPinResetTarget] = useState<{
+    classes: TeacherClass[];
+    students: TeacherStudent[];
+  } | null>(null);
   const [schoolModalOpen, setSchoolModalOpen] = useState(false);
   const [targetSchoolId, setTargetSchoolId] = useState('__all__');
   const [targetMode, setTargetMode] = useState<StudentLoginMode>('attendance');
@@ -120,6 +128,11 @@ export default function StudentLoginPage({
     () => visibleClasses.filter(c => selectedIds.includes(c.id)),
     [visibleClasses, selectedIds],
   );
+
+  const selectedPinStudents = useMemo(() => {
+    const classIdSet = new Set(selectedVisible.map(c => c.id));
+    return students.filter(s => classIdSet.has(s.classId) && s.active !== false);
+  }, [students, selectedVisible]);
 
   const counts = useMemo(() => {
     let attendance = 0;
@@ -342,6 +355,26 @@ export default function StudentLoginPage({
                 <button
                   type="button"
                   role="menuitem"
+                  disabled={!selectedPinStudents.length}
+                  onClick={() => {
+                    setBulkOpen(false);
+                    setPinResetTarget({
+                      classes: selectedVisible,
+                      students: selectedPinStudents,
+                    });
+                  }}
+                >
+                  <KeyRound size={15} />
+                  <span>
+                    {selectedVisible.length
+                      ? `Đặt lại mã PIN (${selectedVisible.length} lớp · ${selectedPinStudents.length} HS)`
+                      : 'Đặt lại mã PIN'}
+                  </span>
+                </button>
+                <div className="teacher-bulk-divider" />
+                <button
+                  type="button"
+                  role="menuitem"
                   className="is-danger"
                   disabled={!selectedVisible.length}
                   onClick={() => {
@@ -539,6 +572,22 @@ export default function StudentLoginPage({
             </div>
           </div>
         </EditorDialog>
+      )}
+
+      {pinResetTarget && (
+        <RosterBulkDialog
+          action={{
+            kind: 'classes.reset-pin',
+            classes: pinResetTarget.classes,
+            students: pinResetTarget.students,
+          }}
+          classes={classes}
+          onClose={() => setPinResetTarget(null)}
+          onSaved={() => {
+            setSelectedIds([]);
+            onChanged?.();
+          }}
+        />
       )}
 
       {schoolModalOpen && (
