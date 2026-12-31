@@ -269,9 +269,9 @@ export default function RosterBulkDialog({
               )}
             </ul>
             {isPinReset && (
-              <>
-                <fieldset className="pin-mode-group">
-                  <legend>Cách đặt mã PIN</legend>
+              <fieldset className="pin-mode-group">
+                <legend>Cách đặt mã PIN</legend>
+                <div className={'pin-mode-card' + (pinMode === 'auto' ? ' is-selected' : '')}>
                   <label className="pin-mode-option">
                     <input
                       type="radio"
@@ -285,6 +285,8 @@ export default function RosterBulkDialog({
                       <small>Mỗi em nhận một mã PIN 4 số khác nhau do hệ thống tạo.</small>
                     </span>
                   </label>
+                </div>
+                <div className={'pin-mode-card' + (pinMode === 'custom' ? ' is-selected' : '')}>
                   <label className="pin-mode-option">
                     <input
                       type="radio"
@@ -294,35 +296,35 @@ export default function RosterBulkDialog({
                       onChange={() => setPinMode('custom')}
                     />
                     <span>
-                      <b>Đặt chung 1 mã PIN do giáo viên nhập</b>
+                      <b>Thiết lập mã PIN chung</b>
                       <small>Tất cả học sinh được chọn sẽ dùng chung 1 mã PIN 4 số này.</small>
                     </span>
                   </label>
-                </fieldset>
-                {pinMode === 'custom' && (
-                  <>
-                    <label className="pin-custom-field">
-                      Mã PIN chung 4 số
-                      <input
-                        className="pin-custom-input"
-                        aria-label="Mã PIN chung 4 số"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        maxLength={4}
-                        placeholder="Ví dụ: 1234"
-                        value={customPin}
-                        disabled={busy}
-                        onChange={e =>
-                          setCustomPin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                        }
-                      />
-                    </label>
-                    {customPin.length > 0 && customPin.length < 4 && (
-                      <p className="roster-hint">Mã PIN cần nhập đủ 4 chữ số.</p>
-                    )}
-                  </>
-                )}
-              </>
+                  {pinMode === 'custom' && (
+                    <div className="pin-custom-body">
+                      <label className="pin-custom-field">
+                        Mã PIN chung 4 số
+                        <input
+                          className="pin-custom-input"
+                          aria-label="Mã PIN chung 4 số"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          maxLength={4}
+                          placeholder="Ví dụ: 1234"
+                          value={customPin}
+                          disabled={busy}
+                          onChange={e =>
+                            setCustomPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                          }
+                        />
+                      </label>
+                      {customPin.length > 0 && customPin.length < 4 && (
+                        <p className="roster-hint">Mã PIN cần nhập đủ 4 chữ số.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </fieldset>
             )}
             {busy && (
               <p role="status">

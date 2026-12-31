@@ -2,13 +2,16 @@
 .roster-dialog .roster-form label.roster-checkbox{font-weight:400}
 .pin-mode-group{border:0;padding:0;margin:0;display:grid;gap:8px}
 .pin-mode-group legend{font-size:14px;font-weight:600;margin-bottom:6px;padding:0}
-.pin-mode-option{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid #d8e5dd;border-radius:10px;background:#fff;cursor:pointer;font-weight:400;transition:border-color .15s,background-color .15s}
-.pin-mode-option:has(input:checked){border-color:#147d72;background:#f2faf7}
+.pin-mode-card{border:1px solid #d8e5dd;border-radius:10px;background:#fff;transition:border-color .15s,background-color .15s}
+.pin-mode-card.is-selected{border-color:#147d72;background:#f2faf7}
+.pin-mode-option{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;cursor:pointer;font-weight:400}
 .roster-form .pin-mode-option input{accent-color:#147d72;margin:3px 0 0;padding:0;border:0;width:16px;height:16px;flex:0 0 auto}
 .pin-mode-option>span{flex:1;min-width:0;display:grid;gap:2px}
 .pin-mode-option b{font-size:14px;font-weight:600;color:#183932}
 .pin-mode-option small{font-size:12.5px;color:#5f7468;line-height:1.45}
-.pin-custom-field{display:grid;gap:6px;font-size:14px;font-weight:600}
+.pin-custom-body{display:grid;gap:6px;padding:0 12px 12px 38px}
+.pin-custom-field{display:grid;gap:6px;font-size:14px;font-weight:600;color:#183932}
 .roster-form input.pin-custom-input{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:4px;max-width:180px;text-align:center}
+.roster-form input.pin-custom-input::placeholder{letter-spacing:normal;font-family:inherit;font-size:14px;font-weight:400;color:#94a3b8}
 .pin-shared-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #b6dfd2;border-radius:10px;background:#edf8f4;color:#115e56;font-size:14px;margin-bottom:14px}
 .pin-shared-banner .pin-value{font-size:22px;letter-spacing:4px}

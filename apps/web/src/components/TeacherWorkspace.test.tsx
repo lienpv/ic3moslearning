@@ -174,7 +174,7 @@ it('supports setting one shared custom PIN for selected students and from class 
  const classView=render(<MemoryRouter initialEntries={['/giao-vien/lop-hoc']}><TeacherWorkspace user={user}/></MemoryRouter>);
  await screen.findByText('4.1');
  fireEvent.click(screen.getByRole('button',{name:'Đặt lại PIN cho lớp 4.1'}));
- fireEvent.click(await screen.findByRole('radio',{name:/Đặt chung 1 mã PIN/}));
+ fireEvent.click(await screen.findByRole('radio',{name:/Thiết lập mã PIN chung/}));
  fireEvent.change(screen.getByLabelText('Mã PIN chung 4 số'),{target:{value:'2580'}});
  fireEvent.click(screen.getByRole('button',{name:'Xác nhận đặt lại PIN (2 HS)'}));
  await waitFor(()=>expect(calls).toHaveLength(2));
@@ -189,7 +189,7 @@ it('supports setting one shared custom PIN for selected students and from class 
  fireEvent.click(screen.getByLabelText('Chọn tất cả lớp'));
  fireEvent.click(screen.getByRole('button',{name:'Thao tác hàng loạt (2)'}));
  fireEvent.click(await screen.findByRole('menuitem',{name:'Đặt lại PIN (2 lớp · 3 HS)'}));
- fireEvent.click(await screen.findByRole('radio',{name:/Đặt chung 1 mã PIN/}));
+ fireEvent.click(await screen.findByRole('radio',{name:/Thiết lập mã PIN chung/}));
  fireEvent.change(screen.getByLabelText('Mã PIN chung 4 số'),{target:{value:'1357'}});
  fireEvent.click(screen.getByRole('button',{name:'Xác nhận đặt lại PIN (3 HS)'}));
  await waitFor(()=>expect(calls).toHaveLength(3));

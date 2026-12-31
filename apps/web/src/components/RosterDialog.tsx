@@ -71,10 +71,14 @@ export default function RosterDialog({action,classes,schools,defaultSchoolId,tea
    {reset&&<><p className="roster-confirm-text">Chỉ cấp lại PIN cho <b>{student?.fullName}</b>. PIN cũ hết hiệu lực. PIN cũ không thể xem lại; các học sinh khác giữ nguyên PIN.</p>
     <fieldset className="pin-mode-group">
      <legend>Cách đặt mã PIN</legend>
-     <label className="pin-mode-option"><input type="radio" name="single-pin-mode" checked={pinMode==='auto'} disabled={busy} onChange={()=>{setPinMode('auto');changed();}}/><span><b>Sinh PIN ngẫu nhiên (tự động)</b><small>Hệ thống tự tạo mã PIN 4 số khác mã cũ.</small></span></label>
-     <label className="pin-mode-option"><input type="radio" name="single-pin-mode" checked={pinMode==='custom'} disabled={busy} onChange={()=>{setPinMode('custom');changed();}}/><span><b>Tự nhập mã PIN (4 số)</b><small>Giáo viên tự chọn mã PIN dễ nhớ cho học sinh.</small></span></label>
+     <div className={'pin-mode-card'+(pinMode==='auto'?' is-selected':'')}>
+      <label className="pin-mode-option"><input type="radio" name="single-pin-mode" checked={pinMode==='auto'} disabled={busy} onChange={()=>{setPinMode('auto');changed();}}/><span><b>Sinh PIN ngẫu nhiên (tự động)</b><small>Hệ thống tự tạo mã PIN 4 số khác mã cũ.</small></span></label>
+     </div>
+     <div className={'pin-mode-card'+(pinMode==='custom'?' is-selected':'')}>
+      <label className="pin-mode-option"><input type="radio" name="single-pin-mode" checked={pinMode==='custom'} disabled={busy} onChange={()=>{setPinMode('custom');changed();}}/><span><b>Tự nhập mã PIN (4 số)</b><small>Giáo viên tự chọn mã PIN dễ nhớ cho học sinh.</small></span></label>
+      {pinMode==='custom'&&<div className="pin-custom-body"><label className="pin-custom-field">Mã PIN 4 số<input className="pin-custom-input" aria-label="Mã PIN 4 số" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Ví dụ: 1234" value={customPin} disabled={busy} onChange={e=>{setCustomPin(e.target.value.replace(/\D/g,'').slice(0,4));changed();}}/></label>{customPin.length>0&&customPin.length<4&&<p className="roster-hint">Mã PIN cần nhập đủ 4 chữ số.</p>}</div>}
+     </div>
     </fieldset>
-    {pinMode==='custom'&&<><label className="pin-custom-field">Mã PIN 4 số<input className="pin-custom-input" aria-label="Mã PIN 4 số" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Ví dụ: 1234" value={customPin} disabled={busy} onChange={e=>{setCustomPin(e.target.value.replace(/\D/g,'').slice(0,4));changed();}}/></label>{customPin.length>0&&customPin.length<4&&<p className="roster-hint">Mã PIN cần nhập đủ 4 chữ số.</p>}</>}
    </>}
    <Button type="submit" disabled={busy||(adding&&(!classId||!valid.length))||(reset&&pinMode==='custom'&&!/^\d{4}$/.test(customPin))}>{busy?'Đang lưu…':deleting?'Xác nhận xóa':reset?'Xác nhận cấp PIN mới':adding&&started?'Thử lại, nhập tiếp':action.kind.endsWith('.edit')?'Lưu thay đổi':labels[action.kind]}</Button>
   </form>}

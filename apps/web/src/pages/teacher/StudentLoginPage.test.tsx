@@ -138,7 +138,7 @@ it('supports resetting a shared custom PIN from bulk actions on StudentLoginPage
   fireEvent.click(screen.getByLabelText('Chọn tất cả lớp'));
   fireEvent.click(screen.getByRole('button', { name: 'Thao tác hàng loạt (2)' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Đặt lại mã PIN (2 lớp · 3 HS)' }));
-  fireEvent.click(await screen.findByRole('radio', { name: /Đặt chung 1 mã PIN/ }));
+  fireEvent.click(await screen.findByRole('radio', { name: /Thiết lập mã PIN chung/ }));
   fireEvent.change(screen.getByLabelText('Mã PIN chung 4 số'), { target: { value: '2468' } });
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt lại PIN (3 HS)' }));
 
