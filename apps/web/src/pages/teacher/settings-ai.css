@@ -647,6 +647,42 @@
   flex: 1;
 }
 
+.config-card .form-error {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ai-topic-col {
+  min-width: 220px;
+}
+
+.ai-status-cell {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  min-width: 150px;
+  max-width: 340px;
+}
+
+.ai-row-error {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #991b1b;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ai-action-col {
+  white-space: nowrap;
+  width: 1%;
+}
+
 @media (max-width: 700px) {
   .config-card {
     padding: 16px;

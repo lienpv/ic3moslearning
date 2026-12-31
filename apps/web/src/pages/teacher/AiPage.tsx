@@ -74,11 +74,11 @@ interface AiTopicRow {
   } | null;
 }
 
-function pauseLabel(reason: string | null | undefined, lastError: string | null | undefined): string {
-  if (reason === 'quota') return 'Hết hạn mức hôm nay, mai bấm chạy tiếp';
-  if (reason === 'busy') return 'Gemini đang quá tải, thử lại sau ít phút';
+function pauseBadge(reason: string | null | undefined): string {
+  if (reason === 'quota') return 'Hết hạn mức hôm nay';
+  if (reason === 'busy') return 'Gemini quá tải';
   if (reason === 'stopped') return 'Đã dừng';
-  return lastError || 'Tạm dừng do lỗi.';
+  return 'Tạm dừng do lỗi';
 }
 
 export default function AiPage({
@@ -546,7 +546,7 @@ export default function AiPage({
         {error && <p role="alert" className="form-error">{error}</p>}
 
         <div className="teacher-table-wrap">
-          <table className="teacher-table">
+          <table className="teacher-table ai-topics-table">
             <thead>
               <tr>
                 <th>Bộ đề</th>
@@ -564,13 +564,14 @@ export default function AiPage({
                 const statusText = running
                   ? 'Đang tạo lời giải…'
                   : row.run?.state === 'paused'
-                    ? pauseLabel(row.run.pausedReason, row.run.lastError)
+                    ? pauseBadge(row.run.pausedReason)
                     : completed
                       ? 'Hoàn tất'
                       : 'Chưa chạy';
+                const errorDetail = row.run?.state === 'paused' && row.run.pausedReason !== 'stopped' ? row.run.lastError : null;
                 return (
                   <tr key={row.id}>
-                    <td>
+                    <td className="ai-topic-col">
                       <small>{row.subject}</small>
                       <b>{row.title}</b>
                     </td>
@@ -584,12 +585,17 @@ export default function AiPage({
                       </div>
                     </td>
                     <td>
-                      <span className={'teacher-state ' + (completed ? 'ready' : 'waiting')}>
-                        {running && <Loader2 size={14} className="spinning" style={{ display: 'inline', marginRight: 5 }} />}
-                        {statusText}
-                      </span>
+                      <div className="ai-status-cell">
+                        <span className={'teacher-state ' + (completed ? 'ready' : 'waiting')}>
+                          {running && <Loader2 size={14} className="spinning" style={{ display: 'inline', marginRight: 5 }} />}
+                          {statusText}
+                        </span>
+                        {errorDetail && (
+                          <p className="ai-row-error" title={errorDetail}>{errorDetail}</p>
+                        )}
+                      </div>
                     </td>
-                    <td>
+                    <td className="ai-action-col">
                       {row.canRun ? (
                         running ? (
                           <Button size="sm" variant="outline" disabled={busyId === row.id} onClick={() => void stopRun(row.id)}>

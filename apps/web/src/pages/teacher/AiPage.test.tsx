@@ -210,3 +210,47 @@ it('tests the active saved API key and shows success or error message', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra key' }));
   expect(await screen.findByText('API key không có quyền.')).toBeTruthy();
 });
+
+it('renders a concise status badge and wrapped error detail for long paused errors', async () => {
+  const longError = 'API key Gemini không hợp lệ hoặc không có quyền truy cập: Agent Platform API has not been used in project 130067912409 before or it is disabled.';
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    if (path === '/api/teacher/settings') return Response.json({ school: { exam: false, ai: false }, classes: [] });
+    if (path === '/api/teacher/ai/settings') {
+      return Response.json({
+        enabled: false,
+        examEnabled: false,
+        used: 0,
+        limit: 18,
+        keyConfig: {
+          isAdmin: false,
+          personal: { configured: true, hint: 'AQ.A••••c8Cg', updatedAt: '2026-12-31T00:00:00Z' },
+          global: { configured: false, hint: null, updatedAt: null },
+          envConfigured: false,
+          activeSource: 'personal',
+        },
+      });
+    }
+    if (path.startsWith('/api/teacher/ai/topics')) {
+      return Response.json([
+        {
+          id: 'gv17',
+          grade: 5,
+          subject: 'Ôn tập HK1',
+          title: 'Đề cương Ôn tập HK1',
+          kind: 'teacher',
+          canRun: true,
+          total: 45,
+          done: 0,
+          run: { state: 'paused', pausedReason: 'error', lastError: longError },
+        },
+      ]);
+    }
+    return Response.json({});
+  }));
+
+  render(<AiPage user={{ kind: 'teacher', role: 'teacher', id: 'u1', schoolId: 's1', displayName: 'GV' }} />);
+  const badge = await screen.findByText('Tạm dừng do lỗi', { selector: 'span.teacher-state.waiting' });
+  expect(badge).toBeTruthy();
+  const detail = screen.getByText(longError, { selector: 'p.ai-row-error' });
+  expect(detail.getAttribute('title')).toBe(longError);
+});
