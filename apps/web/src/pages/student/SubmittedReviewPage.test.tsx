@@ -8,6 +8,7 @@ it('shows accepted marks and correct/selected indices read-only for MC, checkbox
  fireEvent.click(screen.getByRole('button',{name:/Câu .*Ghép thiết bị/}));expect(screen.getByText('Đạt: 300/500 điểm')).toBeTruthy();expect(document.querySelectorAll('.review-grid-row.review-wrong')).toHaveLength(1);expect(screen.getByText('Màn hình')).toBeTruthy();expect(screen.queryByRole('button',{name:'Nộp bài'})).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Đóng chế độ Xem lại'}));expect(close).toHaveBeenCalledOnce();expect(JSON.stringify(data)).toBe(original);
 });
 it('keeps a close/retry action on network error without exposing stale review data',()=>{const retry=vi.fn();render(<SubmittedReviewPage error="Không tải được bài."onClose={()=>{}}onRetry={retry}/>);expect(screen.getByRole('alert').textContent).toBe('Không tải được bài.');fireEvent.click(screen.getByRole('button',{name:'Thử lại'}));expect(retry).toHaveBeenCalledOnce();expect(screen.queryByText('Chọn thiết bị')).toBeNull();});
+it('uses the standard QuizLoading card while review data is loading',()=>{render(<SubmittedReviewPage onClose={()=>{}}onRetry={()=>{}}/>);expect(screen.getByText('Đang tải dữ liệu...')).toBeTruthy();expect(screen.getByRole('progressbar',{name:'Đang tải dữ liệu'})).toBeTruthy();});
 
 it('exposes correct versus selected-wrong answers to assistive technology without relying on color',()=>{
  render(<SubmittedReviewPage data={data}onClose={()=>{}}onRetry={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:/Câu .*Chọn thiết bị/}));

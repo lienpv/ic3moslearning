@@ -40,6 +40,8 @@
 .study-grid-select>button:focus-visible{outline:3px solid #2f7de166;outline-offset:2px}
 .study-question-panel:has(.study-grid-options){overflow:visible}
 .study-loading-screen{min-height:calc(100dvh - 60px)}
+.study-loading{text-align:center}
+.study-loading-embedded{padding:24px 0}
 .student-reference .reference-card.study-loading{padding:48px;text-align:center}
 .study-loading>p{font-size:min(28px,calc(1.3rem + .6vw));font-weight:700;line-height:1.5;margin:0 0 24px}
 .study-loading-progress{height:16px;border-radius:6px;overflow:hidden;background:#e9ecef}

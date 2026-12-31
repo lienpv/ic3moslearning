@@ -55,7 +55,8 @@ it('shows session restoring message instead of flashing login on F5 inside quiz 
   return Response.json({ok:true,db:true});
  }));
  render(<App/>);
- expect(screen.getByText('Đang khôi phục phiên học của em…')).toBeTruthy();
+ expect(screen.getByText('Đang tải dữ liệu...')).toBeTruthy();
+ expect(screen.getByRole('progressbar',{name:'Đang tải dữ liệu'})).toBeTruthy();
  expect(screen.queryByRole('heading',{name:'Đăng nhập'})).toBeNull();
  await act(async()=>resolveMe(Response.json(a)));
  expect(await screen.findByRole('heading',{name:'Học sinh A'})).toBeTruthy();

@@ -29,7 +29,7 @@ export default function StudentWorkspace({user,onLogout}:{user:UserSession;onLog
   setClient(study);
  }).catch(e=>{study.stop();if(active)setError(e.message);});return()=>{active=false;window.removeEventListener('online',invalidate);window.removeEventListener('offline',invalidate);study.stop();};},[user.schoolId,user.id,revision]);
  if(error)return <div className="study-selector"><h2>Chưa mở được góc học tập</h2><p role="alert" className="form-error">{error}</p><button className="study-blue-button" onClick={()=>setRevision(v=>v+1)}>Thử lại</button></div>;
- if(!client)return currentLocation.pathname.startsWith('/hoc-sinh/lam-bai/')?<QuizLoading/>:<p role="status">Đang chuẩn bị góc học tập của em…</p>;
+ if(!client)return <QuizLoading embedded={!currentLocation.pathname.startsWith('/hoc-sinh/lam-bai/')}/>;
  return <StudyArea client={client} user={user} onLogout={onLogout}/>;
 }
 export function StudyArea({client,user,onLogout}:{client:StudyClient;user:UserSession;onLogout:()=>void}){
