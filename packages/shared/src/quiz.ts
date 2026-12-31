@@ -7,6 +7,7 @@ export interface PublicQuizQuestion {
 }
 export interface StudentAttempt {
   attemptId: string; versionId: string; status: 'active'; seed: number; taskNo?: number; threshold?: number | null; day: string; expiresAt: string; now: string; seq: number;
+  aiEnabled?: boolean;
   topic: { id: string; chude: string; test: string }; questions: PublicQuizQuestion[]; answers: Record<string, unknown>;
 }
 export interface SubmissionResult { attemptId: string; score: number; max: 1000; passed: boolean | null; threshold: number | null; submittedAt: string }

@@ -43,7 +43,7 @@ export default function QuizPage({client,topicId,machine,onClose,onFresh,onReaut
  const q=questions[Math.min(position,questions.length-1)],job=state.jobs[attempt.attemptId],locked=client.locked(topicId),complete=validateStudentAnswers(attempt.questions,entry.answers).complete,answered=questions.filter(q=>inspectStudentAnswer(q,entry.answers[q.id])==='complete').length;
  const selected=(Array.isArray(entry.answers[q.id])?entry.answers[q.id]:[]) as number[],choices=quizOptions(q,attempt.seed);
  const hotDots=(Array.isArray(entry.answers[q.id])?entry.answers[q.id]:[]) as Dot[];
- const aiAllowed=!exam.examEnabled&&examState.phase==='idle';
+ const aiAllowed=!exam.examEnabled&&examState.phase==='idle'&&(attempt.aiEnabled===true||q.ai===true);
  function choose(value:number[]|Dot[]){client.answer(topicId,q.id,value as number[]);setError('');}
  async function send(retry=false){if(busy)return;if(!retry&&!await ask({message:'Em đã kiểm tra bài và muốn nộp bây giờ?',confirmLabel:'NỘP BÀI',cancelLabel:'QUAY LẠI BÀI LÀM'}))return;setBusy(true);setError('');try{if(retry)await client.flush();else await client.submit(topicId,machine);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  function jump(index:number){setPosition(index);setOutline(false);}

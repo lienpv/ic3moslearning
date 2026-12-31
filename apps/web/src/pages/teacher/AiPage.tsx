@@ -27,7 +27,28 @@ interface AiSettings {
   examEnabled: boolean;
   used: number;
   limit: number;
+  minIntervalMs?: number;
   keyConfig?: AiKeyConfig;
+}
+
+interface AiStepResponse {
+  state: 'running' | 'paused' | 'done';
+  done: number;
+  total: number;
+  pausedReason: 'quota' | 'busy' | 'error' | 'stopped' | null;
+  lastError: string | null;
+  used?: number;
+  limit?: number;
+  minIntervalMs?: number;
+  step?: { processed?: boolean; saved?: boolean; kind?: string; reason?: string; waitMs?: number };
+}
+
+const NEXT_STEP_KEY = 'ic3.ai.nextStepAt';
+function readNextStepAt(): number {
+  try { return Number(localStorage.getItem(NEXT_STEP_KEY) || '0') || 0; } catch { return 0; }
+}
+function writeNextStepAt(ts: number): void {
+  try { localStorage.setItem(NEXT_STEP_KEY, String(ts)); } catch {}
 }
 
 function activeKeyLabel(source: AiKeyConfig['activeSource'] | undefined): string {
@@ -138,22 +159,77 @@ export default function AiPage({
   }, [load]);
 
   const runningTopic = topics.find(t => t.run?.state === 'running');
+  const stepIntervalMs = Math.max(13000, settings?.minIntervalMs || 15000);
   useEffect(() => {
     if (!runningTopic) return;
-    const timer = window.setInterval(() => {
-      void apiFetch<{ state: 'running' | 'paused' | 'done'; done: number; total: number; pausedReason: AiTopicRow['run'] extends infer R ? R extends { pausedReason: infer P } ? P : never : never; lastError: string | null }>(
-        `/api/teacher/ai/runs/${encodeURIComponent(runningTopic.id)}`
-      ).then(status => {
+    let active = true;
+    let timer: number | undefined;
+    let consecutiveErrors = 0;
+
+    const schedule = (delayMs: number) => {
+      if (!active) return;
+      const safeDelay = Math.max(1000, delayMs);
+      timer = window.setTimeout(() => void tick(), safeDelay);
+    };
+
+    const tick = async () => {
+      if (!active) return;
+      const waitCrossTab = readNextStepAt() - Date.now();
+      if (waitCrossTab > 500) {
+        schedule(Math.min(waitCrossTab, 65000));
+        return;
+      }
+      try {
+        const res = await apiFetch<AiStepResponse>(
+          `/api/teacher/ai/runs/${encodeURIComponent(runningTopic.id)}/step`,
+          { method: 'POST', body: '{}' }
+        );
+        if (!active) return;
+        consecutiveErrors = 0;
         setTopics(prev => prev.map(row => row.id === runningTopic.id ? {
           ...row,
-          done: status.done,
-          total: status.total,
-          run: { state: status.state, pausedReason: status.pausedReason, lastError: status.lastError }
+          done: res.done,
+          total: res.total,
+          run: { state: res.state, pausedReason: res.pausedReason, lastError: res.lastError }
         } : row));
-      }).catch(() => {});
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [runningTopic?.id]);
+        if (typeof res.used === 'number' && typeof res.limit === 'number') {
+          setSettings(prev => prev ? {
+            ...prev,
+            used: res.used!,
+            limit: res.limit!,
+            ...(typeof res.minIntervalMs === 'number' ? { minIntervalMs: res.minIntervalMs } : {})
+          } : prev);
+        }
+        if (res.state !== 'running') return;
+        const step = res.step;
+        const baseInterval = Math.max(13000, res.minIntervalMs || stepIntervalMs);
+        let delay = baseInterval;
+        if (step?.reason === 'cooldown') delay = Math.max(2000, step.waitMs ?? baseInterval);
+        else if (step?.reason === 'busy_step') delay = Math.max(3000, step.waitMs ?? 3000);
+        else if (step?.kind === 'busy') delay = 65000;
+        else if (step?.kind === 'rate') delay = 35000;
+        else if (step?.reason === 'waiting') delay = 15000;
+        else if (step?.reason === 'already_done') delay = 1500;
+        writeNextStepAt(Date.now() + delay);
+        schedule(delay);
+      } catch (e) {
+        if (!active) return;
+        consecutiveErrors++;
+        if (consecutiveErrors >= 3) {
+          setError(e instanceof Error ? e.message : 'Tạm dừng gọi tạo lời giải do lỗi kết nối.');
+          return;
+        }
+        schedule(20000);
+      }
+    };
+
+    const initialWait = Math.max(200, readNextStepAt() - Date.now());
+    schedule(Math.min(initialWait, stepIntervalMs));
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [runningTopic?.id, stepIntervalMs]);
 
   async function startRun(topicId: string) {
     setBusyId(topicId);
@@ -368,6 +444,22 @@ export default function AiPage({
                 style={{ width: `${quotaPct}%` }}
               />
             </div>
+          </div>
+        )}
+
+        {runningTopic && (
+          <div className="ai-running-banner" role="status">
+            <div className="ai-running-banner-copy">
+              <Loader2 size={16} className="spinning" aria-hidden="true" />
+              <span>
+                Đang tự động tạo lời giải cho <b>{runningTopic.title}</b> ({runningTopic.done}/{runningTopic.total}).
+                Tốc độ an toàn cho key miễn phí: giãn cách <b>~{Math.round(stepIntervalMs / 1000)} giây/câu</b> và tự dừng khi đạt hạn mức <b>{used}/{limit} lượt/ngày</b>.
+                Giữ mở trang này để tiếp tục chạy hoặc bấm <b>Dừng</b>.
+              </span>
+            </div>
+            <Button size="sm" variant="outline" disabled={busyId === runningTopic.id} onClick={() => void stopRun(runningTopic.id)}>
+              <Square size={14} />Dừng
+            </Button>
           </div>
         )}
 

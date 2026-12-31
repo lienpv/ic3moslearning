@@ -108,3 +108,69 @@ it('shows both personal and global key cards for admin and saves global key', as
   expect(writes[0]).toEqual({ scope: 'global', apiKey: 'AIzaSyGlobalKey12349876' });
   expect(await screen.findByText('Đã lưu: AIza••••9876')).toBeTruthy();
 });
+
+it('automatically steps through running AI jobs and stops when done', async () => {
+  localStorage.removeItem('ic3.ai.nextStepAt');
+  let stepCalls = 0;
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === '/api/teacher/settings') {
+      return Response.json({ school: { exam: false, ai: true }, classes: [] });
+    }
+    if (path === '/api/teacher/ai/settings') {
+      return Response.json({
+        enabled: true,
+        examEnabled: false,
+        used: 0,
+        limit: 18,
+        minIntervalMs: 15000,
+        keyConfig: {
+          isAdmin: true,
+          personal: { configured: false, hint: null, updatedAt: null },
+          global: { configured: true, hint: 'AIza••••9876', updatedAt: '2026-12-31T00:00:00Z' },
+          envConfigured: false,
+          activeSource: 'global',
+        },
+      });
+    }
+    if (path.startsWith('/api/teacher/ai/topics')) {
+      return Response.json([
+        {
+          id: 't1',
+          grade: 4,
+          subject: 'Chủ đề 1',
+          title: 'Bộ đề 1',
+          kind: 'teacher',
+          canRun: true,
+          total: 2,
+          done: 0,
+          run: null,
+        },
+      ]);
+    }
+    if (path === '/api/teacher/ai/runs' && init?.method === 'POST') {
+      return Response.json({ state: 'running', done: 0, total: 2, pausedReason: null, lastError: null }, { status: 202 });
+    }
+    if (path === '/api/teacher/ai/runs/t1/step' && init?.method === 'POST') {
+      stepCalls++;
+      return Response.json({
+        state: 'done',
+        done: 2,
+        total: 2,
+        used: 2,
+        limit: 18,
+        minIntervalMs: 15000,
+        pausedReason: null,
+        lastError: null,
+        step: { processed: true, saved: true },
+      });
+    }
+    return Response.json({});
+  }));
+
+  render(<AiPage user={{ kind: 'teacher', role: 'admin', id: 'admin1', schoolId: 's1', displayName: 'Admin' }} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Tạo lời giải' }));
+  await waitFor(() => expect(stepCalls).toBe(1), { timeout: 3000 });
+  expect(await screen.findByText('Hôm nay đã dùng 2/18 lượt')).toBeTruthy();
+  expect(screen.getByText('2/2')).toBeTruthy();
+  expect(screen.getByText('Hoàn tất', { selector: 'span.teacher-state.ready' })).toBeTruthy();
+});

@@ -17,18 +17,26 @@ beforeAll(() => {
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-it('shows AI button only when available & allowed, loads summary and opens detail modal with answer after detail', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+it('shows AI button when allowed, notifies without calling fetch when unavailable, and loads explanation when available', async () => {
+  const fetchMock = vi.fn(async () => Response.json({
     summary: 'Hãy nghĩ đến **thiết bị nhập**',
     detail: '- Chuột dùng để điều khiển con trỏ\n- Màn hình dùng để hiển thị',
     answer: 'Chuột'
-  })));
-  const view = render(<AiBox questionId="q1" attemptId="a1" available={false} allowed={true} />);
+  }));
+  vi.stubGlobal('fetch', fetchMock);
+  const view = render(<AiBox questionId="q1" attemptId="a1" available={false} allowed={false} />);
   expect(view.container.textContent).toBe('');
 
+  view.rerender(<AiBox questionId="q1" attemptId="a1" available={false} allowed={true} />);
+  fireEvent.click(screen.getByRole('button', { name: /AI/i }));
+  expect(await screen.findByText(/chưa được tạo lời giải AI/i)).toBeTruthy();
+  expect(fetchMock).not.toHaveBeenCalled();
+
   view.rerender(<AiBox questionId="q1" attemptId="a1" available={true} allowed={true} />);
+  expect(screen.queryByText(/chưa được tạo lời giải AI/i)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /AI/i }));
   await screen.findByText(/thiết bị nhập/);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 
   fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
   const detail = await screen.findByText(/điều khiển con trỏ/);

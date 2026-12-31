@@ -166,4 +166,69 @@ describe('teacher AI key routes', () => {
     expect(await runWith({ personalKeyCiphertext: null, globalKeyCiphertext: globalEnc }, 'AIzaSyEnv3333')).toBe('AIzaSyGlobal2222');
     expect(await runWith({ personalKeyCiphertext: null, globalKeyCiphertext: null }, 'AIzaSyEnv3333')).toBe('AIzaSyEnv3333');
   });
+
+  it('enforces server-side cooldown between consecutive /step calls and returns quota metadata', async () => {
+    const globalEnc = await encryptSecret('AIzaSyGlobal2222', PEPPER);
+    let geminiCalls = 0;
+    const formsFetch = vi.fn(async () => {
+      geminiCalls++;
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: '{"tomtat":"ok","chitiet":"ok","dapan":"ok"}' }] } }],
+      });
+    });
+
+    const app = createApi({
+      config: { ...makeConfig(), aiMinIntervalMs: 15000 },
+      formsFetch: formsFetch as unknown as typeof fetch,
+      db: {
+        async rpc<T>(fn: string) {
+          if (fn === 'ai_teacher_run_status') {
+            return { topicId: 't1', total: 2, done: 1, state: 'running', pausedReason: null, lastError: null } as T;
+          }
+          if (fn === 'ai_key_resolve_for_actor') {
+            return { personalCiphertext: null, globalCiphertext: globalEnc } as T;
+          }
+          if (fn === 'ai_teacher_settings') {
+            return { enabled: true, examEnabled: false, used: geminiCalls, limit: 18 } as T;
+          }
+          if (fn === 'ai_worker_claim') {
+            return {
+              claimed: true,
+              topicId: 't1',
+              questionId: 'q1',
+              versionHash: 'hash1',
+              globalKeyCiphertext: globalEnc,
+              question: { id: 'q1', qtype: 'mc', body: 'Câu 1', image: null, options: [{ text: 'A' }], rows: null, answer: [0] },
+            } as T;
+          }
+          return { saved: true } as T;
+        },
+      },
+    });
+
+    const first = await app.request('/api/teacher/ai/runs/t1/step', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, Cookie: `ic3_teacher_session=${TOKEN}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    expect(first.status).toBe(200);
+    const firstJson = await first.json();
+    expect(firstJson.step.processed).toBe(true);
+    expect(firstJson.used).toBe(1);
+    expect(firstJson.limit).toBe(18);
+    expect(firstJson.minIntervalMs).toBe(15000);
+    expect(geminiCalls).toBe(1);
+
+    const second = await app.request('/api/teacher/ai/runs/t1/step', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, Cookie: `ic3_teacher_session=${TOKEN}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    expect(second.status).toBe(200);
+    const secondJson = await second.json();
+    expect(secondJson.step.processed).toBe(false);
+    expect(secondJson.step.reason).toBe('cooldown');
+    expect(secondJson.step.waitMs).toBeGreaterThan(0);
+    expect(geminiCalls).toBe(1);
+  });
 });

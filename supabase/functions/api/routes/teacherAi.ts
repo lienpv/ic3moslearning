@@ -32,6 +32,10 @@ function buildKeyConfig(status: AiKeyStatusRow, envConfigured: boolean) {
 const topicId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200 && !/[\/\u0000-\u001f]/.test(v);
 
 export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiDb; config: ApiConfig; fetchFn?: typeof fetch }) {
+  const minIntervalMs = Math.max(13000, config.aiMinIntervalMs || 15000);
+  let stepBusy = false;
+  let lastGeminiCallAt = 0;
+
   async function hash(c: Context) {
     const token = requestSessionToken(c.req.raw);
     if (!token) throw new ApiError(401, 'Bạn cần đăng nhập lại.');
@@ -62,6 +66,7 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
     ]);
     return c.json({
       ...result,
+      minIntervalMs,
       keyConfig: buildKeyConfig(keyStatus, !!(config.geminiKey || '').trim())
     });
   });
@@ -152,12 +157,52 @@ export function registerTeacherAi(app: Hono, { db, config, fetchFn }: { db: ApiD
     const id = c.req.param('topicId');
     if (!topicId(id)) throw new ApiError(400, 'Mã bộ đề chưa hợp lệ.');
     const token = await hash(c);
-    await db.rpc('ai_teacher_run_status', { p_token_hash: token, p_topic_id: id });
+    const currentStatus = await db.rpc<Record<string, unknown>>('ai_teacher_run_status', { p_token_hash: token, p_topic_id: id });
     if (!await resolveActorApiKey(token)) {
       throw new ApiError(400, 'Chưa cấu hình GEMINI_API_KEY. Hãy nhập key riêng hoặc nhờ quản trị viên cấu hình key chung.', 'AI_NO_KEY');
     }
-    const step = await processOneAiJob({ db, config, fetchFn });
-    const status = await db.rpc<Record<string, unknown>>('ai_teacher_run_status', { p_token_hash: token, p_topic_id: id });
-    return c.json({ ...status, step });
+    if (currentStatus.state !== 'running') {
+      const cfg = await db.rpc<{ used?: number; limit?: number }>('ai_teacher_settings', {
+        p_token_hash: token,
+        p_daily_limit: config.aiDailyLimit || 18
+      });
+      return c.json({ ...currentStatus, used: cfg?.used, limit: cfg?.limit, minIntervalMs, step: { processed: false, reason: 'idle' } });
+    }
+    if (stepBusy) {
+      const cfg = await db.rpc<{ used?: number; limit?: number }>('ai_teacher_settings', {
+        p_token_hash: token,
+        p_daily_limit: config.aiDailyLimit || 18
+      });
+      return c.json({ ...currentStatus, used: cfg?.used, limit: cfg?.limit, minIntervalMs, step: { processed: false, reason: 'busy_step', waitMs: 3000 } });
+    }
+    const elapsed = Date.now() - lastGeminiCallAt;
+    if (lastGeminiCallAt > 0 && elapsed < minIntervalMs) {
+      const cfg = await db.rpc<{ used?: number; limit?: number }>('ai_teacher_settings', {
+        p_token_hash: token,
+        p_daily_limit: config.aiDailyLimit || 18
+      });
+      return c.json({
+        ...currentStatus,
+        used: cfg?.used,
+        limit: cfg?.limit,
+        minIntervalMs,
+        step: { processed: false, reason: 'cooldown', waitMs: minIntervalMs - elapsed }
+      });
+    }
+    stepBusy = true;
+    try {
+      const step = await processOneAiJob({ db, config, fetchFn });
+      if (step.processed) lastGeminiCallAt = Date.now();
+      const [status, cfg] = await Promise.all([
+        db.rpc<Record<string, unknown>>('ai_teacher_run_status', { p_token_hash: token, p_topic_id: id }),
+        db.rpc<{ used?: number; limit?: number }>('ai_teacher_settings', {
+          p_token_hash: token,
+          p_daily_limit: config.aiDailyLimit || 18
+        })
+      ]);
+      return c.json({ ...status, used: cfg?.used, limit: cfg?.limit, minIntervalMs, step });
+    } finally {
+      stepBusy = false;
+    }
   });
 }

@@ -67,6 +67,7 @@
 .study-ai-btn{justify-self:start;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;font-size:16px;font-weight:700;cursor:pointer}
 .study-ai-btn:hover:not(:disabled){background:#dbeafe}
 .study-ai-error{margin:0;padding:10px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:15px}
+.study-ai-empty{margin:0;padding:10px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:15px}
 .study-ai-card{padding:16px 18px;border-radius:12px;border:1px solid #bfdbfe;background:#f8fbff;display:grid;gap:12px}
 .study-ai-summary{font-size:20px;line-height:1.55;color:#0f172a}
 .study-ai-summary p{margin:0 0 8px}

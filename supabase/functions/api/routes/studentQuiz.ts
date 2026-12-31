@@ -137,14 +137,19 @@ export function registerStudentQuiz(app: Hono, { db }: { db: ApiDb; config: ApiC
     ready(source.snapshot);
     const result = await rpc<PrivateAttempt>('student_start', { p_token_hash: hash, p_topic_id: topicId, p_fresh: fresh, p_request_id: requestId, p_expected_hash: source.hash });
     let aiIds: Set<string> | undefined;
+    let aiEnabled = false;
     try {
-      const available = await db.rpc<string[]>('ai_student_available_questions', { p_token_hash: hash, p_attempt_id: result.attemptId });
+      const [available, policy] = await Promise.all([
+        db.rpc<string[]>('ai_student_available_questions', { p_token_hash: hash, p_attempt_id: result.attemptId }),
+        db.rpc<{ ai?: boolean } | null>('student_learning_policy', { p_token_hash: hash }).catch(() => null)
+      ]);
       if (Array.isArray(available)) aiIds = new Set(available);
+      aiEnabled = policy?.ai === true;
     } catch {
       aiIds = new Set();
     }
     const { snapshot, ...publicAttempt } = result;
-    return c.json({ ...publicAttempt, topic: snapshot.topic, questions: publicQuestions(snapshot, aiIds) } satisfies StudentAttempt);
+    return c.json({ ...publicAttempt, aiEnabled, topic: snapshot.topic, questions: publicQuestions(snapshot, aiIds) } satisfies StudentAttempt);
   });
   app.put('/api/student/drafts/:id', async c => {
     const hash = await auth(c), input = await body(c), topicId = topic(c.req.param('id')), attemptId = attempt(input.attemptId);
