@@ -3,83 +3,74 @@ import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import StudentScheduleBar from './StudentScheduleBar';
-import type { StudentSchedule } from '../../../../../../packages/shared/src/tasks';
-
-const schedule: StudentSchedule = {
-  classId: 'c-410',
-  className: '4.10',
-  schoolId: 's1',
-  schoolName: 'Trường A',
-  times: [
-    '07h30-08h05',
-    '08h10-08h45',
-    '08h55-09h30',
-    '09h35-10h10',
-    '10h15-10h50',
-    '14h00-14h35',
-    '14h40-15h15',
-    '15h25-16h00',
-  ],
-  versions: [
-    {
-      name: 'HK1',
-      from: '2026-09-01',
-      cells: {
-        '1': Array(8).fill(''),
-        '2': Array(8).fill(''),
-        '3': ['', '', '', '', '5.1', '4.10', '4.10', ''],
-        '4': Array(8).fill(''),
-        '5': Array(8).fill(''),
-      },
-    },
-  ],
-};
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
 
-it('shows compact student class, countdown, and clock without period labels', async () => {
+it('shows class, elapsed time counting up, and live clock without period or countdown labels', async () => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-12-30T07:05:15Z')); // Wed 14:05:15 UTC+7
+  const base = new Date('2026-12-30T07:05:15Z'); // 14:05:15 UTC+7
+  vi.setSystemTime(base);
+  const startedAt = base.getTime() - 125_000; // 02:05 elapsed
 
-  render(<StudentScheduleBar schedule={schedule} />);
+  render(<StudentScheduleBar attemptId="a1" startedAt={startedAt} className="4.10" />);
 
   expect(screen.getByText('LỚP')).toBeTruthy();
   expect(screen.getByText('4.10')).toBeTruthy();
-  expect(screen.getByText('CÒN LẠI')).toBeTruthy();
-  expect(screen.getByText('69:45')).toBeTruthy();
+  expect(screen.getByText('LÀM BÀI')).toBeTruthy();
+  expect(screen.getByText('02:05')).toBeTruthy();
   expect(screen.getByText('HIỆN TẠI')).toBeTruthy();
   expect(screen.getByText('14:05:15')).toBeTruthy();
   expect(screen.queryByText(/TIẾT/i)).toBeNull();
-  expect(screen.queryByText(/14h00/)).toBeNull();
+  expect(screen.queryByText(/CÒN LẠI/i)).toBeNull();
 
   await act(async () => {
     vi.advanceTimersByTime(1000);
   });
-  expect(screen.getByText('69:44')).toBeTruthy();
+  expect(screen.getByText('02:06')).toBeTruthy();
   expect(screen.getByText('14:05:16')).toBeTruthy();
 });
 
-it('ignores other classes in the timetable and shows Ngoài giờ when student class is not active', () => {
+it('formats elapsed time over one hour as HH:MM:SS and resets on new attemptId', async () => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-12-30T03:20:00Z')); // Wed 10:20:00 UTC+7 (5.1 is active, not 4.10)
+  const base = new Date('2026-12-30T07:05:00Z');
+  vi.setSystemTime(base);
+  const startedAt = base.getTime() - (3600 + 65) * 1000; // 01:01:05
 
-  render(<StudentScheduleBar schedule={schedule} />);
+  const view = render(<StudentScheduleBar attemptId="a1" startedAt={startedAt} className="5.2" />);
+  expect(screen.getByText('01:01:05')).toBeTruthy();
 
-  expect(screen.getByText('Ngoài giờ')).toBeTruthy();
-  expect(screen.queryByText('5.1')).toBeNull();
-  expect(screen.getByText('10:20:00')).toBeTruthy();
+  await act(async () => {
+    vi.advanceTimersByTime(2000);
+  });
+  expect(screen.getByText('01:01:07')).toBeTruthy();
+
+  view.rerender(<StudentScheduleBar attemptId="a2" className="5.2" />);
+  expect(screen.getByText('00:00')).toBeTruthy();
+
+  await act(async () => {
+    vi.advanceTimersByTime(3000);
+  });
+  expect(screen.getByText('00:03')).toBeTruthy();
 });
 
-it('marks the bar urgent when remaining time is 5 minutes or less', () => {
+it('freezes elapsed time when paused while live clock keeps ticking and hides LỚP when omitted', async () => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-12-30T08:11:00Z')); // Wed 15:11:00 UTC+7 (4 min remaining)
+  const base = new Date('2026-12-30T07:05:10Z');
+  vi.setSystemTime(base);
+  const startedAt = base.getTime() - 45_000; // 00:45
 
-  render(<StudentScheduleBar schedule={schedule} />);
+  const view = render(<StudentScheduleBar attemptId="a1" startedAt={startedAt} />);
+  expect(screen.queryByText('LỚP')).toBeNull();
+  expect(screen.getByText('00:45')).toBeTruthy();
+  expect(screen.getByText('14:05:10')).toBeTruthy();
 
-  const bar = screen.getByRole('region', { name: 'Thời gian học hiện tại' });
-  expect(bar.className).toContain('is-urgent');
-  expect(screen.getByText('04:00')).toBeTruthy();
+  view.rerender(<StudentScheduleBar attemptId="a1" startedAt={startedAt} paused />);
+  await act(async () => {
+    vi.advanceTimersByTime(5000);
+  });
+  expect(screen.getByText('00:45')).toBeTruthy();
+  expect(screen.getByText('14:05:15')).toBeTruthy();
 });

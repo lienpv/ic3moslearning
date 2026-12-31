@@ -398,7 +398,57 @@
   }
 }
 
-/* Compact live schedule bar tailored for the student dark-navy quiz header */
+/* Compact elapsed timer bar centered over the student question panel */
+.study-topbar.has-schedule,
+.student-reference .study-topbar.has-schedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 360px;
+  align-items: center;
+  gap: 0;
+  padding: 6px 18px;
+  min-height: 62px;
+  height: auto;
+  flex-wrap: nowrap;
+}
+.study-topbar.has-schedule .study-topbar-left {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 12px;
+}
+.student-reference .study-topbar.has-schedule .study-topbar-left {
+  padding-left: 54px;
+}
+.study-topbar.has-schedule .study-topbar-left > strong {
+  font-size: 16px;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.study-topbar.has-schedule .study-topbar-schedule {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+}
+.study-topbar.has-schedule .study-topbar-actions {
+  grid-column: 3 / 5;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 12px;
+}
+.study-topbar.has-schedule .study-mode,
+.student-reference .study-topbar.has-schedule .study-mode {
+  margin: 0;
+}
 .student-schedule-bar {
   display: inline-flex;
   align-items: stretch;
@@ -409,16 +459,6 @@
   border: 1px solid rgba(147, 197, 253, 0.24);
   border-left: 3px solid #34d399;
   backdrop-filter: blur(4px);
-}
-.student-schedule-bar.is-upcoming {
-  border-left-color: #fbbf24;
-}
-.student-schedule-bar.is-idle {
-  border-left-color: #60a5fa;
-}
-.student-schedule-bar.is-urgent {
-  border-left-color: #f87171;
-  border-color: rgba(248, 113, 113, 0.45);
 }
 .student-schedule-seg {
   display: flex;
@@ -431,17 +471,14 @@
 .student-schedule-seg + .student-schedule-seg {
   border-left: 1px solid rgba(255, 255, 255, 0.12);
 }
-.student-schedule-bar.is-current .student-schedule-seg:first-child {
+.student-schedule-seg.is-class-seg {
   background: rgba(16, 185, 129, 0.16);
 }
-.student-schedule-bar.is-upcoming .student-schedule-seg:first-child {
-  background: rgba(245, 158, 11, 0.16);
+.student-schedule-seg.is-elapsed-seg {
+  background: rgba(255, 255, 255, 0.06);
 }
 .student-schedule-seg.is-clock-seg {
   background: rgba(8, 118, 239, 0.22);
-}
-.student-schedule-bar.is-urgent .student-schedule-seg:nth-child(2) {
-  background: rgba(239, 68, 68, 0.24);
 }
 .student-schedule-label {
   font-size: 9px;
@@ -460,29 +497,53 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.student-schedule-bar.is-current .student-schedule-value.is-class {
+.student-schedule-value.is-class {
   color: #6ee7b7;
 }
-.student-schedule-bar.is-upcoming .student-schedule-value.is-class {
-  color: #fde68a;
-}
-.student-schedule-value.is-status {
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 600;
+.student-schedule-value.is-elapsed {
+  color: #ffffff;
 }
 .student-schedule-value.is-clock {
   color: #93c5fd;
 }
-.student-schedule-bar.is-urgent .student-schedule-value.is-countdown {
-  color: #fca5a5;
+@media (max-width: 1380px) {
+  .study-topbar.has-schedule .study-task-progress {
+    width: 100px;
+    margin: 0 8px;
+  }
 }
-@media (max-width: 1180px) {
-  .study-topbar {
-    height: auto;
-    min-height: 62px;
+@media (max-width: 1240px) {
+  .study-topbar.has-schedule,
+  .student-reference .study-topbar.has-schedule {
+    display: flex;
     flex-wrap: wrap;
-    padding-block: 6px;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  .student-reference .study-topbar.has-schedule {
+    padding-left: 72px;
+  }
+  .study-topbar.has-schedule .study-topbar-left,
+  .student-reference .study-topbar.has-schedule .study-topbar-left {
+    flex: 1 1 200px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .study-topbar.has-schedule .study-topbar-actions {
+    flex: 0 1 auto;
+    padding-left: 0;
+    flex-wrap: wrap;
+  }
+  .study-topbar.has-schedule .study-topbar-schedule {
+    order: 4;
+    flex: 1 0 100%;
+    display: flex;
+    justify-content: center;
+    padding-right: 360px;
+  }
+  .student-reference .study-topbar.has-schedule .study-topbar-schedule {
+    margin-left: -58px;
   }
   .student-schedule-seg {
     padding: 3px 8px;
@@ -491,9 +552,18 @@
     font-size: 12px;
   }
 }
+@media (max-width: 1000px) {
+  .study-topbar.has-schedule .study-topbar-schedule {
+    padding-right: 282px;
+  }
+}
 @media (max-width: 700px) {
+  .study-topbar.has-schedule .study-topbar-schedule,
+  .student-reference .study-topbar.has-schedule .study-topbar-schedule {
+    margin-left: 0;
+    padding-right: 0;
+  }
   .student-schedule-bar {
-    order: 5;
     width: 100%;
   }
   .student-schedule-seg {

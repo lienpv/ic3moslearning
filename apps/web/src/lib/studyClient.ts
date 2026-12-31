@@ -3,7 +3,7 @@ import type {StudentAttempt,SubmissionResult,StudentReview} from '../../../../pa
 import {validateStudentAnswers} from '../../../../packages/shared/src';
 import {ApiError} from './api';
 import {evictMediaCache,mediaCacheKey,normalizeMediaCache} from './mediaCache';
-export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'|'removed'|'cancelled';updatedAt?:number}
+export interface LocalAttempt{attempt:StudentAttempt;answers:Record<string,unknown>;seq:number;ack:number;flags:string[];terminal?:'expired'|'conflict'|'removed'|'cancelled';updatedAt?:number;startedAt?:number}
 export interface SubmissionPayload{attemptId:string;topicId:string;answers:Record<string,unknown>;machine:string}
 export interface SubmissionJob{attempt?:StudentAttempt;payload:SubmissionPayload;day:string;expiresAt:string;title:string;state:'pending'|'auth'|'expired'|'removed'|'cancelled'|'rejected'|'sent';error?:string;result?:SubmissionResult;updatedAt?:number}
 export interface StudentTopic{id:string;chude:string;test:string;programId?:string;programTitle?:string}
@@ -157,8 +157,8 @@ export class StudyClient{
   const latest=this.state.entries[topic],latestSent=!!(latest&&this.state.jobs[latest.attempt.attemptId]?.state==='sent'),dirty=!!(latest&&!latestSent&&latest.seq>latest.ack);
   const conflict=latest&&(latest.attempt.attemptId!==server.attemptId?dirty:server.seq>=latest.seq&&!same(server.answers,latest.answers)&&dirty);
   if(conflict&&!start.fresh&&!preferServer){await this.persist();throw Error('Nháp máy chủ khác hoặc mới hơn nháp trên máy này. Em hãy mở lại từ máy chủ để đối chiếu.');}
-  if(start.fresh||preferServer||!latest||latest.attempt.attemptId!==server.attemptId||server.seq>latest.seq){if(latest&&dirty)this.state.archives.push(structuredClone(latest));this.state.entries[topic]={attempt:server,answers:structuredClone(server.answers),seq:server.seq,ack:server.seq,flags:[],updatedAt:Date.now()};}
-  else{latest.attempt=server;latest.ack=Math.max(latest.ack,server.seq);latest.updatedAt=Date.now();if(!same(server.answers,latest.answers)&&server.seq===latest.seq){if(!dirty)latest.answers=structuredClone(server.answers);else latest.ack=Math.min(latest.ack,latest.seq-1);}}
+  if(start.fresh||preferServer||!latest||latest.attempt.attemptId!==server.attemptId||server.seq>latest.seq){if(latest&&dirty)this.state.archives.push(structuredClone(latest));const startedAt=!start.fresh&&latest&&latest.attempt.attemptId===server.attemptId&&typeof latest.startedAt==='number'?latest.startedAt:Date.now();this.state.entries[topic]={attempt:server,answers:structuredClone(server.answers),seq:server.seq,ack:server.seq,flags:[],updatedAt:Date.now(),startedAt};}
+  else{latest.attempt=server;latest.ack=Math.max(latest.ack,server.seq);latest.updatedAt=Date.now();if(typeof latest.startedAt!=='number')latest.startedAt=Date.now();if(!same(server.answers,latest.answers)&&server.seq===latest.seq){if(!dirty)latest.answers=structuredClone(server.answers);else latest.ack=Math.min(latest.ack,latest.seq-1);}}
   await this.persist();this.error='';this.emit();void this.prefetchImages(this.state.entries[topic].attempt);return this.state.entries[topic].attempt;
  }
  cancelExamAttempt(topic:string,attemptId:string){
