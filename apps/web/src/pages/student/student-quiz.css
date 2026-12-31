@@ -464,9 +464,11 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 3px 10px;
-  gap: 1px;
-  min-width: 0;
+  align-items: center;
+  text-align: center;
+  padding: 5px 18px;
+  min-width: 96px;
+  gap: 2px;
 }
 .student-schedule-seg + .student-schedule-seg {
   border-left: 1px solid rgba(255, 255, 255, 0.12);
@@ -475,13 +477,11 @@
   background: rgba(16, 185, 129, 0.16);
 }
 .student-schedule-seg.is-elapsed-seg {
-  background: rgba(255, 255, 255, 0.06);
-}
-.student-schedule-seg.is-clock-seg {
-  background: rgba(8, 118, 239, 0.22);
+  min-width: 118px;
+  background: rgba(8, 118, 239, 0.2);
 }
 .student-schedule-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -490,7 +490,7 @@
   white-space: nowrap;
 }
 .student-schedule-value {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: #fff;
   line-height: 1.2;
@@ -502,9 +502,6 @@
 }
 .student-schedule-value.is-elapsed {
   color: #ffffff;
-}
-.student-schedule-value.is-clock {
-  color: #93c5fd;
 }
 @media (max-width: 1380px) {
   .study-topbar.has-schedule .study-task-progress {
@@ -546,10 +543,11 @@
     margin-left: -58px;
   }
   .student-schedule-seg {
-    padding: 3px 8px;
+    padding: 4px 14px;
+    min-width: 84px;
   }
   .student-schedule-value {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 @media (max-width: 1000px) {

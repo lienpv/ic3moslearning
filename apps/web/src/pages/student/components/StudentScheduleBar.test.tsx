@@ -9,9 +9,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('shows class, elapsed time counting up, and live clock without period or countdown labels', async () => {
+it('shows class and elapsed time counting up without clock, period, or countdown labels', async () => {
   vi.useFakeTimers();
-  const base = new Date('2026-12-30T07:05:15Z'); // 14:05:15 UTC+7
+  const base = new Date('2026-12-30T07:05:15Z');
   vi.setSystemTime(base);
   const startedAt = base.getTime() - 125_000; // 02:05 elapsed
 
@@ -21,8 +21,7 @@ it('shows class, elapsed time counting up, and live clock without period or coun
   expect(screen.getByText('4.10')).toBeTruthy();
   expect(screen.getByText('LÀM BÀI')).toBeTruthy();
   expect(screen.getByText('02:05')).toBeTruthy();
-  expect(screen.getByText('HIỆN TẠI')).toBeTruthy();
-  expect(screen.getByText('14:05:15')).toBeTruthy();
+  expect(screen.queryByText('HIỆN TẠI')).toBeNull();
   expect(screen.queryByText(/TIẾT/i)).toBeNull();
   expect(screen.queryByText(/CÒN LẠI/i)).toBeNull();
 
@@ -30,7 +29,6 @@ it('shows class, elapsed time counting up, and live clock without period or coun
     vi.advanceTimersByTime(1000);
   });
   expect(screen.getByText('02:06')).toBeTruthy();
-  expect(screen.getByText('14:05:16')).toBeTruthy();
 });
 
 it('formats elapsed time over one hour as HH:MM:SS and resets on new attemptId', async () => {
@@ -56,7 +54,7 @@ it('formats elapsed time over one hour as HH:MM:SS and resets on new attemptId',
   expect(screen.getByText('00:03')).toBeTruthy();
 });
 
-it('freezes elapsed time when paused while live clock keeps ticking and hides LỚP when omitted', async () => {
+it('freezes elapsed time when paused and hides LỚP when omitted', async () => {
   vi.useFakeTimers();
   const base = new Date('2026-12-30T07:05:10Z');
   vi.setSystemTime(base);
@@ -65,12 +63,11 @@ it('freezes elapsed time when paused while live clock keeps ticking and hides L�
   const view = render(<StudentScheduleBar attemptId="a1" startedAt={startedAt} />);
   expect(screen.queryByText('LỚP')).toBeNull();
   expect(screen.getByText('00:45')).toBeTruthy();
-  expect(screen.getByText('14:05:10')).toBeTruthy();
+  expect(screen.queryByText('HIỆN TẠI')).toBeNull();
 
   view.rerender(<StudentScheduleBar attemptId="a1" startedAt={startedAt} paused />);
   await act(async () => {
     vi.advanceTimersByTime(5000);
   });
   expect(screen.getByText('00:45')).toBeTruthy();
-  expect(screen.getByText('14:05:15')).toBeTruthy();
 });

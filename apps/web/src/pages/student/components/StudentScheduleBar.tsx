@@ -17,10 +17,6 @@ function formatElapsed(totalSeconds:number):string{
  return h>0?`${pad2(h)}:${pad2(m)}:${pad2(s)}`:`${pad2(m)}:${pad2(s)}`;
 }
 
-function formatClock(date:Date):string{
- return `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
-}
-
 export default function StudentScheduleBar({attemptId,startedAt,className,paused=false}:StudentScheduleBarProps){
  const [nowMs,setNowMs]=useState(()=>Date.now());
  const [fallbackStart,setFallbackStart]=useState<{attemptId:string;ms:number}>(()=>({attemptId,ms:Date.now()}));
@@ -34,9 +30,10 @@ export default function StudentScheduleBar({attemptId,startedAt,className,paused
  },[attemptId]);
 
  useEffect(()=>{
+  if(paused)return;
   const timer=window.setInterval(()=>setNowMs(Date.now()),1000);
   return()=>window.clearInterval(timer);
- },[]);
+ },[paused]);
 
  const baseStart=typeof startedAt==='number'&&Number.isFinite(startedAt)
   ?startedAt
@@ -65,10 +62,6 @@ export default function StudentScheduleBar({attemptId,startedAt,className,paused
    <div className="student-schedule-seg is-elapsed-seg">
     <span className="student-schedule-label">LÀM BÀI</span>
     <strong className="student-schedule-value is-elapsed">{formatElapsed(elapsedSeconds)}</strong>
-   </div>
-   <div className="student-schedule-seg is-clock-seg">
-    <span className="student-schedule-label">HIỆN TẠI</span>
-    <strong className="student-schedule-value is-clock">{formatClock(new Date(nowMs))}</strong>
    </div>
   </div>
  );
