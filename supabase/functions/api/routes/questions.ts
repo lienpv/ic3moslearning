@@ -45,6 +45,28 @@ export function registerQuestions(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
   const token=await hash(c),result=await contentMutation(db,token,input.requestId,'question-delete',{id,version:input.version},()=>db.rpc<{version:number}>('teacher_question_delete',{p_token_hash:token,p_question_id:id,p_expected_version:input.version}));
   c.header('ETag',`"${result.version}"`);return c.body(null,204);
  });
+ app.post('/api/teacher/topics/:id/questions/import-bank',async c=>{
+  const topicId=topic(c),input=await readTeacherBody(c);
+  if(Object.keys(input).some(key=>!['requestId','version','questionIds'].includes(key)))throw new ApiError(400,'Thông tin gửi lên chưa hợp lệ.');
+  if(!uuid(input.requestId)||!version(input.version)||!Array.isArray(input.questionIds)||input.questionIds.length<1||input.questionIds.length>300||!input.questionIds.every(uuid))
+   throw new ApiError(400,'Danh sách câu hỏi, mã yêu cầu hoặc phiên bản chưa hợp lệ.');
+  const questionIds=(input.questionIds as string[]).map(item=>item.toLowerCase());
+  if(new Set(questionIds).size!==questionIds.length)throw new ApiError(400,'Danh sách câu hỏi bị trùng.');
+  const fingerprint=await tokenHash('question:import-bank:v1:'+JSON.stringify({topicId,version:input.version,questionIds}));
+  const result=await db.rpc<{version:number;added:number;ids:string[]}>('teacher_questions_import_from_bank',{p_token_hash:await hash(c),p_topic_id:topicId,p_expected_version:input.version,p_request_id:input.requestId,p_fingerprint:fingerprint,p_question_ids:questionIds});
+  c.header('ETag',`"${result.version}"`);return c.json(result,201);
+ });
+ app.post('/api/teacher/topics/:id/questions/bulk-delete',async c=>{
+  const topicId=topic(c),input=await readTeacherBody(c);
+  if(Object.keys(input).some(key=>!['requestId','version','ids'].includes(key)))throw new ApiError(400,'Thông tin gửi lên chưa hợp lệ.');
+  if(!uuid(input.requestId)||!version(input.version)||!Array.isArray(input.ids)||input.ids.length<1||input.ids.length>500||!input.ids.every(uuid))
+   throw new ApiError(400,'Danh sách câu hỏi, mã yêu cầu hoặc phiên bản chưa hợp lệ.');
+  const ids=(input.ids as string[]).map(item=>item.toLowerCase());
+  if(new Set(ids).size!==ids.length)throw new ApiError(400,'Danh sách câu hỏi bị trùng.');
+  const fingerprint=await tokenHash('question:bulk-delete:v1:'+JSON.stringify({topicId,version:input.version,ids}));
+  const result=await db.rpc<{version:number;deleted:number}>('teacher_questions_bulk_delete',{p_token_hash:await hash(c),p_topic_id:topicId,p_expected_version:input.version,p_request_id:input.requestId,p_fingerprint:fingerprint,p_question_ids:ids});
+  c.header('ETag',`"${result.version}"`);return c.json(result,200);
+ });
  app.put('/api/teacher/topics/:id/questions/order',async c=>{
   const topicId=topic(c),input=await readTeacherBody(c);
   if(!version(input.version)||!Array.isArray(input.ids)||!input.ids.every(uuid)||new Set(input.ids).size!==input.ids.length)

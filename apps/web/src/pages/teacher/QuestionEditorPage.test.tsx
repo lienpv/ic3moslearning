@@ -101,3 +101,42 @@ it('shows safe notices for unknown and malformed legacy questions without enabli
  for(let i=1;i<=3;i++)expect((screen.getByRole('button',{name:'Sửa câu hỏi '+i})as HTMLButtonElement).disabled).toBe(true);
  expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+it('auto-opens bank question picker when ?chon-cau-hoi=1 is present',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+  if(url.endsWith('/api/teacher/question-bank'))return Response.json({programs:[],subjects:[],tests:[]});
+  return Response.json({version:1,questions});
+ }));
+ render(<MemoryRouter initialEntries={['/giao-vien/bo-de/t?chon-cau-hoi=1']}><QuestionEditorPage topic={topic} onChanged={()=>{}}/></MemoryRouter>);
+ expect(await screen.findByRole('dialog')).toBeTruthy();
+ expect(screen.getByText(/Lấy câu hỏi từ ngân hàng đề/)).toBeTruthy();
+});
+
+it('supports quick-select by question type and bulk delete confirmation',async()=>{
+ const writes:any[]=[];
+ const list=[
+  ...questions,
+  {id:'q3',position:2,qtype:'cb',body:'Câu nhiều đáp án thứ hai',options:[{text:'1',image:null},{text:'2',image:null}],answer:[0,1],required:true,points:1,image:null,rows:null},
+ ];
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.endsWith('/questions/bulk-delete')){
+   writes.push(JSON.parse(String(init?.body)));
+   return Response.json({version:2,deleted:1});
+  }
+  return Response.json({version:1,questions:list});
+ }));
+ render(<MemoryRouter><QuestionEditorPage topic={topic} onChanged={()=>{}}/></MemoryRouter>);
+ await screen.findByText('Câu nhiều đáp án thứ hai');
+
+ const toolbar=screen.getByRole('region',{name:'Chọn nhanh và xóa hàng loạt'});
+ fireEvent.click(within(toolbar).getByRole('button',{name:/Nhiều đáp án/}));
+ expect(screen.getByRole('button',{name:'Xóa 2 câu đã chọn'})).toBeTruthy();
+
+ // Uncheck one question before deleting
+ fireEvent.click(screen.getByRole('checkbox',{name:'Chọn câu hỏi 2'}));
+ fireEvent.click(screen.getByRole('button',{name:'Xóa 1 câu đã chọn'}));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Xóa 1 câu'}));
+ await waitFor(()=>expect(writes).toHaveLength(1));
+ expect(writes[0]).toMatchObject({version:1,ids:['q3']});
+ expect(writes[0].requestId).toMatch(/^[a-f0-9-]{36}$/);
+});

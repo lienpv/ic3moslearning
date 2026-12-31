@@ -53,6 +53,13 @@ export function registerQuestionBank(app:Hono,{db}:{db:ApiDb;config:ApiConfig}){
  }
  app.post(root+'/import/preview',async c=>{const{payload}=await importInput(c);return c.json({rows:payload.rows,count:payload.rows.length});});
  app.post(root+'/import/commit',async c=>{const{input,payload}=await importInput(c);return c.json(await mutate(c,input.requestId,'import',payload));});
+ app.post(root+'/source-questions',async c=>{
+  const input=await readTeacherBody(c);requireKeys(input,['grade','topicIds']);
+  if(!Number.isInteger(input.grade)||Number(input.grade)<3||Number(input.grade)>5||!Array.isArray(input.topicIds)||input.topicIds.length<1||input.topicIds.length>100||!input.topicIds.every(id))throw new ApiError(400,'Thông tin lọc câu hỏi chưa hợp lệ.');
+  const uniqueTopicIds=[...new Set(input.topicIds as string[])];
+  const questions=await db.rpc('teacher_bank_source_questions',{p_token_hash:await hash(c),p_grade:Number(input.grade),p_topic_ids:uniqueTopicIds});
+  return c.json({questions});
+ });
  app.post(root+'/:kind',async c=>{const entity=c.req.param('kind');if(!kind(entity))throw new ApiError(404,'Không tìm thấy chức năng này.');const input=await readTeacherBody(c),payload=fields(input,entity,true);return c.json(await mutate(c,input.requestId,entity+':create',payload),201);});
  for(const method of ['put','delete'] as const)app[method](root+'/:kind/:id',async c=>{const entity=c.req.param('kind'),recordId=c.req.param('id');if(!kind(entity)||!id(recordId)||entity!=='tests'&&!uuid(recordId))throw new ApiError(400,'Mục được chọn chưa hợp lệ.');const input=await readTeacherBody(c);if(!version(input.version))throw new ApiError(400,'Phiên bản chưa hợp lệ.');let changes={};if(method==='put'){changes=fields(input,entity,false);if(!Object.keys(changes).length)throw new ApiError(400,'Chưa có thay đổi.');}else requireKeys(input,['requestId','version']);const result=await mutate(c,input.requestId,entity+':'+(method==='delete'?'delete':'update'),{...changes,id:recordId,version:input.version});return method==='delete'?c.body(null,204):c.json(result);});
 }

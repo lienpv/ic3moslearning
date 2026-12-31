@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React from 'react';import {it,expect,vi,afterEach} from 'vitest';import {render,screen,fireEvent,cleanup,waitFor,within} from '@testing-library/react';import {MemoryRouter} from 'react-router-dom';import QuestionBankPage from './QuestionBankPage';
+import React from 'react';import {it,expect,vi,afterEach} from 'vitest';import {render,screen,fireEvent,cleanup,waitFor,within} from '@testing-library/react';import {MemoryRouter,Route,Routes,useLocation} from 'react-router-dom';import QuestionBankPage from './QuestionBankPage';
 const user={kind:'teacher' as const,id:'u1',schoolId:'a',displayName:'Teacher',role:'teacher' as const};
 const access={ownerId:'u1',scope:'private',scopeSchoolId:null,effectiveScope:'private',effectiveSchoolId:null,version:1,canEdit:true,canShare:false};
 function fixture(admin=false){const own={...access,canShare:admin},shared={...own,ownerId:null,scope:'system',effectiveScope:'system',canEdit:admin,canShare:false};return{programs:[{...own,id:'p1',title:'Own program',grade:4},{...shared,id:'p2',title:'Common program',grade:4}],subjects:[{...own,id:'s1',programId:'p1',title:'Own subject',grade:4},{...shared,id:'s2',programId:'p2',title:'Common subject',grade:4}],tests:[{...own,id:'t1',externalId:null,title:'Private test',grade:4,subject:'Own subject',programId:'p1',subjectId:'s1',programTitle:'Own program',kind:'teacher',formId:null,questions:1,ready:true},{...shared,id:'t2',externalId:null,title:'Shared test',grade:4,subject:'Common subject',programId:'p2',subjectId:'s2',programTitle:'Common program',kind:'shared',formId:'FORM_ID_12345',questions:2,ready:true}],...(admin?{schools:[{id:'a',name:'School A'},{id:'b',name:'School B'}]}:{})};}
@@ -353,4 +353,24 @@ it('stops remaining tests early on 401 session expiration',async()=>{
  await within(dialog).findByText('Đã dừng: 1');
  expect(within(dialog).getByRole('alert').textContent).toContain('Bạn cần đăng nhập lại.');
  expect(calls).toHaveLength(1);
+});
+
+it('navigates with ?chon-cau-hoi=1 when creating a test with the bank picker option checked',async()=>{
+ const bank=fixture();
+ vi.stubGlobal('fetch',vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init?.method==='POST'&&path.endsWith('/tests')){
+   return Response.json({id:'new-review'},{status:201});
+  }
+  return Response.json(bank);
+ }));
+ function TargetRoute(){const loc=useLocation();return <div data-testid="dest">{loc.pathname+loc.search}</div>;}
+ render(<MemoryRouter initialEntries={['/giao-vien/bo-de']}><Routes><Route path="/giao-vien/bo-de" element={<QuestionBankPage view="tests" user={user} onChanged={()=>{}}/>}/><Route path="/giao-vien/bo-de/:id" element={<TargetRoute/>}/></Routes></MemoryRouter>);
+ await screen.findByText('Private test');
+ fireEvent.click(screen.getByRole('button',{name:'Thêm bộ đề'}));
+ const dialog=screen.getByRole('dialog');
+ fireEvent.change(within(dialog).getByLabelText('Tên bộ đề'),{target:{value:'Ôn tập 1-2-3'}});
+ fireEvent.click(within(dialog).getByLabelText('Lấy câu hỏi từ các chủ đề / bộ đề khác ngay sau khi tạo'));
+ fireEvent.click(within(dialog).getByRole('button',{name:'Lưu'}));
+ await screen.findByTestId('dest');
+ expect(screen.getByTestId('dest').textContent).toBe('/giao-vien/bo-de/new-review?chon-cau-hoi=1');
 });
